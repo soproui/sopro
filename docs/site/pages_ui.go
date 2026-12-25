@@ -264,7 +264,7 @@ ui.Tooltip("Copies the address to the clipboard", ui.Button("Copy link"))`),
 func tabsPage() ui.Component {
 	selected := reactive.NewSignal("details")
 	return page("Tabs",
-		"A row of tabs and the panel of the selected one. Only the selected panel is mounted.",
+		"A row of tabs and the panel of the selected one, on any side of it, in three looks. Panels can be built when shown, kept once visited or all built at once, and tabs can be opened and closed.",
 		tabsPlayground(),
 		section("Example",
 			example(
@@ -289,10 +289,29 @@ ui.Tabs(selected,
 ).Label("Customer")`),
 			prose("The selected tab lives in a signal of the application, so it can come from the URL, from a preference or from nowhere. `Content` runs when its tab is shown, and what it returns is unmounted when another tab is chosen: a tab that loads data loads it when opened, and cancels the request when left."),
 		),
+		section("Tabs that open and close",
+			example(tabsWorkspace(), `
+tabs := ui.NewTabList(home, order(1), order(2))
+selected := reactive.NewSignal("1")
+
+open := func(n int) {
+    tabs.Set(append(slices.Clone(tabs.Get()), order(n)))
+    selected.Set(strconv.Itoa(n))
+}
+
+ui.TabsOf(selected, tabs).Label("Open orders").
+    Variant(ui.TabsEnclosed).KeepAlive().ScrollButtons().
+    OnClose(func(id string) { ui.CloseTab(tabs, selected, id) })
+
+// order returns ui.Tab{ID: ..., Label: ..., Closable: true, Content: ...}`),
+			prose("`TabsOf` follows a list. A tab that stays in the list keeps its place, its focus and, with `KeepAlive`, its panel: what was typed in one order is there after others are opened and closed. `OnClose` only reports the request, so the application can ask about unsaved work before it calls `CloseTab`, which removes the tab and selects its neighbour."),
+		),
 		section("Keyboard and accessibility",
 			list(
 				"The selected tab is the only one in the Tab order; from it, Tab goes to the panel.",
-				"The left and right arrows move between tabs and select as they go; Home and End go to the first and the last.",
+				"The left and right arrows move between tabs and select as they go; Home and End go to the first and the last. Tabs on a side also take the up and down arrows. Disabled tabs are skipped.",
+				"Delete closes a closable tab, and focus goes to the tab selected next. The close button is for the pointer and is not in the Tab order.",
+				"The scroll buttons are for the pointer too: the arrows reach every tab, and a tab that receives focus is brought into view.",
 				"The markup follows the tabs pattern: `tablist`, `tab` with `aria-selected` and `aria-controls`, and a `tabpanel` labelled by its tab.",
 			),
 		),

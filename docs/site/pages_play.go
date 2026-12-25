@@ -3,8 +3,11 @@
 package main
 
 import (
+	"slices"
 	"strconv"
+	"strings"
 
+	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/internal/num"
 	"github.com/soproui/sopro/locale/ptbr"
 	"github.com/soproui/sopro/reactive"
@@ -389,42 +392,168 @@ func pickersPlayground() ui.Component {
 
 // ---- Tabs and accordion ----
 
-type tabsState struct{ manual bool }
+type tabsState struct {
+	position, look, panels              string
+	fill, extras, manual, many, scrolls bool
+}
 
 func tabsPlayground() ui.Component {
 	selected := reactive.NewSignal("details")
 	k := newKnobs()
+	position := k.pick("Position", "Top", "Bottom", "Start", "End")
+	look := k.pick("Look", "Line", "Pills", "Enclosed")
+	panels := k.pick("Panels", "Only the selected", "Keep the visited", "All from the start")
+	fill := k.flag("Fill the width", false)
+	extras := k.flag("Icon, badge and a disabled tab", false)
+	many := k.flag("Many tabs", false)
+	scrolls := k.flag("Scroll buttons", false)
 	manual := k.flag("Manual activation", false)
+	// A panel with something to lose: the count goes back to zero when the
+	// panel is built again.
 	tab := func(id, label, text string) ui.Tab {
-		return ui.Tab{ID: id, Label: label, Content: func() ui.Component { return ui.Text(text) }}
+		return ui.Tab{ID: id, Label: label, Content: func() ui.Component {
+			count := reactive.NewSignal(0)
+			return ui.VBox(
+				ui.Text(text),
+				ui.HBox(
+					ui.Button("Add one").Size(ui.Small).OnClick(func() { count.Set(count.Get() + 1) }),
+					ui.TextFunc[int](count, func(n int) string { return label + ": " + strconv.Itoa(n) }).Muted(),
+				).Gap(10).Align(ui.AlignCenter),
+			).Gap(10)
+		}}
 	}
 	return section("Playground",
-		prose("Focus a tab and use the arrow keys. With manual activation the arrows only move focus, and Enter or Space selects: use it when showing a panel is expensive."),
+		prose("Focus a tab and use the arrow keys. Press “Add one” in a panel, go to another tab and come back: with the panels kept the count is still there."),
 		playground("tabs-demo", k,
-			func() tabsState { return tabsState{manual.Get()} },
+			func() tabsState {
+				return tabsState{position.Get(), look.Get(), panels.Get(), fill.Get(), extras.Get(), manual.Get(), many.Get(), scrolls.Get()}
+			},
 			func(s tabsState) ui.Component {
-				t := ui.Tabs(selected,
+				tabs := []ui.Tab{
 					tab("details", "Details", "Ana Lima, on the Pro plan since March."),
 					tab("orders", "Orders", "Three orders, one of them open."),
 					tab("notes", "Notes", "Prefers to be contacted by e-mail."),
-				).Label("Customer")
+				}
+				if s.extras {
+					tabs[0].Icon = icons.User()
+					tabs[1].Badge = "3"
+					tabs = append(tabs, ui.Tab{ID: "audit", Label: "Audit", Disabled: true})
+				}
+				if s.many {
+					for _, name := range []string{"Invoices", "Payments", "Contracts", "Addresses", "Contacts", "Documents", "Tickets", "Preferences", "History"} {
+						tabs = append(tabs, tab(strings.ToLower(name), name, name+" of the customer."))
+					}
+				}
+				t := ui.Tabs(selected, tabs...).Label("Customer")
+				switch s.position {
+				case "Bottom":
+					t.Position(ui.TabsBottom)
+				case "Start":
+					t.Position(ui.TabsStart)
+				case "End":
+					t.Position(ui.TabsEnd)
+				}
+				switch s.look {
+				case "Pills":
+					t.Variant(ui.TabsPills)
+				case "Enclosed":
+					t.Variant(ui.TabsEnclosed)
+				}
+				switch s.panels {
+				case "Keep the visited":
+					t.KeepAlive()
+				case "All from the start":
+					t.Eager()
+				}
+				if s.fill {
+					t.Fill()
+				}
+				if s.scrolls {
+					t.ScrollButtons()
+				}
 				if s.manual {
 					t.Manual()
 				}
 				return t
 			},
 			func(s tabsState) string {
+				calls := `.Label("Customer")`
+				if s.position != "Top" {
+					calls += ".Position(ui.Tabs" + s.position + ")"
+				}
+				if s.look != "Line" {
+					calls += ".Variant(ui.Tabs" + s.look + ")"
+				}
+				switch s.panels {
+				case "Keep the visited":
+					calls += ".KeepAlive()"
+				case "All from the start":
+					calls += ".Eager()"
+				}
+				calls += when(s.fill, ".Fill()") + when(s.scrolls, ".ScrollButtons()") + when(s.manual, ".Manual()")
 				return lines(
 					`selected := reactive.NewSignal("details") // put it in the URL to make tabs linkable`,
 					" ",
 					"ui.Tabs(selected,",
-					`    ui.Tab{ID: "details", Label: "Details", Content: details},`,
-					`    ui.Tab{ID: "orders", Label: "Orders", Content: orders},`,
+					`    ui.Tab{ID: "details", Label: "Details", Content: details`+when(s.extras, ", Icon: icons.User()")+`},`,
+					`    ui.Tab{ID: "orders", Label: "Orders", Content: orders`+when(s.extras, `, Badge: "3"`)+`},`,
 					`    ui.Tab{ID: "notes", Label: "Notes", Content: notes},`,
-					`).Label("Customer")`+when(s.manual, ".Manual()"),
+					when(s.extras, `    ui.Tab{ID: "audit", Label: "Audit", Disabled: true},`),
+					when(s.many, `    // ... and nine more`),
+					`)`+calls,
 				)
 			}),
+		props("Tabs",
+			prop{"Position(p)", "`TabsTop`, `TabsBottom`, `TabsStart` or `TabsEnd`. On a side the tabs are a column; on a phone they are a row again."},
+			prop{"Variant(v)", "`TabsLine`, `TabsPills` or `TabsEnclosed`. Enclosed is drawn for tabs at the top."},
+			prop{"KeepAlive()", "Keeps the panel of a tab once it has been shown. Panels never opened are not built."},
+			prop{"Eager()", "Builds every panel at once and keeps them: a form spread over tabs has all its controls from the start."},
+			prop{"Fill()", "The tabs share the whole width in equal parts."},
+			prop{"ScrollButtons()", "A button at each end of the row while tabs are hidden on that side. Without it the row still scrolls."},
+			prop{"Manual()", "The arrows only move focus; Enter, Space or a click selects."},
+			prop{"OnClose(fn)", "Called with the ID of a closable tab when its button or Delete is pressed."},
+			prop{"Label(text)", "The accessible name of the row of tabs."},
+		),
+		props("Tab",
+			prop{"ID, Label, Content", "The value of the selection, the text of the tab and what its panel shows."},
+			prop{"Icon", "A component drawn before the label."},
+			prop{"Badge", "A short text after the label, such as a count."},
+			prop{"Disabled", "The tab stays in the row, out of reach of pointer and keyboard."},
+			prop{"Closable", "Adds the button that closes the tab."},
+		),
 	)
+}
+
+// tabsWorkspace shows tabs that are opened and closed.
+func tabsWorkspace() ui.Component {
+	return core.Func(func(*core.Context) ui.Component {
+		next := 3
+		order := func(n int) ui.Tab {
+			id := strconv.Itoa(n)
+			return ui.Tab{ID: id, Label: "Order " + id, Closable: true, Content: func() ui.Component {
+				note := ui.NewField(ui.NewForm(), "note", "")
+				return ui.VBox(
+					ui.Text("Order "+id+", waiting for payment."),
+					ui.Input(note).Label("Note for order "+id),
+				).Gap(10).MaxWidth(ui.Px(320))
+			}}
+		}
+		home := ui.Tab{ID: "home", Label: "All orders", Icon: icons.Home(), Content: func() ui.Component {
+			return ui.Text("The list of orders. It cannot be closed.")
+		}}
+		tabs := ui.NewTabList(home, order(1), order(2))
+		selected := reactive.NewSignal("1")
+		return ui.VBox(
+			ui.HBox(ui.Button("Open an order").Variant(ui.Primary).Size(ui.Small).OnClick(func() {
+				tab := order(next)
+				next++
+				tabs.Set(append(slices.Clone(tabs.Get()), tab))
+				selected.Set(tab.ID)
+			})),
+			ui.TabsOf(selected, tabs).Label("Open orders").Variant(ui.TabsEnclosed).KeepAlive().ScrollButtons().
+				OnClose(func(id string) { ui.CloseTab(tabs, selected, id) }),
+		).Gap(12).Attr("data-testid", "tabs-open")
+	})
 }
 
 type accordionState struct {

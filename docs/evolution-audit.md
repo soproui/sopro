@@ -161,7 +161,7 @@ Not measured yet: CPU and network throttling, a modest device, a cold start agai
 | Input features | Label above, placeholder, help, validation message, disabled, required | Icons (in buttons only) | Label beside, floating, inset; prefix, suffix, embedded buttons, clear, read-only, loading, masks, counter, length limit shown |
 | Form engine | Sync validation, reset, dirty, touched, submitting, server errors, duplicate guard, debounce | Dependent and conditional fields (by hand, with `If` and `Field.Remove`) | Async validation with cancellation, cross-field rules, nested forms, arrays, unsaved-changes guard |
 | Dates | DatePicker, inline Calendar, DateRangePicker with presets, MonthPicker, YearPicker, TimePicker, DateTimePicker, disabled dates (added after this audit, step 7) | — | Multiple dates, week, quarter, duration, AM/PM, two months side by side |
-| Tabs | Top tabs, automatic and manual activation, keyboard, only the active panel mounted | — | Other positions and styles, closable, dynamic, reorder, overflow, keep-alive, lazy, URL sync, WorkspaceTabs |
+| Tabs | Four positions, three looks, automatic and manual activation, keyboard, closable and dynamic tabs, scroll buttons, panels lazy, kept or eager (added after this audit, step 8) | — | Reorder by dragging, overflow menu, URL sync helper, WorkspaceTabs |
 | Data | DataGrid: single sort, remote paging, pinned columns and header, column chooser persisted, selection and bulk actions, row expansion with nested grid, cards, loading and empty states; Table; Tree; Pagination (previous/next) | Custom renderers (cell functions), error state (by composition) | Multi-sort, column and global filters, local paging, infinite scroll, virtualization, grouped headers, resize, reorder, grouping, totals, footer, inline and row editing, context menu, keyboard cell navigation, copy, CSV, TreeGrid, PropertyGrid, FilterBuilder, ListView |
 | Navigation | NavMenu, NavGroup, Breadcrumb, Dropdown menu | — | MenuBar, ContextMenu, MegaMenu, NavigationRail, BottomNavigation, SplitButton, ButtonGroup, CommandPalette, SpeedDial, FAB, Stepper, Wizard, shortcuts |
 | Overlays | Dialog, ConfirmDialog, Drawer (start, end), Popover (flips, stays in view), Tooltip; Escape, focus trap and return, scroll lock | Dropdown (does not flip) | Drawer top and bottom, BottomSheet, ConfirmationPopover, FloatingWindow, Lightbox; resize, drag, maximize, minimize |
@@ -193,7 +193,7 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 5. Grouping: done. `Fieldset`, `FormSection`, `CheckboxGroup` and `InputGroup`.
 6. Form engine: done. `CheckAsync` with cancellation, `Rule` between fields, `FieldList`, `LeaveGuard` and `Router.Block`.
 7. Calendar: done. One calendar core (days, months, years) under `DatePicker`, `Calendar`, `DateRangePicker` with presets, `MonthPicker`, `YearPicker`, `TimePicker` and `DateTimePicker`; disabled dates.
-8. Tabs: positions, styles, closable, overflow, mount strategies.
+8. Tabs: done. Four positions, three looks, icon, badge, disabled and closable tabs, a list that changes (`TabsOf`), scroll buttons, and panels built when shown, kept or all at once.
 9. Layout: `Stack`, `Center`, `AspectRatio`, `ScrollArea`, `SplitPane`; spacing tokens and density presets.
 
 **Phase 2 — enterprise applications**

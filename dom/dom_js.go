@@ -278,6 +278,55 @@ func (n Node) Reveal() {
 	}
 }
 
+// Overflow reports whether the element, which scrolls sideways, hides part
+// of its content before and after what it shows.
+func (n Node) Overflow() (before, after bool) {
+	at := n.v.Get("scrollLeft").Float()
+	if at < 0 { // right to left
+		at = -at
+	}
+	hidden := n.v.Get("scrollWidth").Float() - n.v.Get("clientWidth").Float()
+	return at > 1, at < hidden-1
+}
+
+// ScrollPage scrolls the element sideways by most of its width: forward
+// when dir is positive, back when it is negative.
+func (n Node) ScrollPage(dir int) {
+	// An int on purpose: a float64 passed to JavaScript anywhere makes
+	// TinyGo keep the code that converts one in every application.
+	by := n.v.Get("clientWidth").Int() * 4 / 5 * dir
+	if js.Global().Call("getComputedStyle", n.v).Get("direction").String() == "rtl" {
+		by = -by
+	}
+	n.v.Call("scrollBy", by, 0)
+}
+
+// OnResize calls handler whenever the box of the element changes size. The
+// returned function stops it.
+func (n Node) OnResize(handler func()) (off func()) {
+	class := js.Global().Get("ResizeObserver")
+	if !class.Truthy() {
+		return func() {}
+	}
+	cb := js.FuncOf(func(js.Value, []js.Value) any {
+		handler()
+		return nil
+	})
+	observer := class.New(cb)
+	observer.Call("observe", n.v)
+	liveCallbacks++
+	released := false
+	return func() {
+		if released {
+			return
+		}
+		released = true
+		observer.Call("disconnect")
+		cb.Release()
+		liveCallbacks--
+	}
+}
+
 // TrackPins keeps the pinned columns of a <table> at the right offsets as
 // its columns change width: for each header cell with data-pin="start" or
 // "end" it sets --sopro-pin-<index> on the table to the width of the pinned

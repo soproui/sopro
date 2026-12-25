@@ -784,6 +784,173 @@ scenario(async () => {
     narrow.remove();
   }
 
+  // ---- Tabs ----
+  {
+    let f = await loadFrame(1000, "/ui/tabs", "tabs-demo");
+    let d = f.contentDocument, w = f.contentWindow;
+    const demo = () => q("tabs-demo", d);
+    const tabs = () => [...demo().querySelectorAll("[role=tab]")];
+    const tab = (label) => tabs().find((t) => t.textContent.trim().startsWith(label));
+    const selected = () => tabs().find((t) => t.getAttribute("aria-selected") === "true").textContent.trim();
+    const list = () => demo().querySelector("[role=tablist]");
+    const panel = () => [...demo().querySelectorAll("[role=tabpanel]")].find((p) => !p.hidden);
+    const key = (name) => d.activeElement.dispatchEvent(new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+    const set = async (label, value, expect) => {
+      setKnob(f, label, value);
+      await until(() => sourceOf(d, "tabs-demo").includes(expect), `${label} = ${value}`);
+    };
+    const flip = async (label, expect, on = true) => {
+      knobOf(d, label).click();
+      await until(() => sourceOf(d, "tabs-demo").includes(expect) === on, label);
+    };
+    const count = () => panel().querySelector(".sopro-muted").textContent;
+    const addOne = () => panel().querySelector("button").click();
+    const box = (el) => el.getBoundingClientRect();
+
+    // The default: a row above the panel, and a panel built again each time.
+    equal(tabs().map((t) => t.textContent).join(), "Details,Orders,Notes", "three tabs");
+    assert(box(list()).bottom <= box(panel()).top + 1, "the tabs are above the panel");
+    a11y("tabs", d);
+    addOne();
+    equal(count(), "Details: 1", "the panel counts");
+    tab("Orders").click();
+    equal(selected(), "Orders", "a click selects");
+    equal(panel().getAttribute("aria-labelledby"), tab("Orders").id, "the panel is named by its tab");
+    tab("Details").click();
+    equal(count(), "Details: 0", "a panel that was left is built again");
+
+    // Kept panels.
+    await set("Panels", "Keep the visited", ".KeepAlive()");
+    equal(demo().querySelectorAll("[role=tabpanel]").length, 3, "one panel for each tab");
+    equal(demo().querySelectorAll("[role=tabpanel] button").length, 1, "only the one shown is built");
+    addOne();
+    addOne();
+    tab("Notes").click();
+    equal(count(), "Notes: 0", "another panel");
+    assert(tabs().every((t) => d.getElementById(t.getAttribute("aria-controls")).getAttribute("aria-labelledby") === t.id), "every tab and its panel name each other");
+    tab("Details").click();
+    equal(count(), "Details: 2", "a kept panel is found as it was left");
+    equal(demo().querySelectorAll("[role=tabpanel] button").length, 2, "and Orders, never opened, was not built");
+    a11y("tabs, kept panels", d);
+    await set("Panels", "All from the start", ".Eager()");
+    equal(demo().querySelectorAll("[role=tabpanel] button").length, 3, "eager builds every panel");
+    equal([...demo().querySelectorAll("[role=tabpanel]")].filter((p) => box(p).height > 0).length, 1, "and shows one");
+    await set("Panels", "Only the selected", `.Label("Customer")`);
+
+    // Positions.
+    await set("Position", "Bottom", "ui.TabsBottom");
+    assert(box(list()).top >= box(panel()).bottom - 1, "bottom: the tabs are under the panel");
+    assert(panel().compareDocumentPosition(list()) & 4, "and after it in the document, so Tab reaches them in the order seen");
+    await set("Position", "Start", "ui.TabsStart");
+    equal(list().getAttribute("aria-orientation"), "vertical", "on a side the list is vertical");
+    assert(box(list()).right <= box(panel()).left + 1, "start: the tabs are beside the panel, before it");
+    assert(box(tab("Orders")).top >= box(tab("Details")).bottom - 1, "in a column");
+    tab("Details").focus();
+    key("ArrowDown");
+    equal(selected(), "Orders", "the down arrow goes to the next tab");
+    key("ArrowUp");
+    equal(selected(), "Details", "and the up arrow back");
+    a11y("tabs on a side", d);
+    await set("Position", "End", "ui.TabsEnd");
+    assert(box(list()).left >= box(panel()).right - 1, "end: the tabs are after the panel");
+    await set("Position", "Top", `.Label("Customer")`);
+
+    // Looks.
+    const colors = (el) => { const c = getComputedStyle(el); return c.backgroundColor + " " + c.color; };
+    const plain = colors(tab("Details"));
+    await set("Look", "Pills", "ui.TabsPills");
+    assert(colors(tab("Details")) !== plain && colors(tab("Details")) !== colors(tab("Orders")), "pills: the selected tab is filled");
+    equal(getComputedStyle(list()).borderBottomWidth, "0px", "and the row has no line");
+    await a11ySettled("tabs as pills", d);
+    await set("Look", "Enclosed", "ui.TabsEnclosed");
+    assert(parseFloat(getComputedStyle(tab("Details")).borderTopWidth) > 0 && getComputedStyle(tab("Details")).borderTopColor !== getComputedStyle(tab("Orders")).borderTopColor, "enclosed: the selected tab has a border");
+    assert(Math.abs(box(list()).bottom - box(panel()).top) <= 1 && parseFloat(getComputedStyle(panel()).borderLeftWidth) > 0, "that opens onto a panel with a border");
+    await a11ySettled("tabs enclosed", d);
+    await set("Look", "Line", `.Label("Customer")`);
+
+    // Icon, badge, a disabled tab, and tabs that fill the width.
+    await flip("Icon, badge and a disabled tab", "Disabled: true");
+    assert(tab("Details").querySelector("svg"), "a tab can have an icon");
+    equal(tab("Orders").querySelector(".sopro-tab-badge").textContent, "3", "and a badge");
+    assert(tab("Audit").disabled, "a tab can be disabled");
+    tab("Notes").click();
+    tab("Notes").focus();
+    key("ArrowRight");
+    equal(selected(), "Details", "the arrows skip the disabled tab");
+    tab("Audit").click();
+    equal(selected(), "Details", "and a click on it does nothing");
+    a11y("tabs with icon, badge and a disabled tab", d);
+    await flip("Fill the width", ".Fill()");
+    assert(Math.abs(box(tab("Audit")).right - box(list()).right) <= 1, "fill: the tabs reach the end of the row");
+    {
+      const widths = tabs().map((t) => box(t).width);
+      assert(Math.max(...widths) - Math.min(...widths) < 40, "in parts of about the same size: " + widths.map(Math.round));
+    }
+    await flip("Fill the width", ".Fill()", false);
+    await flip("Icon, badge and a disabled tab", "Disabled: true", false);
+
+    // More tabs than fit: the row scrolls, with a button at each end.
+    f.remove();
+    f = await loadFrame(700, "/ui/tabs", "tabs-demo");
+    d = f.contentDocument; w = f.contentWindow;
+    await flip("Many tabs", "nine more");
+    assert(list().scrollWidth > list().clientWidth, "twelve tabs do not fit");
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "and the page does not scroll sideways for it");
+    await flip("Scroll buttons", ".ScrollButtons()");
+    const arrows = () => [...demo().querySelectorAll(".sopro-tabs-scroll")];
+    const shown = () => arrows().map((a) => (a.hidden ? "-" : "+")).join("");
+    await until(() => shown() === "-+", "at the start only the button after is shown");
+    assert(arrows().every((a) => a.tabIndex === -1 && a.getAttribute("aria-hidden") === "true"), "the buttons are for the pointer");
+    arrows()[1].click();
+    await until(() => list().scrollLeft > 50 && shown()[0] === "+", "the button scrolls the row, and the one before appears");
+    tab("Details").focus();
+    key("End");
+    equal(selected(), "History", "End selects the last tab");
+    await until(() => shown() === "+-" && box(tab("History")).right <= box(list()).right + 1, "which is brought into view, at the end of the row");
+    arrows()[0].click();
+    await until(() => shown()[1] === "+", "and the button before scrolls back");
+    a11y("tabs that scroll", d);
+    f.remove();
+
+    // Tabs that open and close.
+    f = await loadFrame(1000, "/ui/tabs", "tabs-open");
+    d = f.contentDocument; w = f.contentWindow;
+    const open = () => q("tabs-open", d);
+    const row = () => [...open().querySelectorAll("[role=tab]")].map((t) => (t.getAttribute("aria-selected") === "true" ? "[" + t.textContent + "]" : t.textContent)).join(" ");
+    const note = () => [...open().querySelectorAll("[role=tabpanel]")].find((p) => !p.hidden).querySelector("input");
+    const closeOf = (label) => open().querySelector(`.sopro-tab-close[aria-label="Close ${label}"]`);
+    equal(row(), "All orders [Order 1] Order 2", "the tabs at first");
+    assert(!closeOf("All orders") && closeOf("Order 1").tabIndex === -1, "a closable tab has a button, out of the Tab order");
+    a11y("tabs that open and close", d);
+    note().focus();
+    type(note(), "call before delivery");
+    open().querySelector("button").click();
+    equal(row(), "All orders Order 1 Order 2 [Order 3]", "a tab is opened and selected");
+    closeOf("Order 2").click();
+    equal(row(), "All orders Order 1 [Order 3]", "closing another tab leaves the selection");
+    [...open().querySelectorAll("[role=tab]")][1].click();
+    equal(note().value, "call before delivery", "what was typed in a tab is there after others open and close");
+    d.activeElement.blur();
+    [...open().querySelectorAll("[role=tab]")][1].focus();
+    key("Delete");
+    equal(row(), "All orders [Order 3]", "Delete closes the tab with focus and selects its neighbour");
+    equal(d.activeElement.textContent, "Order 3", "which receives focus");
+    key("Delete");
+    equal(row(), "[All orders]", "the last one closed selects the one before");
+    key("Delete");
+    equal(row(), "[All orders]", "a tab that is not closable stays");
+    f.remove();
+
+    // On a phone, tabs on a side are a row again.
+    f = await loadFrame(380, "/ui/tabs", "tabs-demo");
+    d = f.contentDocument; w = f.contentWindow;
+    await set("Position", "Start", "ui.TabsStart");
+    assert(box(list()).bottom <= box(panel()).top + 1, "on a phone, tabs at the start are above the panel");
+    assert(Math.abs(box(tab("Orders")).top - box(tab("Details")).top) < 1, "in a row");
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "tabs: no sideways scroll on a phone");
+    f.remove();
+  }
+
   // ---- Dates and times ----
   {
     const f = await loadFrame(1000, "/ui/dates", "dates-demo");

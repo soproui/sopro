@@ -313,6 +313,40 @@ func (f *fakeNode) focusable() bool {
 // Reveal does nothing in the fake: there is no scrolling.
 func (n Node) Reveal() {}
 
+// Overflow reports what SetOverflow said; there is no layout to measure.
+func (n Node) Overflow() (before, after bool) {
+	return n.p.attr("data-fake-before") != "", n.p.attr("data-fake-after") != ""
+}
+
+// SetOverflow says what Overflow reports for the element from now on, and
+// tells the handlers of OnResize, as a browser would when the box changes.
+func (n Node) SetOverflow(before, after bool) {
+	set := func(name string, on bool) {
+		if on {
+			n.SetAttr(name, "1")
+		} else {
+			n.RemoveAttr(name)
+		}
+	}
+	set("data-fake-before", before)
+	set("data-fake-after", after)
+	for _, l := range slices.Clone(n.p.listeners) {
+		if l.event == resizeEvent {
+			l.handler(Event{})
+		}
+	}
+}
+
+const resizeEvent = "fake:resize"
+
+// ScrollPage records the direction in the attribute data-fake-scrolled.
+func (n Node) ScrollPage(dir int) { n.SetAttr("data-fake-scrolled", strconv.Itoa(dir)) }
+
+// OnResize calls handler when SetOverflow is called for the element.
+func (n Node) OnResize(handler func()) (off func()) {
+	return n.On(resizeEvent, func(Event) { handler() })
+}
+
 // TrackPins does nothing in the fake: there is no layout to measure.
 func (n Node) TrackPins() (release func()) { return func() {} }
 

@@ -1194,10 +1194,141 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
   font-weight: var(--sopro-font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
 }
 .sopro-tab:hover { color: var(--sopro-foreground); }
 .sopro-tab.is-active { border-block-end-color: var(--sopro-primary); color: var(--sopro-primary); }
+.sopro-tab:disabled { opacity: 0.5; cursor: not-allowed; }
+.sopro-tab:disabled:hover { color: var(--sopro-muted); }
 .sopro-tab:focus-visible, .sopro-tabpanel:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+.sopro-tabpanel[hidden] { display: none; }
+
+/* ---- Tabs: badge, close button, kept panels, scroll buttons ---- */
+/* @when sopro-tab-badge sopro-tab-wrap sopro-tabpanels sopro-tabs-bar sopro-tabs--fill */
+.sopro-tab-badge {
+  min-width: 1.6em;
+  padding: 0 0.45em;
+  border-radius: 999px;
+  background: var(--sopro-subtle);
+  color: var(--sopro-foreground);
+  font-size: 0.75em;
+  line-height: 1.6;
+  text-align: center;
+}
+.sopro-tab-wrap { position: relative; display: flex; flex: none; }
+.sopro-tab-wrap > .sopro-tab { flex: 1; padding-inline-end: calc(var(--sopro-control-padding) * 0.5 + 1.9em); }
+.sopro-tab-close {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: calc(var(--sopro-control-padding) * 0.5);
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sopro-radius-sm);
+  background: none;
+  color: var(--sopro-muted);
+  cursor: pointer;
+}
+.sopro-tab-close:hover { background: var(--sopro-subtle); color: var(--sopro-foreground); }
+.sopro-tab-close:focus-visible { outline: 2px solid var(--sopro-focus); }
+.sopro-tab-close > svg { width: 0.9em; height: 0.9em; }
+.sopro-tabpanels { min-width: 0; }
+.sopro-tabs--fill .sopro-tab, .sopro-tabs--fill .sopro-tab-wrap { flex: 1; }
+.sopro-tabs-bar { display: flex; align-items: stretch; min-width: 0; }
+.sopro-tabs-bar > .sopro-tablist { flex: 1; min-width: 0; scrollbar-width: none; }
+.sopro-tabs-bar > .sopro-tablist::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .sopro-tabs-bar > .sopro-tablist { scroll-behavior: smooth; }
+}
+.sopro-tabs-scroll {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--sopro-control-height) * 0.8);
+  padding: 0;
+  border: 0;
+  border-block-end: var(--sopro-border-width) solid var(--sopro-border);
+  background: none;
+  color: var(--sopro-muted);
+  cursor: pointer;
+}
+.sopro-tabs-scroll:hover { color: var(--sopro-foreground); }
+.sopro-tabs-scroll[hidden] { display: none; }
+.sopro-tabs-scroll > svg { width: 1.1em; height: 1.1em; }
+
+/* ---- Tabs: positions ---- */
+/* @when sopro-tabs--bottom sopro-tabs--start sopro-tabs--end */
+.sopro-tabs--bottom .sopro-tablist, .sopro-tabs--bottom .sopro-tabs-scroll, .sopro-tabs--end .sopro-tablist {
+  border-block-end: 0;
+  border-block-start: var(--sopro-border-width) solid var(--sopro-border);
+}
+.sopro-tabs--bottom .sopro-tab, .sopro-tabs--end .sopro-tab { border-block-end: 0; border-block-start: 2px solid transparent; }
+.sopro-tabs--bottom .sopro-tab.is-active, .sopro-tabs--end .sopro-tab.is-active { border-block-start-color: var(--sopro-primary); }
+/* On a side the tabs are a column; on a phone they are a row again, above
+   the panel (start) or under it (end). */
+@media (min-width: 640px) {
+  .sopro-tabs--start, .sopro-tabs--end { flex-direction: row; }
+  .sopro-tabs--start > .sopro-tablist, .sopro-tabs--end > .sopro-tablist {
+    flex: none;
+    flex-direction: column;
+    max-width: 40%;
+    overflow-x: visible;
+    overflow-y: auto;
+    border-block: 0;
+  }
+  .sopro-tabs--start > .sopro-tablist { border-inline-end: var(--sopro-border-width) solid var(--sopro-border); }
+  .sopro-tabs--end > .sopro-tablist { border-inline-start: var(--sopro-border-width) solid var(--sopro-border); }
+  .sopro-tabs--start .sopro-tab, .sopro-tabs--end .sopro-tab { justify-content: flex-start; border-block: 0; }
+  .sopro-tabs--start .sopro-tab { border-inline-end: 2px solid transparent; }
+  .sopro-tabs--end .sopro-tab { border-inline-start: 2px solid transparent; }
+  .sopro-tabs--start .sopro-tab.is-active { border-inline-end-color: var(--sopro-primary); }
+  .sopro-tabs--end .sopro-tab.is-active { border-inline-start-color: var(--sopro-primary); }
+  .sopro-tabs--start > :last-child, .sopro-tabs--end > :first-child { flex: 1; min-width: 0; }
+}
+
+/* ---- Tabs: looks ---- */
+/* @when sopro-tabs--pills sopro-tabs--enclosed */
+.sopro-tabs--pills .sopro-tablist, .sopro-tabs--pills .sopro-tabs-scroll { border: 0; }
+.sopro-tabs--pills .sopro-tab { border: 0; border-radius: var(--sopro-radius-md); }
+.sopro-tabs--pills .sopro-tab:hover:not(:disabled, .is-active) { background: var(--sopro-subtle); }
+.sopro-tabs--pills .sopro-tab.is-active { background: var(--sopro-primary); color: var(--sopro-primary-foreground); }
+.sopro-tabs--pills .is-active > .sopro-tab-close { color: var(--sopro-primary-foreground); }
+.sopro-tabs--pills .is-active > .sopro-tab-close:hover { background: color-mix(in srgb, var(--sopro-primary-foreground) 20%, transparent); }
+.sopro-tabs--pills .sopro-tab:focus-visible { outline-offset: 2px; }
+.sopro-tabs--pills .sopro-tablist { padding: 4px; margin: -4px; } /* room for the focus ring */
+/* Enclosed is drawn for tabs at the top. */
+.sopro-tabs--enclosed { gap: 0; }
+.sopro-tabs--enclosed .sopro-tablist, .sopro-tabs--enclosed .sopro-tabs-scroll {
+  gap: 2px;
+  border: 0;
+  box-shadow: inset 0 calc(-1 * var(--sopro-border-width)) 0 var(--sopro-border);
+}
+.sopro-tabs--enclosed .sopro-tab {
+  border: var(--sopro-border-width) solid transparent;
+  border-start-start-radius: var(--sopro-radius-md);
+  border-start-end-radius: var(--sopro-radius-md);
+}
+.sopro-tabs--enclosed .sopro-tab.is-active {
+  border-color: var(--sopro-border);
+  border-block-end-color: var(--sopro-surface);
+  background: var(--sopro-surface);
+  color: var(--sopro-foreground);
+}
+.sopro-tabs--enclosed > .sopro-tabpanel, .sopro-tabs--enclosed > .sopro-tabpanels {
+  padding: calc(16px * var(--sopro-density));
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-block-start: 0;
+  border-end-start-radius: var(--sopro-radius-md);
+  border-end-end-radius: var(--sopro-radius-md);
+  background: var(--sopro-surface);
+}
 
 /* ---- Toast ---- */
 /* @when sopro-toast */

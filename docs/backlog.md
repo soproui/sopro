@@ -25,6 +25,7 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 - `DataGrid`: column filters, resizing and reordering, sorting and select-all in card layout, virtualization, export.
 - Decide whether `Table` remains or becomes a preset of `DataGrid`.
 - Dates: several separate dates, week and quarter, duration, AM and PM, two months side by side, arrow keys in the months and years.
+- `Tabs`: reorder by dragging, a menu for the tabs that do not fit, a helper to keep the selected tab in the URL.
 - `Tree` with lazy children and type-ahead.
 - File upload, charts, stepper, command palette, calendar.
 - Page numbers and a page-size selector in `Pagination`.
