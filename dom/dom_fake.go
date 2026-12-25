@@ -316,6 +316,19 @@ func (n Node) Reveal() {}
 // Point returns the X and Y of the event.
 func (e Event) Point() (x, y int) { return e.X, e.Y }
 
+// ScrollTop returns what SetScrollTop said.
+func (n Node) ScrollTop() int {
+	top, _ := strconv.Atoi(n.p.attr("data-fake-scroll-top"))
+	return top
+}
+
+// SetScrollTop records the position and sends the scroll event a browser
+// would.
+func (n Node) SetScrollTop(px int) {
+	n.SetAttr("data-fake-scroll-top", strconv.Itoa(px))
+	n.Dispatch("scroll", Event{})
+}
+
 // Extent returns what SetExtent said, or 0, 0: there is no layout.
 func (n Node) Extent() (width, height int) {
 	width, _ = strconv.Atoi(n.p.attr("data-fake-width"))

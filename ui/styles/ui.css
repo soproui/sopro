@@ -1173,6 +1173,38 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-empty-title { font-weight: var(--sopro-font-weight-bold); font-size: 1.05em; }
 .sopro-empty-actions { display: flex; gap: 8px; margin-top: 12px; }
 
+/* ---- Virtual list ---- */
+/* @when sopro-virtual-item */
+.sopro-virtual {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* The rows that come and go must not move what is in view. */
+  overflow-anchor: none;
+}
+.sopro-virtual:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+.sopro-virtual-item { box-sizing: border-box; overflow: hidden; }
+
+/* ---- Data grid with virtual rows ---- */
+/* @when sopro-datagrid--virtual */
+.sopro-datagrid--virtual { overflow: auto; overscroll-behavior: contain; overflow-anchor: none; }
+.sopro-datagrid--virtual:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+.sopro-datagrid--virtual thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--sopro-surface);
+}
+.sopro-datagrid--virtual thead .sopro-cell--pin { z-index: 3; }
+.sopro-datagrid--virtual .sopro-datagrid-row > tr > td {
+  box-sizing: border-box;
+  height: var(--sopro-row);
+  padding-block: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sopro-datagrid--virtual .sopro-virtual-pad > tr > td { padding: 0; border: 0; }
+
 /* ---- Stack ---- */
 /* @when sopro-stack */
 .sopro-stack {

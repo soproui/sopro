@@ -97,3 +97,7 @@
 
 /* The split pane of the layout page needs a box with a height. */
 .doc-split { height: 180px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); }
+
+/* The list of the "Long lists" page. */
+.doc-list { border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); }
+.doc-row { padding-inline: 12px; border-bottom: var(--sopro-border-width) solid var(--sopro-border); }

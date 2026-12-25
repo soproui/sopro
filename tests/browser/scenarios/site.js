@@ -878,6 +878,74 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- Long lists: only the rows in view exist ----
+  {
+    let f = await loadFrame(1000, "/ui/virtual", "virtual-grid");
+    let d = f.contentDocument, w = f.contentWindow;
+    const box = (el) => el.getBoundingClientRect();
+
+    // The list.
+    const list = q("virtual-list", d).querySelector(".sopro-virtual");
+    const items = () => [...list.querySelectorAll(".sopro-virtual-item")];
+    const inView = () => items().filter((i) => box(i).bottom > box(list).top + 1 && box(i).top < box(list).bottom - 1);
+    equal(list.scrollHeight, 10000 * 36, "the list is as tall as 10,000 rows");
+    await until(() => items().length > 8 && items().length < 30, "and has only the rows in view, and a few more");
+    assert(items().every((i) => box(i).height === 36), "every row has the height it was given");
+    equal(items()[0].getAttribute("aria-posinset") + "/" + items()[0].getAttribute("aria-setsize"), "1/10000", "a row says where it is in the whole list");
+    equal(list.getAttribute("role") + ":" + list.getAttribute("aria-label") + ":" + list.tabIndex, "list:Ledger:0", "the list is named and takes focus");
+    a11y("long lists", d);
+    list.scrollTop = 36 * 4000 + 5;
+    await until(() => inView()[0] && inView()[0].textContent.startsWith("#4001"), "scrolling shows the rows of that place");
+    assert(inView().length >= 8 && inView().every((r, i, all) => i === 0 || Math.abs(box(r).top - box(all[i - 1]).bottom) < 0.5), "with no gap between them");
+    assert(Math.abs(box(inView()[0]).top - (box(list).top + list.clientTop - 5)) < 1, "exactly where the scroll bar says");
+    assert(items().length < 30, "and the rows left behind are gone: " + items().length);
+    [...q("virtual-list", d).querySelectorAll("button")].find((b) => b.textContent === "End").click();
+    await until(() => inView().length && inView()[inView().length - 1].textContent.startsWith("#10000"), "ScrollTo goes to the end");
+    [...q("virtual-list", d).querySelectorAll("button")].find((b) => b.textContent === "Entry 5,000").click();
+    await until(() => inView()[0] && inView()[0].textContent.startsWith("#5000") && Math.abs(box(inView()[0]).top - box(list).top - list.clientTop) < 1, "and puts an item at the top");
+
+    // The grid.
+    const grid = q("virtual-grid", d).querySelector(".sopro-datagrid--virtual");
+    const table = grid.querySelector("table");
+    const rows = () => [...grid.querySelectorAll("tbody.sopro-datagrid-row")];
+    const head = () => grid.querySelector("thead th");
+    const seen = () => rows().filter((r) => box(r).bottom > box(head()).bottom + 1 && box(r).top < box(grid).bottom - 1);
+    const name = (r) => r.querySelectorAll("td")[1].textContent;
+    equal(box(grid).height, 360, "the grid is the box it was told to be");
+    equal(table.getAttribute("aria-rowcount"), "20001", "and says how many rows there are");
+    await until(() => rows().length > 5 && rows().length < 30, "with only the rows in view built");
+    assert(rows().every((r) => box(r).height === 40), "every row is 40px tall");
+    assert(Math.abs(grid.scrollHeight - 20000 * 40 - box(head()).height) <= 3, "the scroll bar is the one of 20,000 rows: " + grid.scrollHeight);
+    grid.scrollTop = 40 * 12000;
+    await until(() => seen()[0] && name(seen()[0]) === "#12001", "scrolling shows the rows of that place");
+    equal(seen()[0].querySelector("tr").getAttribute("aria-rowindex"), "12002", "each with its position");
+    assert(Math.abs(box(head()).top - box(grid).top) < 1 && getComputedStyle(head()).position === "sticky", "the header stays in view");
+    assert(rows().length < 30, "and the rows left behind are gone");
+    a11y("a grid with virtual rows", d);
+
+    // Selection is of the application: it outlives the rows.
+    seen()[1].querySelector("input").click();
+    equal(q("virtual-grid", d).querySelector(".sopro-muted").textContent, "1 selected", "a row is selected");
+    grid.scrollTop = 0;
+    await until(() => seen()[0] && name(seen()[0]) === "#1", "back at the top");
+    grid.scrollTop = 40 * 12000;
+    await until(() => seen()[1] && name(seen()[1]) === "#12002", "and at the row again");
+    assert(seen()[1].querySelector("input").checked && seen()[1].classList.contains("is-selected"), "the row that was built again is still selected");
+    grid.querySelector("thead input").click();
+    equal(q("virtual-grid", d).querySelector(".sopro-muted").textContent, "20000 selected", "select all selects every row, not only the ones built");
+
+    // New rows keep the place.
+    [...q("virtual-grid", d).querySelectorAll("button")].find((b) => b.textContent === "Reverse the order").click();
+    await until(() => seen()[0] && name(seen()[0]) === "#8000", "reversing the order shows the rows now at that place");
+    f.remove();
+
+    f = await loadFrame(380, "/ui/virtual", "virtual-grid");
+    d = f.contentDocument;
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "long lists: no sideways scroll on a phone");
+    assert(q("virtual-grid", d).querySelectorAll("tbody.sopro-datagrid-row").length < 30, "and few rows built");
+    f.remove();
+  }
+
   // ---- Tabs ----
   {
     let f = await loadFrame(1000, "/ui/tabs", "tabs-demo");

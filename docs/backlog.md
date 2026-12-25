@@ -27,6 +27,7 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 - Dates: several separate dates, week and quarter, duration, AM and PM, two months side by side, arrow keys in the months and years.
 - `Tabs`: reorder by dragging, a menu for the tabs that do not fit, a helper to keep the selected tab in the URL.
 - Layout: `SplitPane` with more than two panes, a pane that collapses and sizes in percent; shadows at the edges of a `ScrollArea`; move the paddings and gaps of the components to the spacing scale.
+- Virtual rows: rows of different heights, virtual columns, loading pages while scrolling, keeping focus in a row that leaves the view, keyboard navigation between rows.
 - `Tree` with lazy children and type-ahead.
 - File upload, charts, stepper, command palette, calendar.
 - Page numbers and a page-size selector in `Pagination`.

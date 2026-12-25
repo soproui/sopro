@@ -65,6 +65,7 @@ var contents = []group{
 		{"/ui/tree", "Tree", "A hierarchy that expands, with keyboard navigation.", treePage},
 		{"/ui/table", "Table", "Rows and columns with sorting and paging.", tablePage},
 		{"/ui/grid", "Data grid", "Pinned columns, selection, expandable rows and cards.", gridPage},
+		{"/ui/virtual", "Long lists", "Thousands of rows, only the ones in view built.", virtualPage},
 		{"/ui/feedback", "Toast and confirm", "Messages that go away and questions that wait.", feedbackPage},
 		{"/ui/admin", "Admin kit", "Sidebar, app bar, navigation and user menu.", adminPage},
 	}},

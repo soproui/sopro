@@ -284,6 +284,13 @@ func (e Event) Point() (x, y int) {
 	return e.v.Get("clientX").Int(), e.v.Get("clientY").Int()
 }
 
+// ScrollTop returns how far the element is scrolled down, in whole pixels.
+func (n Node) ScrollTop() int { return n.v.Get("scrollTop").Int() }
+
+// SetScrollTop scrolls the element so that px pixels are above what it
+// shows.
+func (n Node) SetScrollTop(px int) { n.v.Set("scrollTop", px) }
+
 // Extent returns the width and the height of the room inside the element,
 // within its border, in whole pixels.
 func (n Node) Extent() (width, height int) {

@@ -56,10 +56,12 @@ var (
 )
 
 // grid is a list screen: pinned identity and actions, a badge, selection.
-func grid(n int) core.Component {
+//
+// With virtual rows it is a box 600 pixels tall with rows of 40.
+func grid(n int, virtual bool) core.Component {
 	rows.Set(orders(n))
 	selection.Clear()
-	return ui.DataGrid(rows, func(o order) int { return o.ID },
+	g := ui.DataGrid(rows, func(o order) int { return o.ID },
 		ui.GridColumn[order]{Title: "Order", Pin: ui.PinStart, Locked: true, Cell: func(o order) ui.Component {
 			return ui.Text("#" + strconv.Itoa(o.ID))
 		}},
@@ -74,6 +76,10 @@ func grid(n int) core.Component {
 			)
 		}},
 	).Selection(selection).Caption("Orders")
+	if virtual {
+		ui.VirtualRows(g, 40, ui.Px(600))
+	}
+	return g
 }
 
 // form is a record screen with n controls of the six most common kinds.
@@ -122,7 +128,7 @@ func main() {
 	}
 	core.Mount(root, html.Div(
 		html.Div(
-			show("none"), show("form30"), show("form100"), show("grid50"), show("grid1000"),
+			show("none"), show("form30"), show("form100"), show("grid50"), show("grid1000"), show("vgrid1000"), show("vgrid10000"),
 			button("validate", func() {
 				if current != nil {
 					current.Validate()
@@ -162,9 +168,13 @@ func main() {
 			case "form100":
 				return form(100)
 			case "grid50":
-				return grid(50)
+				return grid(50, false)
 			case "grid1000":
-				return grid(1000)
+				return grid(1000, false)
+			case "vgrid1000":
+				return grid(1000, true)
+			case "vgrid10000":
+				return grid(10000, true)
 			}
 			return nil
 		})).Attr("data-testid", "stage").BindAttr("data-view", view),

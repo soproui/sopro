@@ -28,7 +28,7 @@ scenario(async () => {
   equal(title(d), "Data grid", "a page by its menu item");
   equal(w.location.pathname, base + "/ui/grid", "the address of the page");
   q("next", d).click();
-  equal(w.location.pathname, base + "/ui/feedback", "navigation from the application's own code");
+  equal(w.location.pathname, base + "/ui/virtual", "navigation from the application's own code");
   w.history.back();
   await until(() => title(d) === "Data grid", "the back button");
   equal(w.__marker, 1, "without reloading");

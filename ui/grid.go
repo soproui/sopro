@@ -164,6 +164,20 @@ type GridEl[T comparable, K comparable] struct {
 	expand      string
 	expanded    map[K]*reactive.Signal[bool]
 	hidden      *reactive.Signal[string]
+
+	// Virtual rows: set by VirtualRows, so that a grid without them does
+	// not carry their code.
+	rowHeight int
+	height    Length
+	body      func(ctx *core.Context, v *gridView, table *html.Element, cols any, role func(*html.Element, string) *html.Element)
+	frame     func(wrap *html.Element, v *gridView)
+}
+
+// gridView is what one mounted grid shares between its container and its
+// table, which is built again when the visible columns change.
+type gridView struct {
+	wrap     html.Ref
+	onScroll func()
 }
 
 // DataGrid returns a data table with the features of an administrative
@@ -340,7 +354,7 @@ func (g *GridEl[T, K]) layout() []gridCol[T] {
 	if g.selection != nil {
 		utility = append(utility, gridCol[T]{GridColumn: GridColumn[T]{Width: "44px", Pin: pin}, utility: utilSelect})
 	}
-	if g.detail != nil {
+	if g.detail != nil && g.body == nil {
 		utility = append(utility, gridCol[T]{GridColumn: GridColumn[T]{Width: "44px", Pin: pin}, utility: utilExpand})
 	}
 	if pin == PinStart {
@@ -424,10 +438,14 @@ func (c gridCol[T]) place(cell *html.Element, cards bool) *html.Element {
 //
 //go:noinline
 func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
+	v := &gridView{}
 	wrap := html.Div(core.Switch(g.hidden, func(string) Component {
-		return core.Func(g.table)
+		return core.Func(func(c *core.Context) core.Component { return g.table(c, v) })
 	})).Class("sopro-table-wrap", "sopro-datagrid-wrap").Class(g.classes...)
-	if g.cards {
+	if g.frame != nil {
+		g.frame(wrap, v)
+	}
+	if g.cards && g.body == nil {
 		// The card layout is a class, so that it can also be always on.
 		wrap.Class("sopro-datagrid--cards")
 		if g.cardsAlways {
@@ -442,13 +460,13 @@ func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 	return wrap.Mount(ctx)
 }
 
-func (g *GridEl[T, K]) table(ctx *core.Context) core.Component {
+func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 	sc := ctx.Scope()
 	cols := g.layout()
 	role := func(el *html.Element, name string) *html.Element {
 		// Explicit roles keep the table semantics when the card layout
 		// changes the display of its elements.
-		if g.cards {
+		if g.cards && g.body == nil {
 			el.Attr("role", name)
 		}
 		return el
@@ -486,9 +504,13 @@ func (g *GridEl[T, K]) table(ctx *core.Context) core.Component {
 			break
 		}
 	}
-	table.Add(core.For(g.rows, g.key, func(row T) Component {
-		return g.row(row, cols, role)
-	}))
+	if g.body != nil {
+		g.body(ctx, v, table, cols, role)
+	} else {
+		table.Add(core.For(g.rows, g.key, func(row T) Component {
+			return g.row(row, -1, cols, role)
+		}))
+	}
 	if g.empty != nil {
 		deps := []reactive.Source{g.rows}
 		if g.busy != nil {
@@ -521,15 +543,21 @@ func (g *GridEl[T, K]) table(ctx *core.Context) core.Component {
 // row renders one row as its own <tbody>, which holds the row and, while
 // expanded, its detail row. A table may have many bodies, and one element
 // per item is what core.For needs.
-func (g *GridEl[T, K]) row(row T, cols []gridCol[T], role func(*html.Element, string) *html.Element) Component {
+//
+// at is the position of the row among all rows when only some of them
+// exist (VirtualRows), and -1 otherwise.
+func (g *GridEl[T, K]) row(row T, at int, cols []gridCol[T], role func(*html.Element, string) *html.Element) Component {
 	return core.Func(func(ctx *core.Context) core.Component {
 		sc := ctx.Scope()
 		key := g.key(row)
 		body := role(html.Tbody(), "rowgroup").Class("sopro-datagrid-row")
 		tr := role(html.Tr(), "row")
+		if at >= 0 {
+			tr.Attr("aria-rowindex", strconv.Itoa(at+2)) // the header is row 1
+		}
 
 		var open *reactive.Signal[bool]
-		if g.detail != nil {
+		if g.detail != nil && g.body == nil {
 			if open = g.expanded[key]; open == nil {
 				open = reactive.NewSignal(false)
 				g.expanded[key] = open
@@ -561,7 +589,7 @@ func (g *GridEl[T, K]) row(row T, cols []gridCol[T], role func(*html.Element, st
 			tr.Add(td)
 		}
 		body.Add(tr)
-		if g.detail != nil {
+		if open != nil {
 			body.Add(core.If(open, core.Func(func(*core.Context) core.Component {
 				return role(html.Tr(
 					// The inner box stays in view, as wide as the visible part

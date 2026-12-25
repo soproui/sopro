@@ -174,7 +174,7 @@ Not measured yet: CPU and network throttling, a modest device, a cold start agai
 
 ## 6. Risks
 
-1. **Size grows with the catalog.** The tutor uses every component and transfers 246 KB of WebAssembly; the reference application 203 KB. TinyGo removes unused functions, but one component with many options keeps the code of all of them. Splitting options into separate constructors or packages is what keeps an application that uses a plain grid from paying for inline editing. Each new family must come with its own size probe in `benchmarks/sizes`.
+1. **Size grows with the catalog.** The tutor uses every component and transfers 246 KB of WebAssembly; the reference application 203 KB. TinyGo removes unused functions, but one component with many options keeps the code of all of them. Splitting options into separate constructors or packages is what keeps an application that uses a plain grid from paying for inline editing. Each new family must come with its own size probe in `benchmarks/sizes`. Measured in step 11: an option written as a method of a generic component (`GridEl[T, K]`) that stores a function in the component cost 1.2 KB in every application with a grid, used or not, and nothing as a function that takes the grid (`ui.VirtualRows`). Options of generic components that bring code should be functions.
 2. **One binary per application.** WebAssembly built by TinyGo cannot load code on demand. "Lazy loading" of modules is not available; optional packages help only at build time. This must be said plainly in the specification.
 3. **The callback stack** (4.3) was the failure that would be hardest for a user to diagnose. Its cause was found and removed (ADR 0007); the margin is now about five times what the deepest page needs.
 4. **Unverified assistive technology.** Firefox entered the routine with step 4: every scenario runs in it, headless, locally and in CI. No screen reader has been used yet, and every new component adds to that debt.
@@ -199,7 +199,7 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 **Phase 2 — enterprise applications**
 
 10. Event delegation and batched DOM creation, if the benchmarks of step 1 justify them.
-11. `VirtualList`, then grid virtualization.
+11. Virtual rows: done, before step 10. `VirtualList` and `VirtualRows`, with rows of one height. A grid of 10,000 virtual rows mounts in 9 ms in Chrome and keeps 612 elements alive, against 294 ms and 27,012 elements for 1,000 ordinary rows (`docs/benchmarks/widgets-chrome.json`). Step 10 is to be decided on these numbers: what is left to gain is the cost of the rows of one page.
 12. Data grid: column filters, multi-sort, local paging, resize, reorder, totals, inline editing, CSV export. Decide `Table` versus `DataGrid`.
 13. `WorkspaceTabs`, context menu, menu bar, stepper, command palette.
 14. Overlays: drawer on four sides, bottom sheet, floating window.
