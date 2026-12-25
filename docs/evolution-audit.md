@@ -200,7 +200,10 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 
 10. Event delegation and batched DOM creation, if the benchmarks of step 1 justify them.
 11. Virtual rows: done, before step 10. `VirtualList` and `VirtualRows`, with rows of one height. A grid of 10,000 virtual rows mounts in 9 ms in Chrome and keeps 612 elements alive, against 294 ms and 27,012 elements for 1,000 ordinary rows (`docs/benchmarks/widgets-chrome.json`). Step 10 is to be decided on these numbers: what is left to gain is the cost of the rows of one page.
-12. Data grid: column filters, multi-sort, local paging, resize, reorder, totals, inline editing, CSV export. Decide `Table` versus `DataGrid`.
+12. Data grid, in three parts.
+    - 12a, data: done. `DataView` filters, sorts by several fields and pages rows in memory; the grid gained a row of filters (`ColumnFilters`), a row of totals (`ColumnFooters`) and sorting by several columns (`SortMany`). They are functions that take the grid, not fields of the column or methods: two more fields in `GridColumn` alone cost the reference application, which uses none of this, 2.5 KB of WebAssembly, and the hooks that replaced them cost it 2.5 KB uncompressed, 0.9 KB compressed. Filtering 20,000 rows on a key press takes about 20 ms in Chrome.
+    - `Table` versus `DataGrid`: both stay. Measured with TinyGo on a page with one table of one sortable column, compressed with gzip: `Table` adds 19 KB of WebAssembly and 0.4 KB of CSS to a page without it, `DataGrid` 41 KB and 2.4 KB. A `DataView` with filters, totals, several orders and pagination adds 14 KB more. A screen that only lists pays half with `Table`.
+    - 12b: resize and reorder columns. 12c: inline editing and CSV export.
 13. `WorkspaceTabs`, context menu, menu bar, stepper, command palette.
 14. Overlays: drawer on four sides, bottom sheet, floating window.
 15. Client: timeout, upload with progress, download; `FileUpload`.
@@ -220,6 +223,6 @@ Specialized modules (PDF viewer, spreadsheet, rich text, maps, code editor) are 
 
 - **Reactive dependencies**: keep them explicit and add a development-build check, or move to automatic tracking.
 - **Event delegation**: an engine change that touches `html` and `dom`. To be decided on the numbers of step 1.
-- **`Table` and `DataGrid`**: keep both or make `Table` a preset.
+- **`Table` and `DataGrid`**: decided on 2026-12-25, with the sizes of step 12a: both stay.
 - **Builders**: decided on 2026-12-25. Chained setters returning the concrete type stay; the whole catalog and the tutor already use them.
 - **Package layout**: keep everything in `ui`, or move families to their own packages (`ui/grid`, `ui/calendar`, `charts`). Size probes should decide; a move breaks imports.

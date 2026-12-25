@@ -22,7 +22,7 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 
 ## Components
 
-- `DataGrid`: column filters, resizing and reordering, sorting and select-all in card layout, virtualization, export.
+- `DataGrid`: column resizing and reordering, sorting and select-all in card layout, inline editing, export; a filter by a set of values and by a period; several orders on a touch screen; groups of rows with subtotals.
 - Decide whether `Table` remains or becomes a preset of `DataGrid`.
 - Dates: several separate dates, week and quarter, duration, AM and PM, two months side by side, arrow keys in the months and years.
 - `Tabs`: reorder by dragging, a menu for the tabs that do not fit, a helper to keep the selected tab in the URL.

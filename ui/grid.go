@@ -171,6 +171,11 @@ type GridEl[T comparable, K comparable] struct {
 	height    Length
 	body      func(ctx *core.Context, v *gridView, table *html.Element, cols any, role func(*html.Element, string) *html.Element)
 	frame     func(wrap *html.Element, v *gridView)
+	// Set by SortMany.
+	sortHead func(sc *reactive.Scope, th *html.Element, title, field string) *html.Element
+	// Set by ColumnFilters and ColumnFooters.
+	parts     *gridParts
+	extraRows func(thead, table *html.Element, n int, cell func(i int, footer bool) (string, *html.Element))
 }
 
 // gridView is what one mounted grid shares between its container and its
@@ -230,7 +235,8 @@ func (g *GridEl[T, K]) MinWidth(l Length) *GridEl[T, K] { g.minWidth = l; return
 
 // Cards shows each row as a card on viewports narrower than ui.MD: the
 // cells are stacked, each one preceded by the title of its column. The
-// header row is not shown there, so sorting needs another control.
+// row of titles is not shown there, so sorting needs another control; the
+// filters and the totals are shown.
 func (g *GridEl[T, K]) Cards() *GridEl[T, K] { g.cards = true; return g }
 
 // CardsAlways shows each row as a card at every width, as Cards does on
@@ -484,6 +490,8 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 			head.Add(th.Add(g.selectAllBox(sc)))
 		case col.utility == utilExpand:
 			head.Add(th.Add(html.Span(html.Text(g.expand)).Class("sopro-sr-only")))
+		case col.Sort != "" && g.sortHead != nil:
+			head.Add(g.sortHead(sc, th, col.Title, col.Sort))
 		case col.Sort != "" && g.sort != nil:
 			head.Add(sortHeader(sc, th, col.Title, col.Sort, g.sort))
 		default:
@@ -491,7 +499,8 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 		}
 	}
 
-	table := role(html.Table(role(html.Thead(head), "rowgroup")), "table").Class("sopro-table", "sopro-datagrid")
+	thead := role(html.Thead(head), "rowgroup")
+	table := role(html.Table(thead), "table").Class("sopro-table", "sopro-datagrid")
 	for _, col := range cols {
 		if col.Pin != PinNone {
 			var self html.Ref
@@ -522,6 +531,13 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 		table.Add(core.If(isEmpty, html.Tbody(
 			html.Tr(html.Td(g.empty).Attr("colspan", strconv.Itoa(len(cols))).Class("sopro-table-empty")),
 		), nil))
+	}
+	// One more row in the header and one in the footer, for the grids
+	// that have filters or totals.
+	if g.extraRows != nil {
+		g.extraRows(thead, table, len(cols), func(i int, footer bool) (string, *html.Element) {
+			return cols[i].ID, role(cols[i].place(html.Td(), footer), "cell")
+		})
 	}
 	if g.caption != "" {
 		table.Attr("aria-label", g.caption)

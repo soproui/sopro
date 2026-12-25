@@ -227,11 +227,19 @@ func virtualBody[T comparable, K comparable](g *GridEl[T, K], ctx *core.Context,
 			html.Td().Attr("colspan", strconv.Itoa(len(cols))).BindStyle("height", pixels(sc, rows, g.rowHeight, g.rows, rng)),
 		)).Class("sopro-virtual-pad").Attr("aria-hidden", "true")
 	}
-	table.BindAttr("aria-rowcount", reactive.NewComputed(sc, func() string { return strconv.Itoa(count() + 1) }, g.rows))
+	// The rows of the header and of the footer count as rows of the table.
+	lead, trail := 1, 0
+	if g.parts != nil && g.parts.filters != nil {
+		lead = 2
+	}
+	if g.parts != nil && g.parts.footers != nil {
+		trail = 1
+	}
+	table.BindAttr("aria-rowcount", reactive.NewComputed(sc, func() string { return strconv.Itoa(count() + lead + trail) }, g.rows))
 	table.Add(
 		pad(func() int { return rng.Get().from }),
 		core.For(window(sc, g.rows, rng), func(p placed[T]) K { return g.key(p.row) }, func(p placed[T]) Component {
-			return g.row(p.row, p.at, cols, role)
+			return g.row(p.row, p.at+lead-1, cols, role)
 		}),
 		pad(func() int { return count() - rng.Get().to }),
 	)

@@ -765,6 +765,19 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 [aria-sort="descending"] .sopro-sort-mark { border-top-color: currentColor; border-bottom-width: 0; opacity: 1; }
 [aria-sort="ascending"] .sopro-sort, [aria-sort="descending"] .sopro-sort { color: var(--sopro-foreground); }
 
+/* ---- Filters of a column and the order by several columns ---- */
+/* @when sopro-filter */
+.sopro-filter {
+  min-width: 72px;
+  height: calc(var(--sopro-control-height) - 8px);
+  padding-inline: 8px;
+  font-size: 0.9em;
+  font-weight: var(--sopro-font-weight-regular, 400);
+}
+/* @when sopro-sort-place */
+.sopro-sort-place { min-width: 1ch; color: var(--sopro-muted); font-size: 0.8em; font-variant-numeric: tabular-nums; }
+.sopro-sort-place:empty { display: none; }
+
 /* ---- Number, currency and grouped inputs ---- */
 /* @when sopro-input-group */
 .sopro-input-group { display: flex; align-items: stretch; }
@@ -1114,11 +1127,30 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-selection-bar:empty { display: none; }
 .sopro-selection-count { font-weight: var(--sopro-font-weight-medium); }
 .sopro-column-chooser { display: flex; flex-direction: column; gap: 8px; min-width: 160px; }
+/* The row of filters under the titles and the row of totals under the rows. */
+.sopro-datagrid-filters > td { padding-block: calc(6px * var(--sopro-density)); background: var(--sopro-surface); }
+.sopro-datagrid tfoot td {
+  border-top: var(--sopro-border-width) solid var(--sopro-border);
+  border-bottom: 0;
+  background: var(--sopro-subtle);
+  font-weight: var(--sopro-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.sopro-datagrid tbody:has(+ tfoot) tr:last-child td { border-bottom: 0; }
 /* The card layout: Go sets is-cards on narrow viewports, or always. */
 .sopro-datagrid--cards.is-cards { overflow-x: visible; }
 .sopro-datagrid--cards.is-cards .sopro-datagrid { display: block; min-width: 0 !important; }
-.sopro-datagrid--cards.is-cards thead {
-  display: block;
+.sopro-datagrid--cards.is-cards thead, .sopro-datagrid--cards.is-cards tfoot { display: block; }
+.sopro-datagrid--cards.is-cards :is(thead, tfoot) td:empty { display: none; }
+.sopro-datagrid--cards.is-cards .sopro-datagrid-filters { margin-bottom: 12px; }
+.sopro-datagrid--cards.is-cards .sopro-datagrid .sopro-datagrid-filters > td { padding-inline: 0; border: 0; background: none; }
+.sopro-datagrid--cards.is-cards tfoot {
+  margin-top: 12px;
+  overflow: hidden;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-md);
+}
+.sopro-datagrid--cards.is-cards thead > tr:first-child {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1188,13 +1220,11 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 /* @when sopro-datagrid--virtual */
 .sopro-datagrid--virtual { overflow: auto; overscroll-behavior: contain; overflow-anchor: none; }
 .sopro-datagrid--virtual:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
-.sopro-datagrid--virtual thead th {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-  background: var(--sopro-surface);
-}
-.sopro-datagrid--virtual thead .sopro-cell--pin { z-index: 3; }
+.sopro-datagrid--virtual thead, .sopro-datagrid--virtual tfoot { position: sticky; z-index: 2; }
+.sopro-datagrid--virtual thead { inset-block-start: 0; }
+.sopro-datagrid--virtual tfoot { inset-block-end: 0; }
+.sopro-datagrid--virtual thead th { background: var(--sopro-surface); }
+.sopro-datagrid--virtual :is(thead, tfoot) .sopro-cell--pin { z-index: 3; }
 .sopro-datagrid--virtual .sopro-datagrid-row > tr > td {
   box-sizing: border-box;
   height: var(--sopro-row);

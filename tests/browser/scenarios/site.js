@@ -919,7 +919,7 @@ scenario(async () => {
     grid.scrollTop = 40 * 12000;
     await until(() => seen()[0] && name(seen()[0]) === "#12001", "scrolling shows the rows of that place");
     equal(seen()[0].querySelector("tr").getAttribute("aria-rowindex"), "12002", "each with its position");
-    assert(Math.abs(box(head()).top - box(grid).top) < 1 && getComputedStyle(head()).position === "sticky", "the header stays in view");
+    assert(Math.abs(box(head()).top - box(grid).top) < 1 && getComputedStyle(grid.querySelector("thead")).position === "sticky", "the header stays in view");
     assert(rows().length < 30, "and the rows left behind are gone");
     a11y("a grid with virtual rows", d);
 
@@ -943,6 +943,100 @@ scenario(async () => {
     d = f.contentDocument;
     assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "long lists: no sideways scroll on a phone");
     assert(q("virtual-grid", d).querySelectorAll("tbody.sopro-datagrid-row").length < 30, "and few rows built");
+    f.remove();
+  }
+
+  // ---- Filters and totals: a DataView behind a grid ----
+  {
+    let f = await loadFrame(1000, "/ui/dataview", "dataview-demo");
+    let d = f.contentDocument, w = f.contentWindow;
+    const box = (el) => el.getBoundingClientRect();
+    const put = (el, text, event = "input") => { el.value = text; el.dispatchEvent(new w.Event(event, { bubbles: true })); };
+    const demo = q("dataview-demo", d);
+    const rows = () => [...demo.querySelectorAll("tbody.sopro-datagrid-row")];
+    const cells = (r) => [...r.querySelectorAll("td")].map((td) => td.textContent);
+    const foot = () => [...demo.querySelectorAll("tfoot td")].map((td) => td.textContent).join("|");
+    const pageOf = () => demo.querySelector(".sopro-pagination").textContent.replace(/\s+/g, " ").trim();
+    const filters = [...demo.querySelectorAll(".sopro-datagrid-filters .sopro-filter")];
+    const [account, city, amount] = filters;
+    const sorts = () => [...demo.querySelectorAll("thead th")].map((th) =>
+      (th.getAttribute("aria-sort") || "-") + (th.querySelector(".sopro-sort-place")?.textContent || "")).join(" ");
+    const title = (name) => [...demo.querySelectorAll(".sopro-sort")].find((b) => b.textContent.startsWith(name));
+    const shift = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
+
+    equal(rows().length, 8, "a page of 8 rows");
+    assert(pageOf().includes("1 of 63"), "of the 63 pages of 500 entries: " + pageOf());
+    equal(foot(), "|500 entries||1230750", "the totals are of every entry, not of the page");
+    equal(demo.querySelector("select").value, "8", "a select starts on the value of its signal");
+    const head = demo.querySelector("thead");
+    equal(head.querySelectorAll("tr").length, 2, "the filters are a second row of the header");
+    assert(box(account).top > box(head.querySelector("th")).bottom - 1 && box(account).height >= 24, "under the titles, and large enough to click");
+    assert(Math.abs(box(amount).right - box(demo.querySelector("tfoot td:last-child")).right) < 16, "each filter in its column");
+
+    put(account, "AMBER");
+    assert(foot().startsWith("|72 entries||"), "a filter of text ignores the case: " + foot());
+    assert(rows().every((r) => cells(r)[1].startsWith("Amber")), "and keeps the rows that contain it");
+    put(city, "Recife", "change");
+    assert(rows().length > 0 && rows().every((r) => cells(r)[2] === "Recife"), "two filters are both required");
+    put(amount, ">2000");
+    assert(rows().every((r) => Number(cells(r)[3]) > 2000), "a filter of a number compares");
+    const count = Number(foot().split("|")[1].split(" ")[0]);
+    assert(count > 0 && count < 72, "the count follows the filters: " + count);
+    put(amount, "nonsense");
+    equal(rows().length, 0, "a number filter that is not one keeps no row");
+    assert(demo.querySelector(".sopro-table-empty").textContent.includes("No entry"), "and the grid says so");
+    equal(foot(), "|0 entries||0", "with the totals at zero");
+
+    [...demo.querySelectorAll("button")].find((b) => b.textContent === "Clear").click();
+    equal(account.value + city.value + amount.value, "", "clearing empties the controls");
+    equal(foot(), "|500 entries||1230750", "and brings every row back");
+
+    // Pages.
+    demo.querySelector(".sopro-pagination button:last-child").click();
+    assert(pageOf().includes("2 of 63"), "the next page");
+    equal(cells(rows()[0])[0], "#9", "shows the next rows");
+    put(d.querySelector("[aria-label='Search account or city']"), "porto");
+    assert(pageOf().includes("1 of 13"), "a search goes back to the first page: " + pageOf());
+    assert(rows().every((r) => cells(r)[2] === "Porto"), "and looks at every field of text");
+    put(d.querySelector("[aria-label='Search account or city']"), "");
+    put(demo.querySelector("select"), "25", "change");
+    equal(rows().length, 25, "25 rows a page");
+    put(demo.querySelector("select"), "", "change");
+    equal(rows().length, 500, "or every row");
+    put(demo.querySelector("select"), "8", "change");
+
+    // Several orders.
+    title("City").click();
+    equal(sorts(), "- none ascending none", "a click sorts by one column");
+    shift(title("Amount"));
+    shift(title("Amount"));
+    equal(sorts(), "- none ascending1 descending2", "Shift adds a column to the order and then reverses it");
+    equal(cells(rows()[0]).slice(2).join(" "), "Curitiba 5021", "the largest amount of the first city");
+    assert(rows().every((r, i, all) => i === 0 || Number(cells(all[i - 1])[3]) >= Number(cells(r)[3])), "in order inside the city");
+    title("Account").click();
+    equal(sorts(), "- ascending none none", "a plain click goes back to one column");
+    a11y("a grid with filters and totals", d);
+
+    // Virtual rows: the header and the totals stay while the rows scroll.
+    const long = q("dataview-virtual", d).querySelector(".sopro-datagrid--virtual");
+    const lrows = () => [...long.querySelectorAll("tbody.sopro-datagrid-row")];
+    equal(long.querySelector("table").getAttribute("aria-rowcount"), "20003", "the titles, the filters and the totals count as rows");
+    long.scrollTop = 40 * 9000;
+    await until(() => lrows().some((r) => cells(r)[0] === "#9003"), "the rows of that place");
+    const lhead = long.querySelector("thead"), lfoot = long.querySelector("tfoot");
+    assert(Math.abs(box(lhead).top - box(long).top) < 1.5, "the titles and the filters stay at the top");
+    assert(Math.abs(box(lfoot).bottom - box(long).bottom) < 1.5, "and the totals at the bottom");
+    const shown = lrows().filter((r) => box(r).top >= box(lhead).bottom - 1 && box(r).bottom <= box(lfoot).top + 1);
+    assert(shown.length >= 4, "with rows between them: " + shown.length);
+    put(long.querySelector(".sopro-filter"), "cedar");
+    await until(() => lfoot.textContent.startsWith("2857 entries"), "twenty thousand rows are filtered as one types: " + lfoot.textContent);
+    assert(lrows().length < 30 && lrows().every((r) => cells(r)[1].startsWith("Cedar")), "and only the rows in view exist");
+    f.remove();
+
+    // On a phone the grid scrolls sideways inside its box, not the page.
+    f = await loadFrame(380, "/ui/dataview", "dataview-demo");
+    d = f.contentDocument;
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "filters and totals: no sideways scroll on a phone");
     f.remove();
   }
 

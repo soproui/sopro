@@ -66,6 +66,7 @@ var contents = []group{
 		{"/ui/table", "Table", "Rows and columns with sorting and paging.", tablePage},
 		{"/ui/grid", "Data grid", "Pinned columns, selection, expandable rows and cards.", gridPage},
 		{"/ui/virtual", "Long lists", "Thousands of rows, only the ones in view built.", virtualPage},
+		{"/ui/dataview", "Filters and totals", "Column filters, several orders, pages and totals over rows in memory.", dataViewPage},
 		{"/ui/feedback", "Toast and confirm", "Messages that go away and questions that wait.", feedbackPage},
 		{"/ui/admin", "Admin kit", "Sidebar, app bar, navigation and user menu.", adminPage},
 	}},
