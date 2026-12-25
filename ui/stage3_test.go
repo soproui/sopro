@@ -311,22 +311,23 @@ func TestDatePicker(t *testing.T) {
 	if len(firstRow.ChildNodes()) != 7 || firstRow.ChildNodes()[0].Text() != "1" {
 		t.Fatalf("first week: %s", firstRow.HTML())
 	}
-	grid := first(t, cal, "sopro-calendar-grid")
-	grid.Key("ArrowRight")
-	grid.Key("ArrowDown")
+	// The grid is drawn again for each month: ask for the one on screen.
+	grid := func() dom.Node { return first(t, cal, "sopro-calendar-grid") }
+	grid().Key("ArrowRight")
+	grid().Key("ArrowDown")
 	if focused() != "29 Março 2026" {
 		t.Fatalf("arrows: %q", focused())
 	}
-	grid.Key("Home")
+	grid().Key("Home")
 	if focused() != "29 Março 2026" { // a Sunday, already the start of the week
 		t.Fatalf("Home: %q", focused())
 	}
-	grid.Key("End")
-	grid.Key("ArrowDown") // 4 April + 7
+	grid().Key("End")
+	grid().Key("ArrowDown") // 4 April + 7
 	if title() != "Abril 2026" || focused() != "11 Abril 2026" {
 		t.Fatalf("crossing the month: title %q, focus %q", title(), focused())
 	}
-	grid.Key("PageUp")
+	grid().Key("PageUp")
 	if title() != "Março 2026" || focused() != "11 Março 2026" {
 		t.Fatalf("PageUp: %q %q", title(), focused())
 	}

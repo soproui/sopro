@@ -32,6 +32,9 @@ type Locale struct {
 	Close, Dismiss, Confirm, Cancel, Clear string
 	// Loading names a spinner.
 	Loading string
+	// TimePicker and DateTimePicker: the button that opens the times, and
+	// the names of the two parts of a date with a time.
+	ChooseTime, DatePart, TimePart string
 	// Combobox and MultiSelect.
 	NoResults string
 	Remove    func(label string) string
@@ -56,6 +59,7 @@ var English = Locale{
 	Decimal: ".", Group: ",",
 	Close: "Close", Dismiss: "Dismiss", Confirm: "Confirm", Cancel: "Cancel", Clear: "Clear",
 	Loading:    "Loading",
+	ChooseTime: "Choose time", DatePart: "Date", TimePart: "Time",
 	NoResults:  "No results",
 	Remove:     func(label string) string { return "Remove " + label },
 	Pagination: "Pagination", PreviousPage: "Previous page", NextPage: "Next page",

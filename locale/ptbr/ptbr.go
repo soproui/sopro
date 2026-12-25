@@ -22,6 +22,7 @@ var Locale = ui.Locale{
 	Decimal: ",", Group: ".", Currency: "R$",
 	Close: "Fechar", Dismiss: "Dispensar", Confirm: "Confirmar", Cancel: "Cancelar", Clear: "Limpar",
 	Loading:    "Carregando",
+	ChooseTime: "Escolher horário", DatePart: "Data", TimePart: "Hora",
 	NoResults:  "Nenhum resultado",
 	Remove:     func(label string) string { return "Remover " + label },
 	Pagination: "Paginação", PreviousPage: "Página anterior", NextPage: "Próxima página",

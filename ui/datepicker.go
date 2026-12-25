@@ -166,6 +166,7 @@ type DateEl struct {
 	f        *Field[string]
 	locale   DateLocale
 	min, max string
+	disable  func(iso string) bool
 }
 
 // DatePicker returns a control for a date: a text control where the date
@@ -174,7 +175,8 @@ type DateEl struct {
 //
 // Calendar keyboard: the arrows move by day and week, Home and End go to
 // the ends of the week, Page Up and Page Down change the month, Enter picks
-// and Escape closes. A text that is not a date is undone on leaving the
+// and Escape closes. The title of the calendar opens the months of the
+// year, and then the years, for a date that is far away. A text that is not a date is undone on leaving the
 // control.
 func DatePicker(f *Field[string]) *DateEl {
 	d := &DateEl{f: f, locale: locale.Date}
@@ -192,9 +194,16 @@ func (d *DateEl) Min(iso string) *DateEl { d.min = iso; return d }
 // Max sets the latest date that can be picked, as YYYY-MM-DD.
 func (d *DateEl) Max(iso string) *DateEl { d.max = iso; return d }
 
-func (d *DateEl) allowed(v date) bool {
+// Disable tells which dates cannot be picked, besides those outside Min
+// and Max: weekends, holidays, days already taken. It receives each date
+// as YYYY-MM-DD.
+func (d *DateEl) Disable(fn func(iso string) bool) *DateEl { d.disable = fn; return d }
+
+func (d *DateEl) allowed(v date) bool { return dateAllowed(v, d.min, d.max, d.disable) }
+
+func dateAllowed(v date, min, max string, disable func(string) bool) bool {
 	iso := v.iso()
-	return iso != "" && (d.min == "" || iso >= d.min) && (d.max == "" || iso <= d.max)
+	return iso != "" && (min == "" || iso >= min) && (max == "" || iso <= max) && (disable == nil || !disable(iso))
 }
 
 // Mount implements Component.
@@ -218,7 +227,8 @@ func (d *DateEl) Mount(ctx *core.Context) dom.Node {
 		}
 	}
 	popover := Popover(icons.Calendar(), core.Func(func(pctx *core.Context) core.Component {
-		return d.calendar(pctx, pick)
+		return calendarView(pctx, calendarOpts{locale: l, start: parseISO(f.Get()), allowed: d.allowed, pick: pick,
+			selected: func() (date, date) { return parseISO(f.Get()), date{} }})
 	})).Label(l.Open).Open(open).Class("sopro-calendar")
 	popover.focus = func(panel dom.Node) bool {
 		for _, n := range panel.Focusables() {
@@ -259,145 +269,4 @@ func (d *DateEl) Mount(ctx *core.Context) dom.Node {
 		}, f)
 	})
 	return root.Mount(ctx)
-}
-
-// calendar is the content of the popover: one month, with the buttons to
-// change it.
-func (d *DateEl) calendar(ctx *core.Context, pick func(date)) core.Component {
-	sc := ctx.Scope()
-	l := d.locale
-	ty, tm, td := dom.Today()
-	today := date{ty, tm, td}
-	selected := parseISO(d.f.Get())
-	start := selected
-	if !start.valid() {
-		start = today
-	}
-	// cursor is the day the arrow keys are on: the one tab stop of the grid.
-	cursor := reactive.NewSignal(start.days())
-	view := reactive.NewComputed(sc, func() int {
-		c := fromDays(cursor.Get())
-		return c.y*12 + c.m - 1
-	}, cursor)
-	title := reactive.NewComputed(sc, func() string {
-		v := view.Get()
-		return l.Months[v%12] + " " + strconv.Itoa(v/12)
-	}, view)
-
-	var grid html.Ref
-	refocus := false
-	focusCursor := func() {
-		if n, ok := grid.Node(); ok {
-			for _, b := range n.Focusables() {
-				if b.Attr("data-cursor") == "true" {
-					b.Focus()
-					return
-				}
-			}
-		}
-	}
-	// move puts the cursor on another day and focus with it, also when
-	// that draws another month.
-	move := func(days int) {
-		refocus = true
-		cursor.Set(days)
-		focusCursor()
-		refocus = false
-	}
-	shiftMonth := func(n int) { cursor.Set(fromDays(cursor.Get()).addMonths(n).days()) }
-
-	month := core.Switch(view, func(v int) Component {
-		return core.Func(func(mctx *core.Context) core.Component {
-			y, m := v/12, v%12+1
-			body := html.Tbody()
-			first := date{y, m, 1}
-			lead := ((first.weekday()-l.FirstDay)%7 + 7) % 7
-			row := html.Tr()
-			for i := 0; i < lead; i++ {
-				row.Add(html.Td())
-			}
-			for day := 1; day <= daysIn(y, m); day++ {
-				it := date{y, m, day}
-				n := it.days()
-				onCursor := reactive.NewComputed(mctx.Scope(), func() bool { return cursor.Get() == n }, cursor)
-				button := html.Button(html.Text(strconv.Itoa(day))).Class("sopro-day").Attr("type", "button").
-					Attr("aria-label", strconv.Itoa(day)+" "+l.Months[m-1]+" "+strconv.Itoa(y)).
-					BindAttr("tabindex", reactive.NewComputed(mctx.Scope(), func() string {
-						if onCursor.Get() {
-							return "0"
-						}
-						return "-1"
-					}, onCursor)).
-					BindAttr("data-cursor", reactive.NewComputed(mctx.Scope(), func() string {
-						if onCursor.Get() {
-							return "true"
-						}
-						return "false"
-					}, onCursor)).
-					OnClick(func() { pick(it) })
-				if it == selected {
-					button.Class("is-selected").Attr("aria-pressed", "true")
-				}
-				if it == today {
-					button.Attr("aria-current", "date")
-				}
-				if !d.allowed(it) {
-					button.BoolProp("disabled", true)
-				}
-				row.Add(html.Td(button))
-				if (lead+day)%7 == 0 {
-					body.Add(row)
-					row = html.Tr()
-				}
-			}
-			if (lead+daysIn(y, m))%7 != 0 {
-				body.Add(row)
-			}
-			mctx.OnMount(func() {
-				if refocus {
-					focusCursor()
-				}
-			})
-			return body
-		})
-	})
-
-	head := html.Tr()
-	for i := 0; i < 7; i++ {
-		head.Add(html.Th(html.Text(l.Weekdays[(l.FirstDay+i)%7])).Attr("scope", "col"))
-	}
-	return VBox(
-		HBox(
-			IconButton(icons.ChevronLeft()).Label(l.Previous).Variant(Ghost).Size(Small).OnClick(func() { shiftMonth(-1) }),
-			html.Span(html.TextOf(title)).Class("sopro-calendar-title").Attr("aria-live", "polite"),
-			IconButton(icons.ChevronRight()).Label(l.Next).Variant(Ghost).Size(Small).OnClick(func() { shiftMonth(1) }),
-		).Align(AlignCenter).Justify(JustifyBetween),
-		html.Table(html.Thead(head), month).Class("sopro-calendar-grid").Ref(&grid).
-			BindAttr("aria-label", title).
-			On("keydown", func(e dom.Event) {
-				c := cursor.Get()
-				at := fromDays(c)
-				switch e.Key() {
-				case "ArrowLeft":
-					move(c - 1)
-				case "ArrowRight":
-					move(c + 1)
-				case "ArrowUp":
-					move(c - 7)
-				case "ArrowDown":
-					move(c + 7)
-				case "Home":
-					move(c - ((at.weekday()-l.FirstDay)%7+7)%7)
-				case "End":
-					move(c + 6 - ((at.weekday()-l.FirstDay)%7+7)%7)
-				case "PageUp":
-					move(at.addMonths(-1).days())
-				case "PageDown":
-					move(at.addMonths(1).days())
-				default:
-					return
-				}
-				e.PreventDefault()
-			}),
-	).Gap(8)
 }

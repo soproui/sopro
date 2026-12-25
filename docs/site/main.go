@@ -60,6 +60,7 @@ var contents = []group{
 		{"/ui/accordion", "Accordion", "Sections that open and close.", accordionPage},
 		{"/ui/inputs", "Form controls", "Input, select, checkbox, radio and switch.", inputsPage},
 		{"/ui/pickers", "Pickers and numbers", "Combobox, multi-select, date, number and currency.", pickersPage},
+		{"/ui/dates", "Dates and times", "Calendar, date, period, month, year and time.", datesPage},
 		{"/ui/form-structure", "Form structure", "Fieldset, form section, checkbox group and joined controls.", groupsPage},
 		{"/ui/tree", "Tree", "A hierarchy that expands, with keyboard navigation.", treePage},
 		{"/ui/table", "Table", "Rows and columns with sorting and paging.", tablePage},

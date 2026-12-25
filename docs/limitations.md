@@ -30,7 +30,8 @@ This is the list to read before deciding to build something with Sopro. The mile
 
 - `DataGrid`: no column filters, resizing, reordering, inline editing, grouping, virtualization or export. In card layout the header row is hidden, and with it sorting and the select-all checkbox. The card layout on a phone is switched by a media query evaluated in Go, so it follows the viewport, not the width of the grid's container.
 - `Table` and `DataGrid` are separate components with overlapping features.
-- `DatePicker` picks one date: no range, no time. `Tree` does not load children on demand and has no type-ahead.
+- Dates: times are in 24 hours, with no AM and PM and no seconds. A period, a month and a year are picked, not typed. In the grids of months and of years the keyboard moves with Tab, not with the arrows. There is no selection of several separate dates, no week or quarter picker, no duration, and no two months side by side in a period. Dates have no time zone: a `DateTimePicker` holds the wall-clock time it shows.
+- `Tree` does not load children on demand and has no type-ahead.
 - Searching ignores case and accents for Latin letters up to U+017F (`ui.Fold`); other scripts are compared exactly.
 - `Dropdown` opens below its button and does not flip when there is no room.
 - `Pagination` has previous and next only.

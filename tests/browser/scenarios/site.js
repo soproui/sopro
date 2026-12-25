@@ -784,6 +784,168 @@ scenario(async () => {
     narrow.remove();
   }
 
+  // ---- Dates and times ----
+  {
+    const f = await loadFrame(1000, "/ui/dates", "dates-demo");
+    const d = f.contentDocument, w = f.contentWindow;
+    const demo = () => q("dates-demo", d);
+    const held = () => demo().querySelector(".sopro-muted").textContent;
+    const input = () => demo().querySelector(".sopro-date-input");
+    const cal = () => d.querySelector(".sopro-calendar");
+    const title = () => d.querySelector(".sopro-calendar-title").textContent;
+    const day = (label) => d.querySelector(`.sopro-day[aria-label="${label}"]`);
+    const button = (text) => [...d.querySelectorAll(".sopro-popover button, .sopro-calendar button")].find((b) => b.textContent.trim() === text);
+    const pressed = () => [...d.querySelectorAll(".sopro-day[aria-pressed=true]")].map((b) => b.getAttribute("aria-label")).join();
+    const open = () => demo().querySelector(".sopro-popover-trigger").click();
+    const key = (el, name) => el.dispatchEvent(new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+    const show = async (control) => {
+      setKnob(f, "Control", control);
+      await until(() => sourceOf(d, "dates-demo").includes("ui." + control + "("), "the playground shows " + control);
+    };
+
+    // A period: two clicks, in either order, and the days between are marked.
+    equal(held(), 'value = "2026-03-09..2026-03-20"', "the period starts with the two fields");
+    equal(input().value, "2026-03-09 – 2026-03-20", "and is written as one text");
+    assert(input().readOnly, "a period is chosen, not typed");
+    a11y("dates, a period", d);
+    input().click();
+    assert(cal(), "a click on the text opens the calendar");
+    equal(title(), "March 2026", "on the month of the first date");
+    equal(pressed(), "9 March 2026,20 March 2026", "both ends are marked");
+    equal(d.querySelectorAll(".sopro-day.is-in-range").length, 10, "and the days between them");
+    a11y("dates, the calendar of a period", d);
+    day("18 March 2026").click();
+    assert(cal(), "the first click keeps the calendar open");
+    equal(held(), 'value = "2026-03-09..2026-03-20"', "and changes nothing yet");
+    equal(pressed(), "18 March 2026", "it marks one end");
+    day("11 March 2026").click();
+    equal(held(), 'value = "2026-03-11..2026-03-18"', "the second click closes the period, the earlier date first");
+    assert(!cal(), "and the calendar");
+    assert(d.activeElement === input(), "focus returns to the control");
+
+    // Presets and clearing.
+    open();
+    button("Last 7 days").click();
+    {
+      const [from, to] = held().slice(9, -1).split("..").map((v) => new Date(v + "T00:00:00Z"));
+      equal((to - from) / 86400000, 6, "a preset fills both dates: " + held());
+    }
+    open();
+    button("Clear").click();
+    equal(held(), 'value = ".."', "the period can be cleared");
+    equal(input().value, "", "and the text with it");
+
+    // The title climbs to the months and the years.
+    await show("Calendar");
+    equal(pressed(), "21 March 2026", "the calendar in the page marks its value");
+    assert(!demo().querySelector(".sopro-popover-trigger"), "it needs no button to open");
+    a11y("dates, a calendar in the page", d);
+    const up = () => demo().querySelector(".sopro-calendar-up");
+    up().click();
+    equal(title(), "2026", "the title opens the months of the year");
+    equal(demo().querySelectorAll(".sopro-calendar-cell").length, 12, "twelve of them");
+    a11y("dates, the months of a year", d);
+    up().click();
+    assert(/^\d{4} – \d{4}$/.test(title()), "and then the years: " + title());
+    a11y("dates, the years", d);
+    [...demo().querySelectorAll(".sopro-calendar-cell")].find((b) => b.textContent === "2024").click();
+    equal(title(), "2024", "a year opens its months");
+    demo().querySelector('.sopro-calendar-cell[aria-label="February 2024"]').click();
+    equal(title(), "February 2024", "a month opens its days");
+    assert(day("29 February 2024"), "February of a leap year has 29 days");
+    equal(held(), 'value = "2026-03-21"', "moving around picks nothing");
+    day("29 February 2024").click();
+    equal(held(), 'value = "2024-02-29"', "a click on a day does");
+    equal(pressed(), "29 February 2024", "and the mark follows");
+
+    // Dates that cannot be picked.
+    knobOf(d, "No weekends").click();
+    await until(() => sourceOf(d, "dates-demo").includes(".Disable(weekend)"), "weekends are turned off");
+    assert(day("21 March 2026").disabled && day("22 March 2026").disabled, "Saturday and Sunday cannot be picked");
+    assert(!day("20 March 2026").disabled && !day("23 March 2026").disabled, "Friday and Monday can");
+    knobOf(d, "No weekends").click();
+    await until(() => !sourceOf(d, "dates-demo").includes(".Disable(weekend)"), "weekends are back");
+
+    // The names of the locale.
+    setKnob(f, "Names and format", "locale/ptbr");
+    await until(() => title() === "Março 2026", "the calendar takes the names of the locale");
+    setKnob(f, "Names and format", "English");
+    await until(() => title() === "March 2026", "and goes back");
+
+    // A month.
+    await show("MonthPicker");
+    equal(input().value, "March 2026", "a month is written with its name");
+    a11y("dates, a month", d);
+    key(input(), "ArrowDown");
+    assert(cal(), "the down arrow opens the months");
+    equal(title(), "2026", "of the year of the value");
+    equal(pressed(), "March 2026", "with the value marked");
+    d.querySelector('.sopro-calendar-cell[aria-label="July 2026"]').click();
+    equal(held(), 'value = "2026-07"', "a month is held as YYYY-MM");
+    assert(!cal(), "and picking closes");
+
+    // A year.
+    await show("YearPicker");
+    equal(input().value, "2026", "the year is shown");
+    open();
+    assert([...d.querySelectorAll(".sopro-calendar-cell")].find((b) => b.textContent === "2019").disabled, "years before the first accepted are off");
+    [...d.querySelectorAll(".sopro-calendar-cell")].find((b) => b.textContent === "2023").click();
+    equal(held(), 'value = "2023"', "a year is picked");
+    a11y("dates, a year", d);
+
+    // A time: typed or picked.
+    await show("TimePicker");
+    equal(input().value, "09:30", "the time is shown");
+    const typed = (text) => { input().value = text; input().dispatchEvent(new w.Event("input", { bubbles: true })); };
+    typed("1745");
+    equal(held(), 'value = "17:45"', "a time can be typed without the colon");
+    input().dispatchEvent(new w.FocusEvent("blur"));
+    equal(input().value, "17:45", "and is completed on leaving");
+    typed("23:00");
+    equal(held(), 'value = "17:45"', "a time after the last accepted changes nothing");
+    input().dispatchEvent(new w.FocusEvent("blur"));
+    equal(input().value, "17:45", "and the text goes back");
+    open();
+    const times = () => [...d.querySelectorAll(".sopro-time")];
+    equal(times().length, 65, "the list goes from the first to the last time in steps");
+    equal(times()[0].textContent + "-" + times()[64].textContent, "06:00-22:00", "06:00 to 22:00");
+    equal(d.querySelector(".sopro-time[aria-pressed=true]").textContent, "17:45", "the time held is marked");
+    {
+      const box = d.querySelector(".sopro-times").getBoundingClientRect();
+      const mark = d.querySelector(".sopro-time[aria-pressed=true]").getBoundingClientRect();
+      assert(mark.top >= box.top - 1 && mark.bottom <= box.bottom + 1, "and scrolled into view");
+      assert(box.bottom <= w.innerHeight + 1 && box.height < 400, `the list is a short box that scrolls (${box.height})`);
+    }
+    a11y("dates, the list of times", d);
+    times().find((b) => b.textContent === "08:15").click();
+    equal(held(), 'value = "08:15"', "a time is picked from the list");
+    assert(!d.querySelector(".sopro-times"), "and the list closes");
+
+    // A date with a time.
+    await show("DateTimePicker");
+    const parts = () => [...demo().querySelectorAll(".sopro-date-input")];
+    equal(parts().map((p) => p.value).join(" "), "2026-03-21 14:30", "the two parts show one value");
+    equal(parts().map((p) => p.getAttribute("aria-label")).join(), "Date,Time", "each part has its name");
+    equal(demo().querySelector(".sopro-datetime").getAttribute("role"), "group", "and the two are one group");
+    a11y("dates, a date with a time", d);
+    parts()[1].value = "0805";
+    parts()[1].dispatchEvent(new w.Event("input", { bubbles: true }));
+    equal(held(), 'value = "2026-03-21T08:05"', "the time changes one part of the value");
+    {
+      const [a, b] = parts().map((p) => p.getBoundingClientRect());
+      assert(Math.abs(a.top - b.top) < 1 && b.left > a.right, "the date and the time are side by side");
+    }
+    f.remove();
+
+    const narrow = await loadFrame(380, "/ui/dates", "dates-demo");
+    const nd = narrow.contentDocument;
+    assert(nd.documentElement.scrollWidth <= 380, "dates do not overflow a phone");
+    q("dates-demo", nd).querySelector(".sopro-popover-trigger").click();
+    const pr = nd.querySelector(".sopro-calendar").getBoundingClientRect();
+    assert(pr.left >= 0 && pr.right <= 380, `the calendar of a period fits a phone (${pr.left}-${pr.right})`);
+    narrow.remove();
+  }
+
   // ---- Tree ----
   {
     const f = await loadFrame(1000, "/ui/tree", "tree-value");

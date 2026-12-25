@@ -1007,6 +1007,42 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-day.is-selected { background: var(--sopro-primary); color: var(--sopro-primary-foreground); }
 .sopro-day:disabled { opacity: 0.35; cursor: not-allowed; }
 .sopro-day:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 1px; }
+.sopro-day.is-in-range { background: var(--sopro-subtle); border-radius: 0; }
+.sopro-calendar-up {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--sopro-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sopro-calendar-up:hover { background: var(--sopro-subtle); }
+.sopro-calendar-up:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 1px; }
+.sopro-calendar-cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; min-width: 16em; }
+.sopro-calendar-cell { width: auto; height: 2.6em; padding: 0 8px; }
+.sopro-calendar-presets { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+.sopro-calendar-presets > .sopro-btn { justify-content: flex-start; }
+/* Wide enough for the presets beside the month; on a phone they go above. */
+.sopro-calendar--range { max-width: min(480px, calc(100vw - 16px)); }
+.sopro-calendar-inline {
+  display: inline-block;
+  padding: 12px;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-md);
+  background: var(--sopro-surface);
+}
+/* Read-only here means "picked, not typed": it keeps the look of a control
+   that can be used. */
+.sopro-date-input[readonly] { cursor: pointer; background: var(--sopro-surface); }
+
+/* ---- Time ---- */
+/* @when sopro-time-list sopro-datetime-row */
+.sopro-time-list { display: flex; flex-direction: column; min-width: 6em; max-height: 16em; overflow-y: auto; }
+.sopro-time { font-variant-numeric: tabular-nums; }
+.sopro-time[aria-pressed="true"] { font-weight: var(--sopro-font-weight-bold); }
+.sopro-datetime-row { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.sopro-datetime-row > .sopro-field { flex: 1 1 9em; }
 
 /* ---- Tree ---- */
 /* @when sopro-tree */

@@ -107,3 +107,6 @@ func Folder() core.Component { return Icon("M3 6h6l2 2h10v11H3z") }
 
 // File is a sheet of paper.
 func File() core.Component { return Icon("M6 3h8l4 4v14H6z", "M14 3v4h4") }
+
+// Clock is a clock face, for a time.
+func Clock() core.Component { return Icon("M12 3a9 9 0 100 18 9 9 0 000-18z", "M12 7v5l3 2") }

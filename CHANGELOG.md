@@ -21,6 +21,7 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `sopro.Version`, the version of the source, and `sopro build -revision <text>`, which the page carries in `<meta name="sopro-revision">`. The tutor shows both under its logo, and the published one is built with the commit.
 - Forms: `Field.CheckAsync` (a validation that takes time, asked after the typing stops and abandoned when the value changes; `Submit` waits for it) with `Field.Checking`; `Field.Rule` (a validation that reads other fields and follows them); `ui.NewFieldList` (rows of fields that are added, removed and moved, named by position as `items.2.price`); `ui.LeaveGuard` (the browser asks before closing a tab with unsaved changes); `Field.Name`.
 - `Router.Block`: a navigation can be held, for instance to ask about unsaved changes, and completed later. `dom.OnBeforeUnload`.
+- Dates and times: `ui.Calendar` (a month in the page), `ui.DateRangePicker` (two dates in two fields, with `Presets` such as `LastDays`, `ThisMonth` and `LastMonth`), `ui.MonthPicker`, `ui.YearPicker`, `ui.TimePicker` (typed as `930` or `9:30`, or picked from a list with a `Step`) and `ui.DateTimePicker`. All of them and `DatePicker` share one calendar: its title opens the months of the year and then the years, and `Disable(fn)` turns off dates such as weekends and holidays. `icons.Clock`; `Locale.ChooseTime`, `DatePart` and `TimePart`. The tutor has a page for them, "Dates and times".
 - `tests/conventions` and `TestSmallStack`: guards for the stack fix below.
 
 ### Changed

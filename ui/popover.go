@@ -73,6 +73,7 @@ func (p *PopoverEl) Mount(ctx *core.Context) dom.Node {
 		return "false"
 	}, open)
 	var button, wrapper html.Ref
+	within := false // a click is on its way up from inside the wrapper
 	triggerID := NewID("sopro-popover-button")
 
 	trigger := html.Button(p.trigger).Class("sopro-btn", "sopro-btn--ghost", "sopro-popover-trigger").
@@ -103,6 +104,12 @@ func (p *PopoverEl) Mount(ctx *core.Context) dom.Node {
 			}
 		})
 		pctx.OnCleanup(dom.Root().On("click", func(e dom.Event) {
+			// A click inside may have removed its own target, a month of
+			// a calendar for instance: the wrapper saw it pass.
+			if within {
+				within = false
+				return
+			}
 			if n, ok := wrapper.Node(); ok && !e.TargetWithin(n) {
 				open.Set(false)
 			}
@@ -125,6 +132,7 @@ func (p *PopoverEl) Mount(ctx *core.Context) dom.Node {
 	}), nil)
 
 	return html.Span(trigger, panel).Class("sopro-popover-host").Ref(&wrapper).
+		OnClick(func() { within = open.Get() }).
 		On("keydown", func(e dom.Event) {
 			if e.Key() == "Escape" && open.Get() {
 				e.StopPropagation() // do not also close an enclosing dialog
