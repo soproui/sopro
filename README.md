@@ -4,7 +4,9 @@
 
 A lightweight, declarative Go UI framework for WebAssembly. TinyGo-first, reactive, highly customizable, and free of JavaScript framework dependencies.
 
-> **Status: v0.1, an experimental release of a research project.** The reactive core, components, layout, a token-based theme, an admin kit, a router, an HTTP client, forms, a data table and a data grid, overlays, pickers, a complete command line, documentation and a reference application exist and are tested in Chrome and Safari. **No API here is stable**: anything may change before v1.0. The components have not been tested with a screen reader or in Firefox. Read the [known limitations](docs/limitations.md) before building on it.
+**[Open the tutor](https://soproui.github.io/sopro/)**, an interactive documentation written with Sopro itself: a tutorial, a playground for every component and recipes for complete screens.
+
+> **Status: v0.2, an experimental release of a research project.** The engine, a catalog of components for administrative applications, a router, an HTTP client, a command line, the documentation and a reference application exist and are tested in Chrome, Firefox and Safari. **No API here is stable**: anything may change before v1.0. The components have not been tried with a screen reader or on a touch screen. Read the [known limitations](docs/limitations.md) before building on it.
 
 ```go
 func Counter() ui.Component {
@@ -18,40 +20,66 @@ func Counter() ui.Component {
 }
 ```
 
-Built with TinyGo, this counter transfers 34.0 KB with Brotli, including the WebAssembly binary, the JavaScript support files, the CSS and the HTML. See [examples/hello](examples/hello/main.go). The [admin example](examples/admin/main.go), with three layouts, a dialog, menus and runtime theming, transfers 74.3 KB. The [CRUD example](examples/crud/main.go), with routes, a paginated list, a validated form and a JSON API, transfers 123.8 KB. The [reference application](examples/reference/main.go), with sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete, transfers 215.1 KB.
+A component is a Go function that returns a tree. State is a signal, and what depends on it follows it; there is no virtual DOM, no template language and no build step other than the Go compiler.
 
-## What exists today
+## Small on the wire
+
+An application pays for what it uses. What the browser downloads for each example, with Brotli, counting the WebAssembly binary, the JavaScript support files, the CSS and the HTML:
+
+| Example | What it has | Transfer |
+|---|---|---|
+| [hello](examples/hello/main.go) | The counter above | 33.8 KB |
+| [admin](examples/admin/main.go) | Three administrative layouts, a dialog, menus and themes changed at run time | 73.7 KB |
+| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 127.1 KB |
+| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 224.2 KB |
+
+`./scripts/check-budgets.sh` builds them and fails when one grows past its budget.
+
+## What is in the box
+
+| Area | Components |
+|---|---|
+| Layout | Rows, columns and grids with responsive properties, a spacing scale, stack, center, aspect ratio, scroll area and split pane |
+| Display | Card, button, badge, avatar, alert, spinner, progress, skeleton, accordion, tree |
+| Forms | Input, text area, select, checkbox, radio, switch, number, currency, masks, combobox and multi-select; fieldsets and sections; validation, also asynchronous, and a guard for unsaved changes |
+| Dates and times | Calendar, and pickers for a date, a period, a month, a year and a time |
+| Data | Table; data grid with pinned columns, selection, rows that expand, cards on a phone, column filters, totals, sorting by several columns, columns the user resizes and moves, cells edited in place and CSV export; a data view that filters, sorts and pages rows in memory; lists and grids with virtual rows; pagination |
+| Navigation | Tabs, stepper, dropdown, menu bar, context menu, menus inside menus, command palette and keyboard shortcuts |
+| Overlays and feedback | Dialog, drawer, popover, tooltip, toast and confirmation |
+| Admin kit | Sidebar, app bar, navigation, breadcrumb, user menu, notification bell and workspace tabs, where each open screen keeps its state |
+| Look | A theme of tokens changed at run time, light and dark schemes, ready-made themes and original line icons |
+| Localization | One place for texts, dates and numbers; Brazilian Portuguese with its masks and document checks |
+
+## Packages
 
 | Path | Contents |
 |---|---|
 | `reactive` | Typed signals, computed values, effects with explicit dependencies, batching and scopes |
 | `dom` | Thin DOM access over `syscall/js`, with an in-memory twin for native tests |
-| `core` | The component contract: mount, unmount, context, `If` and keyed `For` |
+| `core` | The component contract: mount, unmount, context, `If`, `Switch` and keyed `For` |
 | `html` | Semantic HTML elements with events and reactive bindings |
-| `ui` | Layout containers with responsive properties, a spacing scale, stack, center, aspect ratio, scroll area and split pane; theme and color scheme; card, button, badge, avatar, alert, spinner, progress, skeleton, accordion and tabs; dropdown, menu bar, context menu and menus inside menus, stepper, command palette and keyboard shortcuts, dialog, drawer, popover and tooltip; forms with validation, number, currency, combobox, multi-select, calendar and pickers for a date, a period, a month, a year and a time; table, data grid with column filters, totals, sorting by several columns columns the user resizes and moves and cells edited in place, CSV export, a data view that filters, sorts and pages rows in memory, lists and grids with virtual rows, tree, pagination, toast and confirmation |
+| `ui` | The components, the layout, the theme and the locale |
+| `ui/admin` | The admin kit |
+| `ui/icons`, `ui/themes` | Line icons, one function each, and ready-made themes: high contrast, square, rounded, dense |
+| `locale/ptbr` | Brazilian Portuguese |
 | `router` | Client-side routes over the History API: parameters, redirects, guards, not-found |
 | `client` | JSON requests with cancellation, typed errors and `Resource`, a reactive asynchronous load |
 | `json` | Reflection-free JSON with explicit codecs |
-| `ui/icons` | Original line icons, one function each |
-| `ui/admin` | Sidebar, app bar, navigation, breadcrumb, user menu, notification bell and workspace tabs |
 | `bridge` | The bootstrap script shipped with every app (vanilla JS) |
-| `ui/themes` | Ready-made themes: high contrast, square, rounded, dense |
 | `cmd/sopro` | `new`, `dev`, `build`, `serve`, `size`, `audit`, `test`, `bench` and `version` commands |
-| `docs/site` | The tutor: tutorial, component playgrounds and recipes, written with Sopro |
-| `benchmarks` | Engine benchmark and size probes per API family |
+| `docs/site` | The tutor |
 | `examples` | `counter` (low-level baseline), `hello`, `layout`, `admin`, `crud`, `reference` (the reference application) and `api` (the backend the last two talk to) |
-| `tests/browser` | Real-browser tests (Chrome headless, Safari) |
+| `benchmarks`, `tests/browser` | Engine benchmark and size probes; tests in real browsers (Chrome, Firefox, Safari) |
 
 ## Documentation
 
-- [The v0.1 release report](docs/m6-experimental-release.md): what was delivered, measured results and what was not verified.
-- [Known limitations](docs/limitations.md), the [backlog](docs/backlog.md) and the [changelog](CHANGELOG.md).
-- [SOPRO-SPEC.md](SOPRO-SPEC.md): the full requirements.
-- Reports with measured sizes, timings and known limitations: [M0 feasibility](docs/m0-feasibility.md), [M1 core](docs/m1-core.md), [M2 theme and admin kit](docs/m2-theme-and-admin.md), [M3 data and forms](docs/m3-data-and-forms.md), [M4 tooling, documentation and accessibility](docs/m4-tooling-docs-and-accessibility.md), [M5 reference application](docs/m5-reference-application.md), [catalog: overlays, data grid and pickers](docs/catalog-overlays-grid-and-pickers.md).
-- [The HTTP contract of the reference application](docs/reference-api.md).
+- **[The tutor](https://soproui.github.io/sopro/)**. To run it from a checkout: `go run ./cmd/sopro dev ./docs/site`.
+- [Changelog](CHANGELOG.md), [known limitations](docs/limitations.md) and the [backlog](docs/backlog.md).
+- [Where the project is and where it goes](docs/evolution-audit.md): what exists, measured, and the order of the work ahead.
+- [SOPRO-SPEC.md](SOPRO-SPEC.md): the full requirements, and the [architecture decision records](docs/adr).
 - [What the accessibility checks cover and what they do not](docs/accessibility.md).
-- **The tutor**, an interactive documentation written with Sopro: a step-by-step tutorial, a playground for every component (change a property, watch the component and its code follow) and recipes for complete screens. Run it with `go run ./cmd/sopro dev ./docs/site`; the `Pages` workflow publishes it on GitHub Pages.
-- [Architecture decision records](docs/adr).
+- [The HTTP contract of the reference application](docs/reference-api.md).
+- Reports of each milestone up to v0.1, with measured sizes and timings: [M0 feasibility](docs/m0-feasibility.md), [M1 core](docs/m1-core.md), [M2 theme and admin kit](docs/m2-theme-and-admin.md), [M3 data and forms](docs/m3-data-and-forms.md), [M4 tooling, documentation and accessibility](docs/m4-tooling-docs-and-accessibility.md), [M5 reference application](docs/m5-reference-application.md), [catalog: overlays, data grid and pickers](docs/catalog-overlays-grid-and-pickers.md), [the v0.1 release](docs/m6-experimental-release.md).
 
 ## Start an application
 
