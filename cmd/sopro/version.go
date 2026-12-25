@@ -6,11 +6,12 @@ import (
 	"runtime/debug"
 	"strings"
 
+	"github.com/soproui/sopro"
 	"github.com/soproui/sopro/internal/toolchain"
 )
 
 // Version is the release this source belongs to.
-const Version = "0.1.0"
+const Version = sopro.Version
 
 // buildVersion can be set at link time (-ldflags "-X main.buildVersion=v0.1.0")
 // by packagers whose builds carry no module information.

@@ -40,7 +40,7 @@ const indexTemplate = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
-{{icon}}<link rel="preload" href="{{wasm}}" as="fetch" type="application/wasm" crossorigin>
+{{revision}}{{icon}}<link rel="preload" href="{{wasm}}" as="fetch" type="application/wasm" crossorigin>
 {{styles}}<script defer src="{{runtime}}"></script>
 <script defer src="{{bridge}}" data-wasm="{{wasm}}"></script>
 </head>
@@ -60,6 +60,7 @@ func cmdBuild(args []string) error {
 	base := fs.String("base", "/", "URL path the application is served from, such as /docs/")
 	fallback := fs.String("fallback", "", "also write index.html under this name, such as 404.html, for hosts that\nserve that file for unknown paths (GitHub Pages)")
 	precompress := fs.Bool("precompress", false, "also write .gz (and .br when the brotli tool is installed) next to each file")
+	revision := fs.String("revision", "", "text that identifies this build, such as a commit; the page carries it in\n<meta name=\"sopro-revision\"> for the application to show")
 	quiet := fs.Bool("quiet", false, "do not print the summary line")
 	fs.Parse(args)
 	pkg := "."
@@ -184,7 +185,12 @@ func cmdBuild(args []string) error {
 	if iconURL != "" {
 		iconTag = `<link rel="icon" href="` + html.EscapeString(prefix+iconURL) + `">` + "\n"
 	}
+	revisionTag := ""
+	if *revision != "" {
+		revisionTag = `<meta name="sopro-revision" content="` + html.EscapeString(*revision) + `">` + "\n"
+	}
 	index := strings.NewReplacer(
+		"{{revision}}", revisionTag,
 		"{{title}}", html.EscapeString(*title),
 		"{{icon}}", iconTag,
 		"{{lang}}", html.EscapeString(*lang),

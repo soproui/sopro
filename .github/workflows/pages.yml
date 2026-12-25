@@ -46,7 +46,7 @@ jobs:
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
-          go run ./cmd/sopro build -o _site -title "Sopro UI" -base "$BASE_PATH/" -fallback 404.html ./docs/site
+          go run ./cmd/sopro build -o _site -title "Sopro UI" -revision "$(git rev-parse --short HEAD)" -base "$BASE_PATH/" -fallback 404.html ./docs/site
           go run ./cmd/sopro audit _site
           go run ./cmd/sopro size _site
 

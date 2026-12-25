@@ -7,6 +7,7 @@
 package main
 
 import (
+	"github.com/soproui/sopro"
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
@@ -147,7 +148,7 @@ func main() {
 					}
 					return html.Img(dom.Href(file), "Sopro UI").Class("doc-logo", "sopro-sidebar-hide").
 						Attr("width", "150").Attr("height", "32")
-				})).Padding(8),
+				}), html.P(html.Text(versionLine())).Class("doc-version", "sopro-sidebar-hide").Attr("data-testid", "version")).Padding(8),
 				html.Input("text").Class("sopro-input", "sopro-sidebar-hide", "doc-filter").
 					Attr("placeholder", "Filter pages").Attr("aria-label", "Filter pages").Attr("data-testid", "filter").
 					On("input", func(e dom.Event) { filter.Set(e.Value()) }),
@@ -233,4 +234,16 @@ func withPager(e entry) ui.Component {
 		}
 	}
 	return ui.VBox(e.render(), ui.Divider(), ui.HBox(links...).Gap(8).Wrap()).Gap(24).Class("doc-page")
+}
+
+// versionLine says which Sopro this tutor was built from: the version of
+// the source and, when the build was given one, its revision.
+func versionLine() string {
+	line := "v" + sopro.Version
+	if meta, ok := dom.Query(`meta[name="sopro-revision"]`); ok {
+		if rev := meta.Attr("content"); rev != "" {
+			return line + " · " + rev
+		}
+	}
+	return line + " · local build"
 }

@@ -93,3 +93,4 @@
 .doc-shell .sopro-sidebar { position: static; height: auto; min-height: 0; }
 
 .doc-logo { display: block; width: 150px; height: auto; }
+.doc-version { margin: 6px 0 0; font-size: 0.8em; color: var(--sopro-muted); font-variant-numeric: tabular-nums; }

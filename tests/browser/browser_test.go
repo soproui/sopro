@@ -139,7 +139,7 @@ func TestBasePath(t *testing.T) {
 	}
 	script := append(append(bytes.Clone(harness), '\n'), scenario...)
 	dist := filepath.Join(t.TempDir(), "site")
-	build := exec.Command("go", "run", "./cmd/sopro", "build", "-o", dist, "-base", "/sopro/", "-fallback", "404.html", "./docs/site")
+	build := exec.Command("go", "run", "./cmd/sopro", "build", "-o", dist, "-base", "/sopro/", "-fallback", "404.html", "-revision", "test-revision", "./docs/site")
 	build.Dir = root
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)

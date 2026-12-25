@@ -17,6 +17,7 @@ scenario(async () => {
     "the assets are loaded from under the base");
   // Static files: the page icon and an image the application points to.
   equal(d.querySelector("link[rel=icon]").getAttribute("href"), base + "/static/favicon.png", "the page icon");
+  assert(/^v\d+\.\d+\.\d+(-dev)? · test-revision$/.test(q("version", d).textContent), "the version and the revision of the build: " + q("version", d).textContent);
   const logo = d.querySelector("img.doc-logo");
   equal(logo.getAttribute("src"), base + "/static/logo.png", "an image under the base");
   await until(() => logo.complete && logo.naturalWidth > 0, "the image loads");
