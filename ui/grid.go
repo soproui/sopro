@@ -176,6 +176,10 @@ type GridEl[T comparable, K comparable] struct {
 	// Set by ColumnFilters and ColumnFooters.
 	parts     *gridParts
 	extraRows func(thead, table *html.Element, n int, cell func(i int, footer bool) (string, *html.Element))
+	// Set by ResizeColumns and ReorderColumns: what each adds to a title,
+	// and what the table is built again for.
+	heads   []func(ctx *core.Context, th *html.Element, info headInfo)
+	rebuild func(sc *reactive.Scope) reactive.Value[string]
 }
 
 // gridView is what one mounted grid shares between its container and its
@@ -445,7 +449,11 @@ func (c gridCol[T]) place(cell *html.Element, cards bool) *html.Element {
 //go:noinline
 func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 	v := &gridView{}
-	wrap := html.Div(core.Switch(g.hidden, func(string) Component {
+	columns := reactive.Value[string](g.hidden)
+	if g.rebuild != nil {
+		columns = g.rebuild(ctx.Scope())
+	}
+	wrap := html.Div(core.Switch(columns, func(string) Component {
 		return core.Func(func(c *core.Context) core.Component { return g.table(c, v) })
 	})).Class("sopro-table-wrap", "sopro-datagrid-wrap").Class(g.classes...)
 	if g.frame != nil {
@@ -496,6 +504,11 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 			head.Add(sortHeader(sc, th, col.Title, col.Sort, g.sort))
 		default:
 			head.Add(th.Add(html.Text(col.Title)))
+		}
+		if col.utility == 0 {
+			for _, add := range g.heads {
+				add(ctx, th, headInfo{col.id(), col.Title, col.Width, col.Pin, col.Sort != "" && (g.sort != nil || g.sortHead != nil)})
+			}
 		}
 	}
 

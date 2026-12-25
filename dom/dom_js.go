@@ -297,6 +297,13 @@ func (n Node) Extent() (width, height int) {
 	return n.v.Get("clientWidth").Int(), n.v.Get("clientHeight").Int()
 }
 
+// Box returns where the element is in the viewport and its size with its
+// borders, in whole pixels.
+func (n Node) Box() (left, top, width, height int) {
+	r := n.v.Call("getBoundingClientRect")
+	return r.Get("left").Int(), r.Get("top").Int(), r.Get("width").Int(), r.Get("height").Int()
+}
+
 // RTL reports whether the element is laid out from right to left.
 func (n Node) RTL() bool {
 	return js.Global().Call("getComputedStyle", n.v).Get("direction").String() == "rtl"
@@ -423,6 +430,9 @@ func OnMediaChange(query string, handler func(matches bool)) (off func()) {
 		handler(e.v.Get("matches").Bool())
 	})
 }
+
+// AltKey reports whether Alt was held during a keyboard or mouse event.
+func (e Event) AltKey() bool { return e.v.Get("altKey").Bool() }
 
 // ShiftKey reports whether Shift was held during a keyboard or mouse event.
 func (e Event) ShiftKey() bool { return e.v.Get("shiftKey").Bool() }

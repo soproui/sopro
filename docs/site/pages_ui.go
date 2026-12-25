@@ -730,6 +730,7 @@ func gridPage() ui.Component {
 					return gridState{layout.Get(), actions.Get(), pinName.Get(), selection.Get(), detail.Get(), sortable.Get(), busy.Get(), rows.Get()}
 				}, render, source),
 		),
+		columnsSection(),
 		section("Properties",
 			props("Methods of DataGrid",
 				prop{"MinWidth(length)", "The grid scrolls sideways below this width instead of squeezing its columns."},
@@ -753,7 +754,13 @@ func gridPage() ui.Component {
 				prop{"Sort", "The field name given to the sort signal when the header is clicked."},
 				prop{"Hidden, Locked", "`Hidden` columns start hidden; `Locked` ones cannot be hidden."},
 			),
-			prose("Like `Table`, the grid shows the page of rows it is given. Prefer `Table` when none of this is needed: it is lighter."),
+			props("Functions that take a grid",
+				prop{"ui.ResizeColumns(grid, widths)", "A bar at the end of each title changes the width of its column. `widths` is a signal with what the user chose, to remember it; nil for a grid that does not."},
+				prop{"ui.ReorderColumns(grid, order)", "Titles are dragged onto one another, or moved with Alt and the arrows. `order` is a signal with the IDs in order; nil for a grid that does not remember."},
+				prop{"ui.ColumnFilters, ui.ColumnFooters, ui.SortMany", "Filters under the titles, totals under the rows and sorting by several columns: see “Filters and totals”."},
+				prop{"ui.VirtualRows(grid, rowHeight, height)", "Only the rows in view are built: see “Long lists”."},
+			),
+			prose("Like `Table`, the grid shows the page of rows it is given. Prefer `Table` when none of this is needed: it is lighter. What not every grid needs is a function that takes the grid and not a method, so that a grid without it does not carry its code."),
 		),
 	)
 }

@@ -203,7 +203,8 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 12. Data grid, in three parts.
     - 12a, data: done. `DataView` filters, sorts by several fields and pages rows in memory; the grid gained a row of filters (`ColumnFilters`), a row of totals (`ColumnFooters`) and sorting by several columns (`SortMany`). They are functions that take the grid, not fields of the column or methods: two more fields in `GridColumn` alone cost the reference application, which uses none of this, 2.5 KB of WebAssembly, and the hooks that replaced them cost it 2.5 KB uncompressed, 0.9 KB compressed. Filtering 20,000 rows on a key press takes about 20 ms in Chrome.
     - `Table` versus `DataGrid`: both stay. Measured with TinyGo on a page with one table of one sortable column, compressed with gzip: `Table` adds 19 KB of WebAssembly and 0.4 KB of CSS to a page without it, `DataGrid` 41 KB and 2.4 KB. A `DataView` with filters, totals, several orders and pagination adds 14 KB more. A screen that only lists pays half with `Table`.
-    - 12b: resize and reorder columns. 12c: inline editing and CSV export.
+    - 12b, columns: done. `ResizeColumns` and `ReorderColumns`, functions that take the grid and a signal with what the user chose. A grid without them pays 0.3 KB for the two hooks. Dragging was tried with a real mouse in Chrome, including a drag that starts on a sort button and must not sort; the automated checks use synthetic pointer events.
+    - 12c: inline editing and CSV export.
 13. `WorkspaceTabs`, context menu, menu bar, stepper, command palette.
 14. Overlays: drawer on four sides, bottom sheet, floating window.
 15. Client: timeout, upload with progress, download; `FileUpload`.

@@ -75,6 +75,8 @@ func dataViewPage() ui.Component {
 	ui.ColumnFilters(longGrid, longFilters)
 	ui.ColumnFooters(longGrid, longFooters)
 	ui.SortMany(longGrid, long.Sorts())
+	ui.ResizeColumns(longGrid, nil)
+	ui.ReorderColumns(longGrid, nil)
 
 	return page("Filters and totals",
 		"A DataView filters, sorts and pages the rows an application already has, and the grid shows the filters under its titles and the totals under its rows.",
@@ -153,6 +155,8 @@ grid := ui.DataGrid(view.Filtered(), key, columns...) // 20,000 rows, no pages
 ui.ColumnFilters(grid, filters)
 ui.ColumnFooters(grid, totals)
 ui.SortMany(grid, view.Sorts())
+ui.ResizeColumns(grid, nil) // the columns of this one can also be resized
+ui.ReorderColumns(grid, nil) // and moved
 
 ui.VirtualRows(grid, 40, ui.Px(360))`),
 			prose("A grid with virtual rows takes `Filtered()` instead of `Rows()`: there are no pages, the titles and the filters stay at the top and the totals at the bottom while the rows scroll. Twenty thousand rows are filtered and sorted as you type."),

@@ -1216,6 +1216,46 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-virtual:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
 .sopro-virtual-item { box-sizing: border-box; overflow: hidden; }
 
+/* ---- Columns the user resizes and reorders ---- */
+/* @when sopro-col-resize */
+.sopro-datagrid:has(.sopro-col-resize) { table-layout: fixed; }
+.sopro-datagrid:has(.sopro-col-resize) th,
+.sopro-datagrid:has(.sopro-col-resize) tr:not(.sopro-datagrid-detail) > td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sopro-datagrid:has(.sopro-col-resize) th:not(.sopro-cell--pin) { position: relative; }
+.sopro-col-resize {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sopro-col-resize::after {
+  content: "";
+  position: absolute;
+  inset-block: 25%;
+  inset-inline-end: 3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--sopro-border);
+}
+.sopro-col-resize:hover::after, .sopro-col-resize:focus-visible::after { inset-block: 0; background: var(--sopro-focus); }
+.sopro-col-resize:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+.sopro-datagrid--cards.is-cards .sopro-col-resize { display: none; }
+/* @when sopro-col-move */
+.sopro-col-move { cursor: grab; user-select: none; -webkit-user-select: none; }
+.sopro-col-move:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+.sopro-col-move.is-dragging { opacity: 0.5; cursor: grabbing; }
+.sopro-col-move.is-dragging * { pointer-events: none; }
+.sopro-col-move.is-drop-before { box-shadow: inset 3px 0 0 var(--sopro-focus); }
+.sopro-col-move.is-drop-after { box-shadow: inset -3px 0 0 var(--sopro-focus); }
+[dir="rtl"] .sopro-col-move.is-drop-before { box-shadow: inset -3px 0 0 var(--sopro-focus); }
+[dir="rtl"] .sopro-col-move.is-drop-after { box-shadow: inset 3px 0 0 var(--sopro-focus); }
+
 /* ---- Data grid with virtual rows ---- */
 /* @when sopro-datagrid--virtual */
 .sopro-datagrid--virtual { overflow: auto; overscroll-behavior: contain; overflow-anchor: none; }

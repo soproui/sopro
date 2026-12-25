@@ -190,6 +190,91 @@ scenario(async () => {
     phone.remove();
   }
 
+  // ---- Data grid: columns the user resizes and moves ----
+  {
+    const f = await loadFrame(1000, "/ui/grid", "columns-demo");
+    const d = f.contentDocument, w = f.contentWindow;
+    const demo = q("columns-demo", d);
+    const box = (el) => el.getBoundingClientRect();
+    const near = (a, b) => Math.abs(a - b) < 1.5;
+    const table = () => demo.querySelector("table");
+    const ths = () => [...demo.querySelectorAll("thead th")];
+    const th = (name) => ths().find((t) => t.textContent === name);
+    const grip = (name) => th(name).querySelector(".sopro-col-resize");
+    const titles = () => ths().map((t) => t.textContent).join("|");
+    const widths = () => q("columns-widths", d).textContent, order = () => q("columns-order", d).textContent;
+    const pointer = (target, kind, x) => target.dispatchEvent(new w.PointerEvent(kind, { clientX: x, clientY: box(ths()[0]).top + 10, bubbles: true, cancelable: true, pointerId: 1, isPrimary: true }));
+    const key = (target, name, alt) => target.dispatchEvent(new w.KeyboardEvent("keydown", { key: name, altKey: !!alt, bubbles: true, cancelable: true }));
+
+    equal(titles(), "Entry|Account|City|Amount", "the columns as declared");
+    equal(w.getComputedStyle(table()).tableLayout, "fixed", "a grid with columns to resize lays them out by their titles");
+    const bar = grip("Account");
+    equal(bar.getAttribute("role") + " " + bar.getAttribute("aria-label"), "separator Resize: Account", "each title has a bar that says what it is");
+    assert(near(box(bar).right, box(th("Account")).right) && box(bar).width >= 8 && near(box(bar).height, box(th("Account")).height), "at the end of the title, as tall as it");
+    a11y("a grid with columns to resize and move", d);
+
+    // The pointer.
+    const before = Object.fromEntries(ths().map((t) => [t.textContent, box(t).width]));
+    const tableWidth = box(table()).width;
+    const x0 = box(bar).right - 3;
+    pointer(bar, "pointerdown", x0);
+    pointer(d.body, "pointermove", x0 - 120);
+    assert(near(box(th("Account")).width, Math.floor(before.Account) - 120), "dragging the bar changes the width of its column: " + box(th("Account")).width);
+    assert(near(box(th("City")).width, Math.floor(before.City)) && near(box(th("Entry")).width, 90), "and of no other");
+    assert(Math.abs(box(table()).width - (tableWidth - 120)) < 4, "the table is as wide as its columns: " + box(table()).width);
+    assert(/^entry:90,account:\d+,city:170,amount:150$/.test(widths()), "the signal has the width of every column: " + widths());
+    equal(bar.getAttribute("aria-valuenow"), String(Math.round(box(th("Account")).width)), "the bar says the width");
+    pointer(d.body, "pointermove", x0 - 5000);
+    assert(near(box(th("Account")).width, 48), "a column is never under 48 pixels");
+    const cell = demo.querySelector("tbody tr td:nth-child(2)");
+    assert(cell.scrollWidth > cell.clientWidth && w.getComputedStyle(cell).textOverflow === "ellipsis" && near(box(cell).width, 48), "text that does not fit is cut");
+    pointer(d.body, "pointerup", x0);
+    pointer(d.body, "pointermove", x0 + 300);
+    assert(near(box(th("Account")).width, 48), "releasing ends the drag");
+
+    // The keyboard.
+    grip("City").focus();
+    equal(d.activeElement, grip("City"), "the bar takes focus");
+    key(grip("City"), "ArrowRight");
+    assert(near(box(th("City")).width, 186), "ArrowRight widens: " + box(th("City")).width);
+    key(grip("City"), "ArrowLeft");
+    key(grip("City"), "ArrowLeft");
+    assert(near(box(th("City")).width, 154), "ArrowLeft narrows");
+
+    // Moving: by the pointer, among the columns that are not pinned.
+    const mid = (name) => box(th(name)).left + box(th(name)).width / 2;
+    pointer(th("Account"), "pointerdown", mid("Account"));
+    pointer(d.body, "pointermove", mid("Account") + 3);
+    assert(!th("Account").classList.contains("is-dragging"), "a click that trembles is not a drag");
+    pointer(d.body, "pointermove", mid("Amount") + 10);
+    assert(th("Account").classList.contains("is-dragging") && th("Amount").classList.contains("is-drop-after"), "the drag shows where the column would go");
+    pointer(d.body, "pointermove", mid("Entry"));
+    assert(!th("Amount").classList.contains("is-drop-after") && !/is-drop/.test(th("Entry").className), "a pinned column is not a place for it");
+    pointer(d.body, "pointermove", mid("Amount") + 10);
+    pointer(d.body, "pointerup", 0);
+    equal(titles(), "Entry|City|Amount|Account", "dropping moves the column");
+    equal(order(), "entry,city,amount,account", "and the signal has the order");
+    equal([...demo.querySelector("tbody tr").querySelectorAll("td")].map((c) => c.textContent).join("|"), "#1|Lisbon|100|Amber Supplies 1", "the cells follow the titles");
+    assert(near(box(th("Account")).width, 48) && near(box(th("City")).width, 154), "the widths go with the columns");
+
+    // And by the keyboard, which stays on the column.
+    th("Account").focus();
+    key(th("Account"), "ArrowLeft");
+    equal(titles(), "Entry|City|Amount|Account", "an arrow alone does not move a column");
+    key(th("Account"), "ArrowLeft", true);
+    equal(titles(), "Entry|City|Account|Amount", "Alt+ArrowLeft does");
+    await until(() => d.activeElement === th("Account"), "and focus stays on the title that moved");
+    key(th("Entry"), "ArrowRight", true);
+    equal(titles(), "Entry|City|Account|Amount", "the only pinned column has nowhere to go");
+
+    // Back to what was declared.
+    [...demo.querySelectorAll("button")].find((b) => b.textContent === "Reset").click();
+    equal(titles(), "Entry|Account|City|Amount", "an empty order is the declared one");
+    assert(near(box(table()).width, tableWidth) && near(box(th("Entry")).width, 90) && near(box(th("Account")).width, before.Account), "and empty widths the declared ones: " + box(th("Account")).width);
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "no sideways scroll of the page");
+    f.remove();
+  }
+
   // ---- Playground: properties rebuild the live component and its code ----
   {
     const f = await loadFrame(1100, "/ui/grid", "grid-demo");

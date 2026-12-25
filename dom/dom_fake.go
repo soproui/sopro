@@ -342,6 +342,22 @@ func (n Node) SetExtent(width, height int) {
 	n.SetAttr("data-fake-height", strconv.Itoa(height))
 }
 
+// Box returns what SetBox said, or zeros.
+func (n Node) Box() (left, top, width, height int) {
+	var box [4]int
+	for i, part := range strings.Split(n.p.attr("data-fake-box"), ",") {
+		if i < 4 {
+			box[i], _ = strconv.Atoi(part)
+		}
+	}
+	return box[0], box[1], box[2], box[3]
+}
+
+// SetBox says what Box reports for the element from now on.
+func (n Node) SetBox(left, top, width, height int) {
+	n.SetAttr("data-fake-box", strconv.Itoa(left)+","+strconv.Itoa(top)+","+strconv.Itoa(width)+","+strconv.Itoa(height))
+}
+
 // RTL reports whether the root element has dir="rtl".
 func (n Node) RTL() bool { return root.attr("dir") == "rtl" }
 
@@ -437,6 +453,7 @@ func OnMediaChange(query string, handler func(matches bool)) (off func()) {
 type Event struct {
 	KeyName          string
 	Shift            bool
+	Alt              bool
 	TargetValue      string
 	TargetChecked    bool
 	Input            string // what InputType returns
@@ -460,6 +477,9 @@ func (e Event) StopPropagation() {
 		*e.stopped = true
 	}
 }
+
+// AltKey reports whether Alt was held during the event.
+func (e Event) AltKey() bool { return e.Alt }
 
 // ShiftKey reports whether Shift was held during the event.
 func (e Event) ShiftKey() bool { return e.Shift }
