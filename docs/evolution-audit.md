@@ -44,7 +44,46 @@ TinyGo 0.45.0, `-opt z -no-debug`, Binaryen 133, macOS arm64. Bytes; "transfer" 
 
 The tutor's total includes 49,777 bytes of images (logo and page icon), which do not compress.
 
-Timings of v0.1 are in `docs/benchmarks/` (engine scenarios only: create, update, swap and remove rows). There is no widget-level benchmark, no memory measurement and no run under CPU or network throttling. Section 7 lists the scenarios to add before anything in the engine is changed.
+Timings of the engine at v0.1 are in `docs/benchmarks/v0.1-*.json` (a keyed list on `core` and `html` alone: create, update, swap and remove rows).
+
+### 3.1 Widgets
+
+`sopro bench -suite widgets` drives `benchmarks/widgets`: record screens with 30 and 100 controls of six kinds, and list screens with 50 and 1,000 rows (six columns, two pinned, a badge, two icon buttons and a selection checkbox per row). Median of 50 samples in Chrome 159 (5 page loads) and of 30 in Safari 27.2 (3 loads), milliseconds, TinyGo, same machine. Safari's clock has a 1 ms resolution. Full results: `docs/benchmarks/widgets-chrome.json` and `widgets-safari.json`.
+
+| Scenario | Chrome | Safari |
+|---|---:|---:|
+| Mount a form of 30 controls | 2.9 | 4 |
+| Mount a form of 100 controls | 7.6 | 11 |
+| Type in one field of the 100 | 0.2 | < 1 |
+| Validate the 100 | 0.8 | 7.5 |
+| Unmount the form of 100 | 0.5 | 1 |
+| Mount a grid of 50 rows | 15.5 | 25.5 |
+| Leave the grid of 50 for the form of 30 | 4.3 | 6 |
+| Come back to the grid of 50 | 13.2 | 22 |
+| Mount a grid of 1,000 rows | 307 | 478 |
+| Reverse the order of the 1,000 | 40 | 131 |
+| Select all 1,000 | 36 | 56 |
+| Unmount the grid of 1,000 | 15.7 | 46 |
+
+What each screen keeps alive while shown (the same in both browsers):
+
+| Screen | Elements | Callbacks | Heap |
+|---|---:|---:|---:|
+| Form, 30 controls | 154 | 56 | 25 KB |
+| Form, 100 controls | 505 | 184 | 149 KB |
+| Grid, 50 rows | 1,362 | 151 | 67 KB |
+| Grid, 1,000 rows | 27,012 | 3,001 | 1,860 KB |
+
+After 50 more cycles of form, grid, form, empty: 9 callbacks before and 9 after, heap in use 1,403 KB before and after. Nothing leaks in this path. At rest nothing is scheduled.
+
+What the numbers say:
+
+- **Forms are not a problem.** A hundred controls mount in half a frame and typing touches one field.
+- **A page of 50 rows costs about one frame**, and the grid, not the form, is what a navigation pays for.
+- **A thousand grid rows cost 19 frames in Chrome and 29 in Safari**, five to seven times the engine's bare list of the same length (42 ms at v0.1). A grid row is 27 elements and 3 callbacks against 7 and 1; the cost follows the number of elements, each of which is several crossings into JavaScript. The 95th percentile is above one second, while the WebAssembly memory grows.
+- Three levers, in order of expected gain: do not create the rows that are not on screen (virtualization), create a row in fewer crossings (batched creation in the bridge), and make a row out of fewer elements (the grid wraps each cell text in a `span`). The first changes what the grid can be used for; the other two make every page of it cheaper.
+
+Not measured yet: CPU and network throttling, a modest device, a cold start against a cached one, and a long session of a real application.
 
 ## 4. Findings
 
@@ -85,6 +124,8 @@ Timings of v0.1 are in `docs/benchmarks/` (engine scenarios only: create, update
 - `Fieldset` exists only inside `RadioGroup`. There is no general one.
 
 ### 4.6 Internationalization
+
+*Since this audit: `ui.Locale`, `locale/ptbr` and `ui.Fold` were added (step 2 of section 7). What follows describes v0.1.0.*
 
 - Built-in texts are English defaults replaceable per instance (`Labels`, `CloseLabel`, …). **There is no locale provider**, so an application in Portuguese repeats its labels on every component.
 - Dates have two formats; numbers and currency are formatted by `CurrencyInput` alone.
@@ -145,8 +186,8 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 
 **Phase 1 — foundation**
 
-1. Benchmarks first: a form with 30 and 100 fields, a grid with 1,000 rows, repeated mount and unmount, repeated navigation; memory and callback counts after each. They are the baseline for every engine change below.
-2. Locale provider: one place for built-in texts, date, number and currency formats; `pt-BR` and `en` as separate packages; accent-insensitive search for Latin scripts.
+1. Benchmarks first: done, section 3.1. They are the baseline for every engine change below.
+2. Locale provider: done. `ui.Locale` and `ui.SetLocale`, `locale/ptbr`, formatting helpers, `ui.Fold`.
 3. Input: prefix, suffix, clear, read-only, counter, label positions (above, beside, floating, inset), built on one field shell shared by every control.
 4. Masks as a small engine plus presets: generic patterns in `ui`, CPF, CNPJ, CEP and phone in an optional `locale/ptbr` package.
 5. `Fieldset` and `FormSection`; `CheckboxGroup`; `InputGroup`.

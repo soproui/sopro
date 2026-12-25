@@ -22,8 +22,24 @@ import (
 	"github.com/soproui/sopro/internal/static"
 )
 
+//go:embed benchcommon.js
+var benchCommon []byte
+
 //go:embed benchdriver.js
-var benchDriver []byte
+var benchEngine []byte
+
+//go:embed benchwidgets.js
+var benchWidgets []byte
+
+// benchSuites maps a suite to the application it drives and its driver.
+var benchSuites = map[string]struct {
+	pkg    string
+	driver []byte
+	cycle  string // what one repetition of the growth check does
+}{
+	"engine":  {"./benchmarks/app", benchEngine, "create/clear/mount/unmount"},
+	"widgets": {"./benchmarks/widgets", benchWidgets, "form/grid/form/empty"},
+}
 
 type benchRun struct {
 	OK        bool                 `json:"ok"`
@@ -32,6 +48,14 @@ type benchRun struct {
 	Samples   map[string][]float64 `json:"samples"`
 	Growth    map[string]float64   `json:"growth"`
 	AtRest    map[string]float64   `json:"atRest"`
+	Counts    map[string]benchLive `json:"counts,omitempty"`
+}
+
+// benchLive is what a screen keeps alive while it is shown.
+type benchLive struct {
+	Nodes     float64 `json:"nodes"`
+	Callbacks float64 `json:"callbacks"`
+	HeapKB    float64 `json:"heapKB"`
 }
 
 type benchStat struct {
@@ -43,6 +67,7 @@ type benchStat struct {
 }
 
 type benchResult struct {
+	Suite     string               `json:"suite"`
 	Compiler  string               `json:"compiler"`
 	Browser   string               `json:"browser"`
 	UserAgent string               `json:"userAgent"`
@@ -50,6 +75,7 @@ type benchResult struct {
 	Scenarios map[string]benchStat `json:"scenarios"`
 	Growth    map[string]float64   `json:"growth_last_load"`
 	AtRest    map[string]float64   `json:"at_rest_last_load"`
+	Counts    map[string]benchLive `json:"alive_while_shown,omitempty"`
 }
 
 // cmdBench builds the benchmark application with each compiler, runs its
@@ -61,8 +87,13 @@ func cmdBench(args []string) error {
 	name := fl.String("browser", "chrome", "chrome (headless) or safari")
 	runs := fl.Int("runs", 5, "page loads per compiler; each runs every scenario 10 times")
 	out := fl.String("o", "", "also write the results to this JSON file")
+	suiteName := fl.String("suite", "engine", "engine (a keyed list on the bare engine) or widgets (forms and grids of the ui package)")
 	fl.Parse(args)
-	pkg := "./benchmarks/app"
+	suite, ok := benchSuites[*suiteName]
+	if !ok {
+		return fmt.Errorf("unknown suite %q (want engine or widgets)", *suiteName)
+	}
+	pkg := suite.pkg
 	if fl.NArg() > 0 {
 		pkg = fl.Arg(0)
 	}
@@ -82,11 +113,11 @@ func cmdBench(args []string) error {
 		if err := cmdBuild([]string{"-quiet", "-compiler", compiler, "-o", dist, pkg}); err != nil {
 			return err
 		}
-		res := benchResult{Compiler: compiler, Browser: *name, Loads: *runs, Scenarios: map[string]benchStat{}}
+		res := benchResult{Suite: *suiteName, Compiler: compiler, Browser: *name, Loads: *runs, Scenarios: map[string]benchStat{}}
 		samples := map[string][]float64{}
 		for i := range *runs {
 			fmt.Fprintf(os.Stderr, "\r%s: page load %d of %d", compiler, i+1, *runs)
-			run, err := benchOnce(dist, *name)
+			run, err := benchOnce(dist, *name, suite.driver)
 			if err != nil {
 				fmt.Fprintln(os.Stderr)
 				return err
@@ -94,7 +125,7 @@ func cmdBench(args []string) error {
 			for k, v := range run.Samples {
 				samples[k] = append(samples[k], v...)
 			}
-			res.UserAgent, res.Growth, res.AtRest = run.UserAgent, run.Growth, run.AtRest
+			res.UserAgent, res.Growth, res.AtRest, res.Counts = run.UserAgent, run.Growth, run.AtRest, run.Counts
 		}
 		fmt.Fprintln(os.Stderr)
 		for k, v := range samples {
@@ -103,7 +134,7 @@ func cmdBench(args []string) error {
 		results = append(results, res)
 	}
 
-	printBench(results)
+	printBench(results, suite.cycle)
 	if *out != "" {
 		data, err := json.MarshalIndent(results, "", "  ")
 		if err != nil {
@@ -114,7 +145,7 @@ func cmdBench(args []string) error {
 	return nil
 }
 
-func benchOnce(dist, name string) (benchRun, error) {
+func benchOnce(dist, name string, driver []byte) (benchRun, error) {
 	index, err := os.ReadFile(filepath.Join(dist, "index.html"))
 	if err != nil {
 		return benchRun{}, err
@@ -130,7 +161,8 @@ func benchOnce(dist, name string) (benchRun, error) {
 			w.Write(index)
 		case "/__driver.js":
 			w.Header().Set("Content-Type", "text/javascript")
-			w.Write(benchDriver)
+			w.Write(benchCommon)
+			w.Write(driver)
 		case "/__result":
 			body, _ := io.ReadAll(r.Body)
 			var run benchRun
@@ -176,7 +208,7 @@ func summarize(v []float64) benchStat {
 	return benchStat{Median: median, P95: at(0.95), Min: s[0], Max: s[len(s)-1], N: len(s)}
 }
 
-func printBench(results []benchResult) {
+func printBench(results []benchResult, cycle string) {
 	if len(results) == 0 {
 		return
 	}
@@ -201,8 +233,20 @@ func printBench(results []benchResult) {
 	tw.Flush()
 	for _, r := range results {
 		g := r.Growth
-		fmt.Printf("\n%s after 50 more create/clear/mount/unmount cycles: callbacks %v -> %v, runtime memory %.0f -> %.0f KB, heap in use %.0f -> %.0f KB\n",
-			r.Compiler, g["callbacksBefore"], g["callbacksAfter"], g["sysBefore"]/1024, g["sysAfter"]/1024, g["heapBefore"]/1024, g["heapAfter"]/1024)
+		if len(r.Counts) > 0 {
+			var views []string
+			for v := range r.Counts {
+				views = append(views, v)
+			}
+			sort.Strings(views)
+			fmt.Printf("\n%s, alive while shown:\n", r.Compiler)
+			for _, v := range views {
+				c := r.Counts[v]
+				fmt.Printf("  %-10s %6.0f elements  %6.0f callbacks  %6.0f KB of heap\n", v, c.Nodes, c.Callbacks, c.HeapKB)
+			}
+		}
+		fmt.Printf("\n%s after 50 more %s cycles: callbacks %v -> %v, runtime memory %.0f -> %.0f KB, heap in use %.0f -> %.0f KB\n",
+			r.Compiler, cycle, g["callbacksBefore"], g["callbacksAfter"], g["sysBefore"]/1024, g["sysAfter"]/1024, g["heapBefore"]/1024, g["heapAfter"]/1024)
 		fmt.Printf("%s at rest for 1 s: %v timers, %v animation frames requested\n", r.Compiler, r.AtRest["timers"], r.AtRest["frames"])
 	}
 	fmt.Printf("\n%s\n", results[0].UserAgent)

@@ -180,10 +180,11 @@ func DataGrid[T comparable, K comparable](rows reactive.Value[[]T], key func(T) 
 			hidden = append(hidden, c.id())
 		}
 	}
+	selectRow := locale.SelectRow
 	return &GridEl[T, K]{
 		rows: rows, key: key, cols: cols,
-		selectAll: "Select all rows", selectRow: func(T) string { return "Select row" },
-		expand:   "Show details",
+		selectAll: locale.SelectAllRows, selectRow: func(T) string { return selectRow },
+		expand:   locale.ShowDetails,
 		expanded: map[K]*reactive.Signal[bool]{},
 		hidden:   reactive.NewSignal(strings.Join(hidden, ",")),
 	}

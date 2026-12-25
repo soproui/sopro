@@ -298,7 +298,7 @@ func queryRecipe() ui.Component {
 					var out []shipment
 					for _, s := range all.Get() {
 						if (status.Get() == "" || s.Status == status.Get()) &&
-							(containsFold(s.Code, search.Get()) || containsFold(s.City, search.Get())) {
+							(ui.ContainsFold(s.Code, search.Get()) || ui.ContainsFold(s.City, search.Get())) {
 							out = append(out, s)
 						}
 					}

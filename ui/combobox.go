@@ -50,8 +50,8 @@ func MultiSelect(f *Field[[]string], options ...Option) *ComboEl {
 func (c *ComboEl) init() *ComboEl {
 	c.self = c
 	c.delay = 200
-	c.empty = "No results"
-	c.remove = func(label string) string { return "Remove " + label }
+	c.empty = locale.NoResults
+	c.remove = locale.Remove
 	return c
 }
 
@@ -79,18 +79,6 @@ func (c *ComboEl) EmptyText(text string) *ComboEl { c.empty = text; return c }
 // RemoveLabel sets the accessible name of the button that removes a chosen
 // option of a MultiSelect (default "Remove " followed by its label).
 func (c *ComboEl) RemoveLabel(fn func(label string) string) *ComboEl { c.remove = fn; return c }
-
-// containsFold reports whether text contains part, ignoring the case of
-// ASCII letters. Accented letters must match exactly: the Unicode tables
-// that folding them needs would weigh on every application.
-func containsFold(text, part string) bool {
-	for i := 0; i+len(part) <= len(text); i++ {
-		if startsWithFold(text[i:], part) {
-			return true
-		}
-	}
-	return false
-}
 
 // Mount implements Component.
 func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
@@ -156,7 +144,7 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 		if c.search == nil {
 			var found []Option
 			for _, o := range c.options {
-				if query == "" || containsFold(o.Label, query) {
+				if query == "" || ContainsFold(o.Label, query) {
 					found = append(found, o)
 				}
 			}

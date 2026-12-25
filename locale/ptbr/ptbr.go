@@ -1,0 +1,41 @@
+// Package ptbr is the Brazilian Portuguese locale: the texts of the
+// components, dates as 21/03/2026, numbers as 1.234,56 and R$ as the
+// currency. An application that does not import it does not ship it.
+//
+//	ui.SetLocale(&ptbr.Locale)
+package ptbr
+
+import (
+	"strconv"
+
+	"github.com/soproui/sopro/ui"
+)
+
+// Locale is Brazilian Portuguese.
+var Locale = ui.Locale{
+	Date: ui.DateLocale{
+		Months:   [12]string{"Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"},
+		Weekdays: [7]string{"Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"},
+		Order:    "dmy", Sep: "/",
+		Open: "Escolher data", Previous: "Mês anterior", Next: "Próximo mês",
+	},
+	Decimal: ",", Group: ".", Currency: "R$",
+	Close: "Fechar", Dismiss: "Dispensar", Confirm: "Confirmar", Cancel: "Cancelar",
+	NoResults:  "Nenhum resultado",
+	Remove:     func(label string) string { return "Remover " + label },
+	Pagination: "Paginação", PreviousPage: "Página anterior", NextPage: "Próxima página",
+	PageOf: func(page, pages int) string {
+		return "Página " + strconv.Itoa(page) + " de " + strconv.Itoa(pages)
+	},
+	SelectAllRows: "Selecionar todas as linhas", SelectRow: "Selecionar linha", ShowDetails: "Mostrar detalhes",
+	MainNavigation: "Principal", Breadcrumb: "Trilha de navegação", Sidebar: "Barra lateral",
+	Notifications: func(unread int) string {
+		switch unread {
+		case 0:
+			return "Notificações"
+		case 1:
+			return "Notificações, 1 não lida"
+		}
+		return "Notificações, " + strconv.Itoa(unread) + " não lidas"
+	},
+}

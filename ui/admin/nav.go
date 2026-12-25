@@ -7,6 +7,7 @@ import (
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
 	"github.com/soproui/sopro/reactive"
+	"github.com/soproui/sopro/ui"
 	"github.com/soproui/sopro/ui/icons"
 )
 
@@ -58,7 +59,7 @@ type NavMenuEl struct {
 // NavMenu returns a navigation landmark holding NavItem and NavGroup
 // components (or anything else).
 func NavMenu(items ...core.Component) *NavMenuEl {
-	return &NavMenuEl{items: items, label: "Main"}
+	return &NavMenuEl{items: items, label: ui.CurrentLocale().MainNavigation}
 }
 
 // Current marks as active the item whose href equals the value of path
@@ -200,7 +201,7 @@ type BreadcrumbEl struct {
 // Breadcrumb returns the trail of pages leading to the current one. The
 // last step is the current page and is not a link.
 func Breadcrumb(crumbs ...CrumbEl) *BreadcrumbEl {
-	return &BreadcrumbEl{crumbs: crumbs, label: "Breadcrumb"}
+	return &BreadcrumbEl{crumbs: crumbs, label: ui.CurrentLocale().Breadcrumb}
 }
 
 // OnNavigate makes the links call fn with their href instead of loading a

@@ -45,12 +45,7 @@ type BellEl struct {
 // unread notifications. The badge is hidden at zero. What the click does,
 // and where the count comes from, is up to the application.
 func NotificationBell(unread reactive.Value[int]) *BellEl {
-	return &BellEl{count: unread, label: func(n int) string {
-		if n == 0 {
-			return "Notifications"
-		}
-		return "Notifications, " + strconv.Itoa(n) + " unread"
-	}}
+	return &BellEl{count: unread, label: ui.CurrentLocale().Notifications}
 }
 
 // OnClick sets the function called when the bell is activated.

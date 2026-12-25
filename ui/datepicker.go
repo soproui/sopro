@@ -26,22 +26,6 @@ type DateLocale struct {
 	Open, Previous, Next string
 }
 
-// DateEN writes dates as 2026-03-21, with English names.
-var DateEN = DateLocale{
-	Months:   [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
-	Weekdays: [7]string{"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"},
-	Order:    "ymd", Sep: "-",
-	Open: "Choose date", Previous: "Previous month", Next: "Next month",
-}
-
-// DatePT writes dates as 21/03/2026, with Portuguese names.
-var DatePT = DateLocale{
-	Months:   [12]string{"Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"},
-	Weekdays: [7]string{"Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"},
-	Order:    "dmy", Sep: "/",
-	Open: "Escolher data", Previous: "Mês anterior", Next: "Próximo mês",
-}
-
 // date is a calendar date. The zero value is "no date".
 type date struct{ y, m, d int }
 
@@ -193,12 +177,13 @@ type DateEl struct {
 // and Escape closes. A text that is not a date is undone on leaving the
 // control.
 func DatePicker(f *Field[string]) *DateEl {
-	d := &DateEl{f: f, locale: DateEN}
+	d := &DateEl{f: f, locale: locale.Date}
 	d.self = d
 	return d
 }
 
-// Locale sets the format and the names (default DateEN).
+// Locale sets the format and the names, when they differ from those of the
+// application's locale (see SetLocale).
 func (d *DateEl) Locale(l DateLocale) *DateEl { d.locale = l; return d }
 
 // Min sets the earliest date that can be picked, as YYYY-MM-DD.

@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/soproui/sopro/internal/num"
+	"github.com/soproui/sopro/locale/ptbr"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
 	"github.com/soproui/sopro/ui/admin"
@@ -339,7 +340,7 @@ type pickerState struct {
 
 func pickersPlayground() ui.Component {
 	k := newKnobs()
-	locale := k.pick("Date format", "2026-03-21 (DateEN)", "21/03/2026 (DatePT)")
+	locale := k.pick("Date format", "2026-03-21 (English)", "21/03/2026 (locale/ptbr)")
 	limit := k.flag("Only March 2026", false)
 	format := k.pick("Amount format", "1,234.50", "1.234,50")
 	symbol := k.text("Currency symbol", "$")
@@ -349,8 +350,8 @@ func pickersPlayground() ui.Component {
 			func(s pickerState) ui.Component {
 				form := ui.NewForm()
 				date := ui.DatePicker(ui.NewField(form, "due", "2026-03-21")).Label("Due date")
-				if s.locale != "2026-03-21 (DateEN)" {
-					date.Locale(ui.DatePT)
+				if s.locale != "2026-03-21 (English)" {
+					date.Locale(ptbr.Locale.Date)
 				}
 				if s.limit {
 					date.Min("2026-03-01").Max("2026-03-31")
@@ -365,7 +366,7 @@ func pickersPlayground() ui.Component {
 				return lines(
 					`due := ui.NewField(form, "due", "2026-03-21") // always ISO, whatever is shown`,
 					`ui.DatePicker(due).Label("Due date")`+
-						when(s.locale != "2026-03-21 (DateEN)", ".Locale(ui.DatePT)")+
+						when(s.locale != "2026-03-21 (English)", ".Locale(ptbr.Locale.Date)")+
 						when(s.limit, `.Min("2026-03-01").Max("2026-03-31")`),
 					" ",
 					`price := ui.NewField(form, "price", int64(123450)) // cents`,
@@ -374,9 +375,9 @@ func pickersPlayground() ui.Component {
 				)
 			}),
 		props("Properties",
-			prop{"DatePicker.Locale(l)", "The format and the names of months and days: `ui.DateEN`, `ui.DatePT` or a `ui.DateLocale` of your own. The field always holds `YYYY-MM-DD`."},
+			prop{"DatePicker.Locale(l)", "The format and the names of months and days: the one of the application's locale, `ptbr.Locale.Date` or a `ui.DateLocale` of your own. The field always holds `YYYY-MM-DD`."},
 			prop{"DatePicker.Min(iso), Max(iso)", "The range that can be picked or typed."},
-			prop{"CurrencyInput.Format(decimal, group)", "The separators. The field holds an `int64` of the smallest unit (cents)."},
+			prop{"CurrencyInput.Format(decimal, group)", "The separators, when they differ from those of the application's locale. The field holds an `int64` of the smallest unit (cents)."},
 			prop{"CurrencyInput.Decimals(n), Symbol(text)", "Digits after the separator (2 by default) and the symbol shown before the amount."},
 			prop{"NumberInput.Min, Max, Step", "Limits and the step of the arrow keys and buttons."},
 			prop{"Combobox.Search(fn)", "Options that come from the server as the user types. `fn` returns a function that cancels the request."},

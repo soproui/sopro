@@ -8,7 +8,15 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 - `sopro build` copies the directory `static` of the application's package to the output and uses `static/favicon.svg`, `.png` or `.ico` as the page icon. Images, fonts, `.txt`, `.pdf` and `.webmanifest` are accepted; anything else stops the build. `sopro audit` accepts those files and rejects an SVG that carries a script.
 - The tutor shows the project's logo and has a page icon.
+- `sopro bench -suite widgets` measures forms of 30 and 100 controls and data grids of 50 and 1,000 rows, and reports what each screen keeps alive. The first results are in `docs/benchmarks/widgets-*.json` and discussed in `docs/evolution-audit.md`.
 - `docs/evolution-audit.md`: what exists after v0.1, measured, and the order of the work ahead. The specification gained section 17, the rules for that work.
+- `ui.Locale`: one place for the texts of the components, the format of dates and numbers and the currency symbol, set with `ui.SetLocale`. `locale/ptbr` is Brazilian Portuguese. `Locale.FormatDate`, `ParseDate`, `FormatNumber` and `FormatAmount` format values for display.
+- `ui.Fold` and `ui.ContainsFold`: searching that ignores case and accents. `Combobox`, `MultiSelect` and type-ahead in menus use them.
+
+### Changed
+
+- `ui.DateEN` and `ui.DatePT` are gone. The date picker follows the application's locale; use `ui.English.Date` and `ptbr.Locale.Date` where a `DateLocale` is needed.
+- `CurrencyInput` takes its separators and symbol from the locale; `Format` and `Symbol` override them.
 
 ## v0.1.0 — 2026-12-25
 

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/soproui/sopro/dom"
+	"github.com/soproui/sopro/locale/ptbr"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
 )
@@ -266,7 +267,7 @@ func TestDatePicker(t *testing.T) {
 	dom.SetToday(2026, 3, 10)
 	form := ui.NewForm()
 	due := ui.NewField(form, "due", "2026-03-21")
-	n := render(t, ui.DatePicker(due).Label("Due date").Locale(ui.DatePT).Min("2026-03-05").Max("2026-04-20"))
+	n := render(t, ui.DatePicker(due).Label("Due date").Locale(ptbr.Locale.Date).Min("2026-03-05").Max("2026-04-20"))
 	dom.SetToday(2026, 3, 10) // render resets the fake document
 	in := first(t, n, "sopro-date-input")
 	trigger := first(t, n, "sopro-popover-trigger")
@@ -339,7 +340,7 @@ func TestDatePicker(t *testing.T) {
 	}
 
 	// The month buttons, and a week that starts on Monday.
-	other := ui.DateEN
+	other := ui.English.Date
 	other.FirstDay = 1
 	empty := ui.NewField(form, "start", "")
 	m := render(t, ui.DatePicker(empty).Label("Start").Locale(other))

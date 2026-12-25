@@ -303,6 +303,24 @@ scenario(async () => {
     a11y("playground, shell with the navigation in the bar", d);
     f.remove();
 
+    // The locale: texts, dates and numbers change together, and only here.
+    f = await loadFrame(1000, "/localization", "locale-demo");
+    d = f.contentDocument;
+    const stage = () => q("locale-demo", d);
+    equal(q("locale-formats", d).textContent, "2026-12-25  ·  1,234,567  ·  9.90", "English formats");
+    assert(stage().textContent.includes("Page 2 of 5"), "English texts");
+    setKnob(f, "Locale", "Português (locale/ptbr)");
+    equal(q("locale-formats", d).textContent, "25/12/2026  ·  1.234.567  ·  9,90", "Portuguese formats");
+    assert(stage().textContent.includes("Página 2 de 5") && stage().textContent.includes("R$"), "Portuguese texts and currency");
+    equal(stage().querySelector(".sopro-date-input").value, "21/03/2026", "the date control follows the locale");
+    equal(stage().querySelector(".sopro-input--currency").value, "1.234,50", "and so does the amount");
+    [...stage().querySelectorAll("button")].find((b) => b.textContent.includes("Delete")).click();
+    await until(() => [...d.querySelectorAll("dialog[open] button")].some((b) => b.textContent === "Cancelar"), "the confirmation speaks Portuguese");
+    assert(sourceOf(d, "locale-demo").includes("ui.SetLocale(&ptbr.Locale)"), "the code shows how");
+    a11y("playground, Portuguese locale", d);
+    equal(d.querySelector('nav[aria-label="Documentation"]') !== null, true, "the rest of the page is untouched");
+    f.remove();
+
     f = await loadFrame(900, "/ui/inputs", "input-demo");
     d = f.contentDocument;
     knobOf(d, "Show an error").click();

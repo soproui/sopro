@@ -33,7 +33,7 @@ type Toaster struct {
 func NewToaster() *Toaster {
 	return &Toaster{
 		Duration:   5000,
-		CloseLabel: "Dismiss",
+		CloseLabel: locale.Dismiss,
 		items:      reactive.NewSignalFunc[[]toast](nil, nil),
 		cancels:    map[int]func(){},
 	}
@@ -137,7 +137,7 @@ type ConfirmEl struct {
 // pressed by reflex does nothing destructive.
 func ConfirmDialog(open *reactive.Signal[bool], title string, onConfirm func(), body ...Component) *ConfirmEl {
 	return &ConfirmEl{open: open, title: title, body: body, onConfirm: onConfirm,
-		confirm: "Confirm", cancel: "Cancel", variant: Primary}
+		confirm: locale.Confirm, cancel: locale.Cancel, variant: Primary}
 }
 
 // Labels sets the texts of the confirm and cancel buttons. Name the

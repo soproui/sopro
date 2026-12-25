@@ -1,0 +1,143 @@
+[
+  {
+    "suite": "widgets",
+    "compiler": "tinygo",
+    "browser": "safari",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+    "page_loads": 3,
+    "scenarios": {
+      "mountForm100": {
+        "median_ms": 11,
+        "p95_ms": 12,
+        "min_ms": 9,
+        "max_ms": 12,
+        "samples": 30
+      },
+      "mountForm30": {
+        "median_ms": 4,
+        "p95_ms": 9,
+        "min_ms": 3,
+        "max_ms": 10,
+        "samples": 30
+      },
+      "mountGrid1000": {
+        "median_ms": 478,
+        "p95_ms": 1672,
+        "min_ms": 431,
+        "max_ms": 1702,
+        "samples": 30
+      },
+      "mountGrid50": {
+        "median_ms": 25.5,
+        "p95_ms": 41,
+        "min_ms": 21,
+        "max_ms": 43,
+        "samples": 30
+      },
+      "navigateForm30ToGrid50": {
+        "median_ms": 22,
+        "p95_ms": 28,
+        "min_ms": 20,
+        "max_ms": 28,
+        "samples": 30
+      },
+      "navigateGrid50ToForm30": {
+        "median_ms": 6,
+        "p95_ms": 7,
+        "min_ms": 4,
+        "max_ms": 8,
+        "samples": 30
+      },
+      "selectAllGrid1000": {
+        "median_ms": 56,
+        "p95_ms": 73,
+        "min_ms": 44,
+        "max_ms": 75,
+        "samples": 30
+      },
+      "sortGrid1000": {
+        "median_ms": 131.5,
+        "p95_ms": 153,
+        "min_ms": 117,
+        "max_ms": 158,
+        "samples": 30
+      },
+      "startup": {
+        "median_ms": 24,
+        "p95_ms": 186,
+        "min_ms": 23,
+        "max_ms": 186,
+        "samples": 3
+      },
+      "typeInForm100": {
+        "median_ms": 0,
+        "p95_ms": 1,
+        "min_ms": 0,
+        "max_ms": 1,
+        "samples": 30
+      },
+      "unmountForm100": {
+        "median_ms": 1,
+        "p95_ms": 2,
+        "min_ms": 1,
+        "max_ms": 2,
+        "samples": 30
+      },
+      "unmountForm30": {
+        "median_ms": 1,
+        "p95_ms": 1,
+        "min_ms": 0,
+        "max_ms": 1,
+        "samples": 30
+      },
+      "unmountGrid1000": {
+        "median_ms": 46,
+        "p95_ms": 66,
+        "min_ms": 41,
+        "max_ms": 94,
+        "samples": 30
+      },
+      "validateForm100": {
+        "median_ms": 7.5,
+        "p95_ms": 21,
+        "min_ms": 6,
+        "max_ms": 22,
+        "samples": 30
+      }
+    },
+    "growth_last_load": {
+      "callbacksAfter": 9,
+      "callbacksBefore": 9,
+      "heapAfter": 1435792,
+      "heapBefore": 1435792,
+      "sysAfter": 67023632,
+      "sysBefore": 67023632
+    },
+    "at_rest_last_load": {
+      "frames": 0,
+      "timers": 0
+    },
+    "alive_while_shown": {
+      "form100": {
+        "nodes": 505,
+        "callbacks": 184,
+        "heapKB": 149
+      },
+      "form30": {
+        "nodes": 154,
+        "callbacks": 56,
+        "heapKB": 25
+      },
+      "grid1000": {
+        "nodes": 27012,
+        "callbacks": 3001,
+        "heapKB": 1860
+      },
+      "grid50": {
+        "nodes": 1362,
+        "callbacks": 151,
+        "heapKB": 67
+      }
+    }
+  }
+]

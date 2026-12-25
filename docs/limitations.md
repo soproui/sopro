@@ -31,11 +31,11 @@ This is the list to read before deciding to build something with Sopro. The mile
 - `DataGrid`: no column filters, resizing, reordering, inline editing, grouping, virtualization or export. In card layout the header row is hidden, and with it sorting and the select-all checkbox. The card layout on a phone is switched by a media query evaluated in Go, so it follows the viewport, not the width of the grid's container.
 - `Table` and `DataGrid` are separate components with overlapping features.
 - `DatePicker` picks one date: no range, no time. `Tree` does not load children on demand and has no type-ahead.
-- `Combobox` filters ignoring the case of unaccented letters only; use `Search` when accents matter.
+- Searching ignores case and accents for Latin letters up to U+017F (`ui.Fold`); other scripts are compared exactly.
 - `Dropdown` opens below its button and does not flip when there is no room.
 - `Pagination` has previous and next only.
 - No charts, file upload, rich text, calendar, stepper or command palette.
-- Built-in texts are English defaults replaceable per instance; there is no locale provider. Dates have two built-in formats.
+- The locale is one for the whole application and is read when a component is created: changing language while running means building the screen again. English and Brazilian Portuguese are provided. There are no plural rules, no relative dates and no time zones.
 - Right-to-left layouts use logical CSS properties but were never looked at.
 - Spacing is not a token: gaps and paddings are pixel values scaled by `density`.
 
@@ -53,7 +53,7 @@ This is the list to read before deciding to build something with Sopro. The mile
 - `sopro audit` compares the support script with the toolchains installed on the machine running it; with neither installed it can only say that it could not compare.
 - Outside a checkout the pinned Binaryen is not installed for you; TinyGo then uses whatever `wasm-opt` it finds, and sizes differ slightly from the published ones.
 - The tutor has no full-text search and no API reference generated from the source. Its code samples are written by hand beside the live examples (in a playground, beside the function that builds the component) and can drift from them.
-- Benchmarks cover the engine, not the widgets, and no other framework was measured.
+- Benchmarks cover the engine and, since v0.1, forms and data grids (`sopro bench -suite widgets`); no other framework was measured, and nothing was measured on a modest device or under throttling.
 - Safari tests and benchmarks open visible tabs and leave them open.
 
 ## The example API

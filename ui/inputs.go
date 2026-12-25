@@ -204,13 +204,13 @@ type CurrencyEl struct {
 // would stop near 21 million. The text is formatted when the user leaves the
 // control, 1234.5 becoming "1,234.50".
 func CurrencyInput(f *Field[int64]) *CurrencyEl {
-	c := &CurrencyEl{f: f, decimal: ".", group: ",", decimals: 2}
+	c := &CurrencyEl{f: f, decimal: locale.Decimal, group: locale.Group, decimals: 2, symbol: locale.Currency}
 	c.self = c
 	return c
 }
 
-// Format sets the decimal and the thousands separators (default "." and
-// ","). Brazilian and most European formats are Format(",", ".").
+// Format sets the decimal and the thousands separators, when they differ
+// from those of the application's locale.
 func (c *CurrencyEl) Format(decimal, group string) *CurrencyEl {
 	c.decimal, c.group = decimal, group
 	return c
@@ -219,36 +219,14 @@ func (c *CurrencyEl) Format(decimal, group string) *CurrencyEl {
 // Decimals sets the number of decimal places of the currency (default 2).
 func (c *CurrencyEl) Decimals(n int) *CurrencyEl { c.decimals = min(max(n, 0), 6); return c }
 
-// Symbol shows the currency symbol before the control, for example "R$".
+// Symbol shows the currency symbol before the control, for example "R$"
+// (default: the one of the application's locale).
 func (c *CurrencyEl) Symbol(text string) *CurrencyEl { c.symbol = text; return c }
 
 // FormatAmount writes an amount in the smallest unit as text with the
 // separators of the control: 123450 is "1,234.50".
 func (c *CurrencyEl) FormatAmount(amount int64) string {
-	neg := amount < 0
-	if neg {
-		amount = -amount
-	}
-	digits := strconv.FormatInt(amount, 10)
-	for len(digits) <= c.decimals {
-		digits = "0" + digits
-	}
-	whole, frac := digits[:len(digits)-c.decimals], digits[len(digits)-c.decimals:]
-	var b strings.Builder
-	if neg {
-		b.WriteByte('-')
-	}
-	for i := 0; i < len(whole); i++ {
-		if i > 0 && (len(whole)-i)%3 == 0 {
-			b.WriteString(c.group)
-		}
-		b.WriteByte(whole[i])
-	}
-	if c.decimals > 0 {
-		b.WriteString(c.decimal)
-		b.WriteString(frac)
-	}
-	return b.String()
+	return formatAmount(amount, c.decimals, c.decimal, c.group)
 }
 
 // ParseAmount reads what the user typed: digits, with what follows the last

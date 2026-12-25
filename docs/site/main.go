@@ -48,6 +48,7 @@ var contents = []group{
 		{"/routing", "Routing", "Pages with addresses, parameters and guards.", routing},
 		{"/data", "Data and JSON", "Requests, cancellation and asynchronous loads.", dataPage},
 		{"/forms", "Forms", "Fields, validation and submission.", formsPage},
+		{"/localization", "Localization", "Texts, dates and numbers in the language of the application.", localePage},
 		{"/accessibility", "Accessibility", "What the components do for you, and what was not tested.", accessibility},
 	}},
 	{"Components", "Every component, live, with the properties you can change.", []entry{
@@ -92,7 +93,7 @@ func menu(query string) core.Component {
 	for _, g := range contents {
 		var items []core.Component
 		for _, e := range g.entries {
-			if containsFold(e.title, query) {
+			if ui.ContainsFold(e.title, query) {
 				items = append(items, admin.NavItem(e.title, e.path))
 			}
 		}
@@ -104,27 +105,6 @@ func menu(query string) core.Component {
 		return ui.Box(ui.Text("No page matches.").Muted()).Padding(8).Attr("data-testid", "no-match")
 	}
 	return admin.NavMenu(groups...).Label("Documentation").Current(app.Path()).OnNavigate(navigate)
-}
-
-// containsFold reports whether s contains sub, ignoring the case of ASCII
-// letters. (strings.ToLower would bring the Unicode tables into the binary.)
-func containsFold(s, sub string) bool {
-	lower := func(c byte) byte {
-		if c >= 'A' && c <= 'Z' {
-			return c + 'a' - 'A'
-		}
-		return c
-	}
-	for i := 0; i+len(sub) <= len(s); i++ {
-		j := 0
-		for j < len(sub) && lower(s[i+j]) == lower(sub[j]) {
-			j++
-		}
-		if j == len(sub) {
-			return true
-		}
-	}
-	return false
 }
 
 func navigate(href string) {

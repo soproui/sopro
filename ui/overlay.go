@@ -161,32 +161,6 @@ func typeAhead(items []dom.Node, key string) bool {
 	return true
 }
 
-// startsWithFold reports whether text, after leading spaces, starts with
-// prefix. ASCII letters match in either case; other characters must match
-// exactly, which keeps the Unicode case tables out of the binary.
-func startsWithFold(text, prefix string) bool {
-	i := 0
-	for i < len(text) && (text[i] == ' ' || text[i] == '\n' || text[i] == '\t') {
-		i++
-	}
-	text = text[i:]
-	if len(text) < len(prefix) {
-		return false
-	}
-	lower := func(c byte) byte {
-		if c >= 'A' && c <= 'Z' {
-			return c + 'a' - 'A'
-		}
-		return c
-	}
-	for j := 0; j < len(prefix); j++ {
-		if lower(text[j]) != lower(prefix[j]) {
-			return false
-		}
-	}
-	return true
-}
-
 // DialogEl is the result of Dialog.
 type DialogEl struct {
 	open       *reactive.Signal[bool]
@@ -206,7 +180,7 @@ type DialogEl struct {
 // was. Clicking the backdrop or the close button also closes it. Every way
 // of closing sets open to false.
 func Dialog(open *reactive.Signal[bool], title string, body ...Component) *DialogEl {
-	return &DialogEl{open: open, title: title, body: body, closeLabel: "Close"}
+	return &DialogEl{open: open, title: title, body: body, closeLabel: locale.Close}
 }
 
 // Footer sets the content of the footer, usually the action buttons.

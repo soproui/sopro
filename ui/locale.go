@@ -1,0 +1,142 @@
+package ui
+
+import (
+	"strconv"
+	"strings"
+)
+
+// Locale holds what the components say and how they write dates and
+// numbers. Set one with SetLocale; English is the default. Texts given to
+// one component (Labels, CloseLabel, …) still win over the locale.
+//
+// To make a locale, copy English and change it, so that a text added to a
+// later version keeps its English value instead of being empty:
+//
+//	mine := ui.English
+//	mine.Cancel = "Abbrechen"
+//	ui.SetLocale(&mine)
+//
+// Ready locales other than English live in their own packages, such as
+// locale/ptbr, so that an application ships only the one it uses.
+type Locale struct {
+	// Date is the format of dates and the names of months and days.
+	Date DateLocale
+	// Decimal and Group are the separators of numbers: "." and "," in
+	// English, "," and "." in Portuguese.
+	Decimal, Group string
+	// Currency is the symbol CurrencyInput shows, such as "R$". Empty
+	// shows none.
+	Currency string
+
+	// Buttons.
+	Close, Dismiss, Confirm, Cancel string
+	// Combobox and MultiSelect.
+	NoResults string
+	Remove    func(label string) string
+	// Pagination.
+	Pagination, PreviousPage, NextPage string
+	PageOf                             func(page, pages int) string
+	// DataGrid.
+	SelectAllRows, SelectRow, ShowDetails string
+	// Admin kit landmarks.
+	MainNavigation, Breadcrumb, Sidebar string
+	Notifications                       func(unread int) string
+}
+
+// English is the default locale. Dates are written as 2026-03-21.
+var English = Locale{
+	Date: DateLocale{
+		Months:   [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
+		Weekdays: [7]string{"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"},
+		Order:    "ymd", Sep: "-",
+		Open: "Choose date", Previous: "Previous month", Next: "Next month",
+	},
+	Decimal: ".", Group: ",",
+	Close: "Close", Dismiss: "Dismiss", Confirm: "Confirm", Cancel: "Cancel",
+	NoResults:  "No results",
+	Remove:     func(label string) string { return "Remove " + label },
+	Pagination: "Pagination", PreviousPage: "Previous page", NextPage: "Next page",
+	PageOf: func(page, pages int) string {
+		return "Page " + strconv.Itoa(page) + " of " + strconv.Itoa(pages)
+	},
+	SelectAllRows: "Select all rows", SelectRow: "Select row", ShowDetails: "Show details",
+	MainNavigation: "Main", Breadcrumb: "Breadcrumb", Sidebar: "Sidebar",
+	Notifications: func(unread int) string {
+		if unread == 0 {
+			return "Notifications"
+		}
+		return "Notifications, " + strconv.Itoa(unread) + " unread"
+	},
+}
+
+var locale = &English
+
+// SetLocale makes l the locale of the application. Call it before building
+// the interface: a component reads the locale when it is created, so what
+// is already on screen keeps the texts it has. To change language while
+// running, set the locale and build the screen again, for example by
+// keying a core.Switch on the language.
+func SetLocale(l *Locale) {
+	if l == nil {
+		l = &English
+	}
+	locale = l
+}
+
+// CurrentLocale returns the locale set by SetLocale.
+func CurrentLocale() *Locale { return locale }
+
+// FormatDate writes a date held as YYYY-MM-DD in the format of the locale:
+// "2026-03-21" is "21/03/2026" in Portuguese. Text that is not a date is
+// returned unchanged, so an empty value stays empty.
+func (l *Locale) FormatDate(iso string) string {
+	d := parseISO(iso)
+	if !d.valid() {
+		return iso
+	}
+	return l.Date.format(d)
+}
+
+// ParseDate reads a date written in the format of the locale and returns
+// it as YYYY-MM-DD, or "" when the text is not a date.
+func (l *Locale) ParseDate(text string) string {
+	return parseParts(text, l.Date.Sep, l.Date.Order).iso()
+}
+
+// FormatNumber writes n with the group separator of the locale: 1234567 is
+// "1,234,567" in English.
+func (l *Locale) FormatNumber(n int64) string { return l.FormatAmount(n, 0) }
+
+// FormatAmount writes an amount held in the smallest unit of a currency,
+// with that many decimal places: FormatAmount(123450, 2) is "1,234.50" in
+// English and "1.234,50" in Portuguese. Money is never a float.
+func (l *Locale) FormatAmount(amount int64, decimals int) string {
+	return formatAmount(amount, decimals, l.Decimal, l.Group)
+}
+
+func formatAmount(amount int64, decimals int, decimal, group string) string {
+	neg := amount < 0
+	if neg {
+		amount = -amount
+	}
+	digits := strconv.FormatInt(amount, 10)
+	for len(digits) <= decimals {
+		digits = "0" + digits
+	}
+	whole, frac := digits[:len(digits)-decimals], digits[len(digits)-decimals:]
+	var b strings.Builder
+	if neg {
+		b.WriteByte('-')
+	}
+	for i := 0; i < len(whole); i++ {
+		if i > 0 && (len(whole)-i)%3 == 0 {
+			b.WriteString(group)
+		}
+		b.WriteByte(whole[i])
+	}
+	if decimals > 0 {
+		b.WriteString(decimal)
+		b.WriteString(frac)
+	}
+	return b.String()
+}

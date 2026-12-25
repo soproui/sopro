@@ -16,7 +16,6 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 
 - Dropdown placement that flips and clamps, sharing the popover's positioning.
 - One owner for the timers of the toaster, so that a toaster removed from the page cancels them.
-- A locale provider for built-in texts, date and number formats, in place of per-instance labels.
 - CSS selection markers that cannot be matched by a longer class name.
 - Tests for the icons (every icon renders, is hidden from assistive technology, has a unique name).
 - Typed builders: decide whether chained setters keep returning the concrete type or move to options, before the API is frozen.
@@ -45,7 +44,6 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 
 ## Measurements
 
-- Widget-level benchmarks (a grid with 1,000 rows, a form with 50 fields).
 - The same scenarios in other stacks (the specification names Blazor WebAssembly, React and Svelte), with pinned versions and published scripts. Until that exists, nothing here supports a comparison with any other framework.
 
 ## Before v1.0

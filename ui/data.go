@@ -169,10 +169,8 @@ type PaginationEl struct {
 func Pagination(page *reactive.Signal[int], pages reactive.Value[int]) *PaginationEl {
 	return &PaginationEl{
 		page: page, pages: pages,
-		label: "Pagination", previous: "Previous page", next: "Next page",
-		status: func(page, pages int) string {
-			return "Page " + strconv.Itoa(page) + " of " + strconv.Itoa(pages)
-		},
+		label: locale.Pagination, previous: locale.PreviousPage, next: locale.NextPage,
+		status: locale.PageOf,
 	}
 }
 

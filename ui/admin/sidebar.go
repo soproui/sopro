@@ -30,7 +30,7 @@ type SidebarEl struct {
 // Sidebar returns a vertical region for navigation. It accepts any children
 // and scrolls on its own when they do not fit.
 func Sidebar(children ...core.Component) *SidebarEl {
-	return &SidebarEl{children: children, label: "Sidebar"}
+	return &SidebarEl{children: children, label: ui.CurrentLocale().Sidebar}
 }
 
 // Collapsed shows the sidebar in compact form, icons only, while v is true.

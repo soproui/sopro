@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/soproui/sopro/core"
+	"github.com/soproui/sopro/locale/ptbr"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
 	"github.com/soproui/sopro/ui/admin"
@@ -479,13 +480,13 @@ ui.MultiSelect(routes, options...).Label("Delivery routes")`),
 		section("Date",
 			example(
 				ui.VBox(
-					ui.DatePicker(due).Label("Due date").Locale(ui.DatePT).Min("2026-01-01"),
+					ui.DatePicker(due).Label("Due date").Locale(ptbr.Locale.Date).Min("2026-01-01"),
 					ui.TextFunc(due, func(v string) string { return "Field value: " + v }).Muted().Attr("data-testid", "due-value"),
 				).Gap(8).MaxWidth(ui.Px(260)),
 				`
 due := ui.NewField(form, "due", "2026-03-21") // always YYYY-MM-DD
 
-ui.DatePicker(due).Label("Due date").Locale(ui.DatePT).Min("2026-01-01")`),
+ui.DatePicker(due).Label("Due date").Locale(ptbr.Locale.Date).Min("2026-01-01")`),
 			prose("The date can be typed or picked in the calendar. Whatever the format shown, the field holds `YYYY-MM-DD`, which sorts and travels well. `DateEN` and `DatePT` are ready; a `DateLocale` of your own sets the names, the order of the parts and the first day of the week."),
 		),
 		section("Number and currency",
