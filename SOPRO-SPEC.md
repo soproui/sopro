@@ -451,7 +451,7 @@ The schedule is a revisable hobby forecast, not a promise. Do not expand the cat
 - [ ] MIT license, README, documentation and dependency notices.
 - [ ] No commercial use assumed; integration with real products only after a stability and security review.
 
-## 16. Instructions for starting development with Codex
+## 16. Instructions for starting development
 
 This specification is the source of requirements. Do not implement the entire catalog in a single task. P0 precedes P1; the v1.0 line requires the enterprise catalog, but each step must preserve the performance budget and independence from third-party JavaScript.
 
