@@ -54,6 +54,8 @@ func (d *DropdownEl) Class(names ...string) *DropdownEl {
 
 // Mount implements Component. Whether the menu is open is state of the
 // mounted instance.
+//
+//go:noinline
 func (d *DropdownEl) Mount(ctx *core.Context) dom.Node {
 	open := reactive.NewSignal(false)
 	expanded := reactive.NewComputed(ctx.Scope(), func() string {
@@ -190,6 +192,8 @@ func (d *DialogEl) Footer(children ...Component) *DialogEl { d.footer = children
 func (d *DialogEl) CloseLabel(text string) *DialogEl { d.closeLabel = text; return d }
 
 // Mount implements Component.
+//
+//go:noinline
 func (d *DialogEl) Mount(ctx *core.Context) dom.Node {
 	titleID := NewID("sopro-dialog-title")
 	content := VBox(
@@ -274,6 +278,8 @@ func (d *DrawerEl) Footer(children ...Component) *DrawerEl { d.dialog.Footer(chi
 func (d *DrawerEl) CloseLabel(text string) *DrawerEl { d.dialog.CloseLabel(text); return d }
 
 // Mount implements Component.
+//
+//go:noinline
 func (d *DrawerEl) Mount(ctx *core.Context) dom.Node {
 	d.dialog.classes = []string{"sopro-drawer"}
 	if d.start {

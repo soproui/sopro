@@ -66,6 +66,8 @@ func (s *SidebarEl) Width(l ui.Length) *SidebarEl { s.width = l; return s }
 func (s *SidebarEl) Label(text string) *SidebarEl { s.label = text; return s }
 
 // Mount implements core.Component.
+//
+//go:noinline
 func (s *SidebarEl) Mount(ctx *core.Context) dom.Node {
 	aside := html.Aside(s.children...).Class("sopro-sidebar").Attr("aria-label", s.label)
 	if s.right {
@@ -215,6 +217,8 @@ func PageHeader(title string, actions ...core.Component) *PageHeaderEl {
 func (p *PageHeaderEl) Description(text string) *PageHeaderEl { p.description = text; return p }
 
 // Mount implements core.Component.
+//
+//go:noinline
 func (p *PageHeaderEl) Mount(ctx *core.Context) dom.Node {
 	heading := html.Div(html.H1(html.Text(p.title)).Class("sopro-page-title")).Class("sopro-page-heading")
 	if p.description != "" {

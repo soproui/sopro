@@ -50,6 +50,8 @@ func (a *AccordionEl) Class(names ...string) *AccordionEl {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (a *AccordionEl) Mount(ctx *core.Context) dom.Node {
 	sc := ctx.Scope()
 	prefix := NewID("sopro-accordion")

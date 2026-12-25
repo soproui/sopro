@@ -70,6 +70,8 @@ func format[T Printable](v T) string {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (l *Label) Mount(ctx *core.Context) dom.Node { return l.el.Mount(ctx) }
 
 // Element returns the underlying element, as an escape hatch.
@@ -139,6 +141,8 @@ func IconButton(icon Component) *ButtonEl {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (b *ButtonEl) Mount(ctx *core.Context) dom.Node { return b.el.Mount(ctx) }
 
 // Element returns the underlying element, as an escape hatch.
@@ -190,6 +194,8 @@ type Widget struct {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (w *Widget) Mount(ctx *core.Context) dom.Node { return w.el.Mount(ctx) }
 
 // Element returns the underlying element, as an escape hatch.
@@ -280,6 +286,8 @@ func (a *AvatarEl) Image(src string) *AvatarEl {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (a *AvatarEl) Mount(ctx *core.Context) dom.Node { return a.el.Mount(ctx) }
 
 // Element returns the underlying element, as an escape hatch.

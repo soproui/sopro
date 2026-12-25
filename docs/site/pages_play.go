@@ -582,3 +582,101 @@ func adminPlayground() ui.Component {
 			}),
 	)
 }
+
+// ---- Input: label position and what goes around the text ----
+
+type fieldState struct {
+	label, prefix, suffix                  string
+	clear, counter, readOnly, loading, all bool
+}
+
+func fieldPlayground() ui.Component {
+	k := newKnobs()
+	label := k.pick("Label position", "Above", "Beside", "Floating", "Inset")
+	prefix := k.pick("Prefix", "None", "Text", "Icon")
+	suffix := k.pick("Suffix", "None", ".example.com")
+	clear := k.flag("Clearable", true)
+	counter := k.flag("Counter", false)
+	readOnly := k.flag("Read-only", false)
+	loading := k.flag("Loading", false)
+	all := k.flag("Same position for a whole form", false)
+	positions := map[string]ui.LabelPosition{
+		"Above": ui.LabelAbove, "Beside": ui.LabelBeside, "Floating": ui.LabelFloating, "Inset": ui.LabelInset,
+	}
+	return section("Playground: label and adornments",
+		playground("field-demo", k,
+			func() fieldState {
+				return fieldState{label.Get(), prefix.Get(), suffix.Get(), clear.Get(), counter.Get(), readOnly.Get(), loading.Get(), all.Get()}
+			},
+			func(s fieldState) ui.Component {
+				form := ui.NewForm()
+				site := ui.Input(ui.NewField(form, "site", "aurora")).Label("Site")
+				switch s.prefix {
+				case "Text":
+					site.Prefix(ui.Text("https://"))
+				case "Icon":
+					site.Prefix(icons.Search())
+				}
+				if s.suffix != "None" {
+					site.Suffix(ui.Text(s.suffix))
+				}
+				if s.clear {
+					site.Clearable()
+				}
+				if s.counter {
+					site.Counter(20)
+				}
+				if s.readOnly {
+					site.ReadOnly(reactive.NewSignal(true))
+				}
+				if s.loading {
+					site.Loading(reactive.NewSignal(true))
+				}
+				if !s.all {
+					return ui.Box(site.LabelPosition(positions[s.label])).MaxWidth(ui.Px(420))
+				}
+				return ui.WithFields(ui.FieldDefaults{Label: positions[s.label]}, ui.VBox(
+					site,
+					ui.Select(ui.NewField(form, "plan", "team"),
+						ui.Option{Value: "free", Label: "Free"}, ui.Option{Value: "team", Label: "Team"}).Label("Plan"),
+					ui.NumberInput(ui.NewField(form, "seats", 5)).Label("Seats").Suffix(ui.Text("users")),
+					ui.DatePicker(ui.NewField(form, "since", "")).Label("Customer since"),
+					ui.TextArea(ui.NewField(form, "notes", "")).Label("Notes").Rows(2),
+				).Gap(14).MaxWidth(ui.Px(420)))
+			},
+			func(s fieldState) string {
+				position := when(!s.all && s.label != "Above", ".\n\tLabelPosition(ui.Label"+s.label+")")
+				input := `ui.Input(site).Label("Site")` + position +
+					when(s.prefix == "Text", `.Prefix(ui.Text("https://"))`) +
+					when(s.prefix == "Icon", `.Prefix(icons.Search())`) +
+					when(s.suffix != "None", `.Suffix(ui.Text("`+s.suffix+`"))`) +
+					when(s.clear, ".Clearable()") +
+					when(s.counter, ".Counter(20)") +
+					when(s.readOnly, ".ReadOnly(locked)") +
+					when(s.loading, ".Loading(checking)")
+				if !s.all {
+					return input
+				}
+				return lines(
+					"// Every control inside follows; one that sets LabelPosition keeps its own.",
+					"ui.WithFields(ui.FieldDefaults{Label: ui.Label"+s.label+"}, ui.VBox(",
+					"\t"+input+",",
+					"\t"+`ui.Select(plan, options...).Label("Plan"),`,
+					"\t"+`ui.NumberInput(seats).Label("Seats").Suffix(ui.Text("users")),`,
+					"\t"+`ui.DatePicker(since).Label("Customer since"),`,
+					"\t"+`ui.TextArea(notes).Label("Notes").Rows(2),`,
+					"))",
+				)
+			}),
+		props("Label position and adornments",
+			prop{"LabelPosition(p)", "`ui.LabelAbove` (the default), `LabelBeside`, `LabelFloating` or `LabelInset`. Every control with a label has it; `Checkbox`, `Switch` and `RadioGroup` keep their own layout. The label stays a `<label>` tied to the control in every position."},
+			prop{"ui.WithFields(defaults, child)", "The position for every control inside `child`. With `LabelBeside`, the custom property `--sopro-label-width` sets the width of the label column."},
+			prop{"Prefix(children...), Suffix(children...)", "Text or an icon joined to the control, before or after the text. `Input`, `TextArea`, `NumberInput` and `CurrencyInput`."},
+			prop{"Clearable(), ClearLabel(text)", "A button that empties an `Input` or `TextArea`. It is shown only while there is something to clear and the control can be edited."},
+			prop{"Counter(max)", "Limits the length and shows `12/200` under the control; the count is announced with the control."},
+			prop{"ReadOnly(v)", "The value can be focused, read and copied, but not changed. A read-only field is still validated; a disabled one is not."},
+			prop{"Loading(v)", "A spinner inside the control and `aria-busy`, for a value being checked or fetched."},
+		),
+		prose("A floating label needs the control to be empty to sit inside it, so a control with a prefix, a `Select` and a control that already has a value show it on the edge. In `LabelFloating` the placeholder appears only while the control has focus."),
+	)
+}

@@ -51,7 +51,31 @@ func SVG(tag string, children ...core.Component) *Element {
 }
 
 // Mount implements core.Component.
+//
+// Mounting is recursive, and under TinyGo the stack of a goroutine has a
+// fixed size (docs/adr/0006). What is on the stack while the children are
+// mounted is therefore kept to this small function: the node is created and
+// configured by create, whose much larger frame is gone before the first
+// child is mounted.
+//
+//go:noinline
 func (e *Element) Mount(ctx *core.Context) dom.Node {
+	n := e.create(ctx)
+	for _, c := range e.children {
+		if c != nil {
+			appendChild(n, c.Mount(ctx))
+		}
+	}
+	return n
+}
+
+//go:noinline
+func appendChild(parent, child dom.Node) { parent.AppendChild(child) }
+
+// create makes the node and applies everything but the children.
+//
+//go:noinline
+func (e *Element) create(ctx *core.Context) dom.Node {
 	var n dom.Node
 	if e.svg {
 		n = dom.SVG(e.tag)
@@ -74,11 +98,6 @@ func (e *Element) Mount(ctx *core.Context) dom.Node {
 			n.SetBoolProp(o.name, o.on)
 		case opFunc:
 			o.fn(ctx, n)
-		}
-	}
-	for _, c := range e.children {
-		if c != nil {
-			n.AppendChild(c.Mount(ctx))
 		}
 	}
 	return n

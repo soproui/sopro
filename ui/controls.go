@@ -2,11 +2,13 @@ package ui
 
 import (
 	"strconv"
+	"unicode/utf8"
 
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
 	"github.com/soproui/sopro/reactive"
+	"github.com/soproui/sopro/ui/icons"
 )
 
 // Option is one choice of a Select or RadioGroup.
@@ -29,155 +31,113 @@ const (
 // The label is tied to the control, the help and error texts are announced
 // with it (aria-describedby), and an invalid value is exposed as
 // aria-invalid. The error text comes from the field.
+//
+// Prefix, Suffix, Loading, ReadOnly, Clearable and Counter apply to Input
+// and TextArea; the other kinds ignore them.
 type Control struct {
-	kind        controlKind
-	text        *Field[string]
-	flag        *Field[bool]
-	options     []Option
-	label, help string
-	typ         string
-	attrs       [][2]string
-	classes     []string
-	required    bool
-	disabled    reactive.Value[bool]
+	fieldBase[*Control]
+	adorn[*Control]
+	kind       controlKind
+	text       *Field[string]
+	flag       *Field[bool]
+	options    []Option
+	typ        string
+	clearable  bool
+	clearLabel string
+	limit      int
+}
+
+func newControl(kind controlKind) *Control {
+	c := &Control{kind: kind}
+	c.self, c.owner = c, c
+	return c
 }
 
 // Input returns a single-line text input bound to f.
-func Input(f *Field[string]) *Control { return &Control{kind: kindInput, text: f, typ: "text"} }
+func Input(f *Field[string]) *Control {
+	c := newControl(kindInput)
+	c.text, c.typ = f, "text"
+	return c
+}
 
 // TextArea returns a multi-line text input bound to f.
-func TextArea(f *Field[string]) *Control { return &Control{kind: kindTextArea, text: f} }
+func TextArea(f *Field[string]) *Control {
+	c := newControl(kindTextArea)
+	c.text = f
+	return c
+}
 
 // Select returns a native drop-down list bound to f.
 func Select(f *Field[string], options ...Option) *Control {
-	return &Control{kind: kindSelect, text: f, options: options}
+	c := newControl(kindSelect)
+	c.text, c.options = f, options
+	return c
 }
 
 // RadioGroup returns a group of radio buttons bound to f.
 func RadioGroup(f *Field[string], options ...Option) *Control {
-	return &Control{kind: kindRadio, text: f, options: options}
+	c := newControl(kindRadio)
+	c.text, c.options = f, options
+	return c
 }
 
 // Checkbox returns a checkbox bound to f.
-func Checkbox(f *Field[bool]) *Control { return &Control{kind: kindCheckbox, flag: f} }
+func Checkbox(f *Field[bool]) *Control {
+	c := newControl(kindCheckbox)
+	c.flag = f
+	return c
+}
 
 // Switch returns an on/off switch bound to f. Use it for settings that
 // apply immediately; use Checkbox for values sent with a form.
-func Switch(f *Field[bool]) *Control { return &Control{kind: kindSwitch, flag: f} }
-
-// Label sets the visible label. Every control needs one.
-func (c *Control) Label(text string) *Control { c.label = text; return c }
-
-// Help sets an explanatory text shown below the control.
-func (c *Control) Help(text string) *Control { c.help = text; return c }
+func Switch(f *Field[bool]) *Control {
+	c := newControl(kindSwitch)
+	c.flag = f
+	return c
+}
 
 // Type sets the type of an Input: "email", "password", "search", "tel",
 // "url", "number", "date"... The default is "text".
 func (c *Control) Type(typ string) *Control { c.typ = typ; return c }
 
-// Placeholder sets the hint shown while the control is empty. It does not
-// replace the label.
-func (c *Control) Placeholder(text string) *Control { return c.Attr("placeholder", text) }
-
 // Rows sets the visible height of a TextArea, in lines.
 func (c *Control) Rows(n int) *Control { return c.Attr("rows", strconv.Itoa(n)) }
 
-// Required marks the control as required for assistive technology and
-// shows a marker next to the label. The rule itself is the field's
-// Required validator.
-func (c *Control) Required() *Control { c.required = true; return c }
+// Clearable adds a button that empties an Input or TextArea, shown while
+// there is something to clear and the control can be edited.
+func (c *Control) Clearable() *Control { c.clearable = true; return c }
 
-// Disabled disables the control while v is true.
-func (c *Control) Disabled(v reactive.Value[bool]) *Control { c.disabled = v; return c }
+// ClearLabel sets the accessible name of the button of Clearable (default:
+// the locale's, "Clear").
+func (c *Control) ClearLabel(text string) *Control { c.clearLabel = text; return c }
 
-// Attr sets an attribute on the control element itself, such as
-// "autocomplete" or "maxlength".
-func (c *Control) Attr(name, value string) *Control {
-	c.attrs = append(c.attrs, [2]string{name, value})
-	return c
-}
-
-// Class adds CSS classes to the container of the control.
-func (c *Control) Class(names ...string) *Control {
-	c.classes = append(c.classes, names...)
-	return c
-}
+// Counter limits an Input or TextArea to max characters and shows how many
+// were typed, as "12/200", under the control.
+func (c *Control) Counter(max int) *Control { c.limit = max; return c }
 
 // Mount implements Component.
+//
+//go:noinline
 func (c *Control) Mount(ctx *core.Context) dom.Node {
+	if c.kind == kindInput || c.kind == kindTextArea || c.kind == kindSelect {
+		return c.mountText(ctx)
+	}
 	id := NewID("sopro-field")
-	errID := id + "-error"
-	described := errID
 	var shown reactive.Value[string]
-	if c.text != nil {
-		shown = c.text.shown
-	} else {
+	if c.flag != nil {
 		shown = c.flag.shown
+	} else {
+		shown = c.text.shown
 	}
-	invalid := reactive.NewComputed(ctx.Scope(), func() string {
-		if shown.Get() != "" {
-			return "true"
-		}
-		return "false"
-	}, shown)
-
-	var help core.Component
-	if c.help != "" {
-		described = id + "-help " + errID
-		help = html.P(html.Text(c.help)).ID(id + "-help").Class("sopro-help")
-	}
-	errText := html.P(html.TextOf(shown)).ID(errID).Class("sopro-field-error").Attr("aria-live", "polite")
-
-	// decorate applies what every control element shares.
-	decorate := func(el *html.Element) *html.Element {
-		el.Attr("aria-describedby", described).BindAttr("aria-invalid", invalid)
-		for _, a := range c.attrs {
-			el.Attr(a[0], a[1])
-		}
-		if c.required {
-			el.Attr("aria-required", "true")
-		}
-		if c.disabled != nil {
-			el.BindBoolProp("disabled", c.disabled)
-		}
-		return el
-	}
-	labelText := func() []core.Component {
-		parts := []core.Component{html.Text(c.label)}
-		if c.required {
-			parts = append(parts, html.Span(html.Text(" *")).Class("sopro-required").Attr("aria-hidden", "true"))
-		}
-		return parts
-	}
+	described, help, _ := c.described(id)
+	decorate := c.decorator(ctx, described, shown)
+	errText := html.P(html.TextOf(shown)).ID(id+"-error").Class("sopro-field-error").Attr("aria-live", "polite")
 
 	var control html.Ref
 	var root *html.Element
-	switch c.kind {
-	case kindCheckbox, kindSwitch:
-		f := c.flag
-		input := decorate(html.Input("checkbox")).ID(id).Class("sopro-checkbox").Ref(&control).
-			On("change", func(e dom.Event) { f.Touch(); f.Set(e.Checked()) }).
-			Use(func(ctx *core.Context, n dom.Node) {
-				reactive.NewEffect(ctx.Scope(), func() {
-					if n.BoolProp("checked") != f.Get() {
-						n.SetBoolProp("checked", f.Get())
-					}
-				}, f)
-			})
-		if c.kind == kindSwitch {
-			input.Class("sopro-switch").Attr("role", "switch")
-		}
-		root = html.Div(
-			html.Label(input, html.Span(labelText()...)).Class("sopro-check"),
-			help, errText,
-		)
-		f.disabled = c.disabled
-		ctx.OnMount(func() { f.node, _ = control.Node() })
-		ctx.OnCleanup(func() { f.node, f.disabled = dom.Node{}, nil })
-
-	case kindRadio:
+	if c.kind == kindRadio {
 		f := c.text
-		group := html.El("fieldset", html.El("legend", labelText()...).Class("sopro-label")).
+		group := html.El("fieldset", html.El("legend", c.labelParts()...).Class("sopro-label")).
 			Class("sopro-radio-group").Attr("role", "radiogroup").
 			On("focusout", func(dom.Event) { f.Touch() })
 		decorate(group)
@@ -200,13 +160,44 @@ func (c *Control) Mount(ctx *core.Context) dom.Node {
 			group.Add(html.Label(radio, html.Span(html.Text(o.Label))).Class("sopro-check"))
 		}
 		root = html.Div(group, help, errText)
-		f.disabled = c.disabled
-		ctx.OnMount(func() { f.node, _ = control.Node() })
-		ctx.OnCleanup(func() { f.node, f.disabled = dom.Node{}, nil })
+		attach(ctx, f, &control, c.disabled)
+	} else {
+		f := c.flag
+		input := decorate(html.Input("checkbox")).ID(id).Class("sopro-checkbox").Ref(&control).
+			On("change", func(e dom.Event) { f.Touch(); f.Set(e.Checked()) }).
+			Use(func(ctx *core.Context, n dom.Node) {
+				reactive.NewEffect(ctx.Scope(), func() {
+					if n.BoolProp("checked") != f.Get() {
+						n.SetBoolProp("checked", f.Get())
+					}
+				}, f)
+			})
+		if c.kind == kindSwitch {
+			input.Class("sopro-switch").Attr("role", "switch")
+		}
+		root = html.Div(
+			html.Label(input, html.Span(c.labelParts()...)).Class("sopro-check"),
+			help, errText,
+		)
+		attach(ctx, f, &control, c.disabled)
+	}
+	return root.Class("sopro-field").Class(c.classes...).Mount(ctx)
+}
 
-	default:
-		f := c.text
-		f.disabled = c.disabled
+// mountText mounts Input, TextArea and Select.
+func (c *Control) mountText(ctx *core.Context) dom.Node {
+	f := c.text
+	sc := ctx.Scope()
+	typed := c.kind != kindSelect
+	if typed && c.limit > 0 {
+		c.Attr("maxlength", strconv.Itoa(c.limit))
+		limit := "/" + strconv.Itoa(c.limit)
+		c.counter = reactive.NewComputed(sc, func() string {
+			return strconv.Itoa(utf8.RuneCountInString(f.Get())) + limit
+		}, f)
+	}
+	var control html.Ref
+	root := c.frame(ctx, f.shown, func(p fieldFrame) core.Component {
 		var el *html.Element
 		event := "input"
 		switch c.kind {
@@ -221,23 +212,53 @@ func (c *Control) Mount(ctx *core.Context) dom.Node {
 		default:
 			el = html.Input(c.typ).Class("sopro-input")
 		}
-		decorate(el).ID(id).Ref(&control).
+		p.decorate(el).ID(p.id).Ref(&control).
 			On(event, func(e dom.Event) { f.Set(e.Value()) }).
 			On("blur", func(dom.Event) { f.Touch() })
-		root = html.Div(html.Label(labelText()...).Attr("for", id).Class("sopro-label"), el, help, errText)
-		// The value is applied once the element has its children, so that a
-		// <select> already has the option to select. Writing an unchanged
-		// value is skipped: it would move the caret while the user types.
-		ctx.OnMount(func() {
-			n, _ := control.Node()
-			f.node = n
-			reactive.NewEffect(ctx.Scope(), func() {
-				if n.Prop("value") != f.Get() {
-					n.SetProp("value", f.Get())
-				}
-			}, f)
-		})
-		ctx.OnCleanup(func() { f.node, f.disabled = dom.Node{}, nil })
-	}
-	return root.Class("sopro-field").Class(c.classes...).Mount(ctx)
+		if !typed {
+			return el
+		}
+		var clear Component
+		if c.clearable {
+			// Nothing to clear, or nothing that may be changed: no button.
+			sources := []reactive.Source{f}
+			if c.disabled != nil {
+				sources = append(sources, c.disabled)
+			}
+			if c.readOnly != nil {
+				sources = append(sources, c.readOnly)
+			}
+			hidden := reactive.NewComputed(sc, func() bool {
+				return f.Get() == "" || (c.disabled != nil && c.disabled.Get()) || (c.readOnly != nil && c.readOnly.Get())
+			}, sources...)
+			label := c.clearLabel
+			if label == "" {
+				label = locale.Clear
+			}
+			clear = html.Button(icons.Close()).Attr("type", "button").Class("sopro-input-clear").
+				Attr("aria-label", label).BindBoolProp("hidden", hidden).
+				OnClick(func() {
+					f.Set("")
+					if n, ok := control.Node(); ok {
+						n.Focus()
+					}
+				})
+		}
+		return c.wrap(el, clear)
+	})
+	f.disabled = c.disabled
+	// The value is applied once the element has its children, so that a
+	// <select> already has the option to select. Writing an unchanged
+	// value is skipped: it would move the caret while the user types.
+	ctx.OnMount(func() {
+		n, _ := control.Node()
+		f.node = n
+		reactive.NewEffect(sc, func() {
+			if n.Prop("value") != f.Get() {
+				n.SetProp("value", f.Get())
+			}
+		}, f)
+	})
+	ctx.OnCleanup(func() { f.node, f.disabled = dom.Node{}, nil })
+	return root.Mount(ctx)
 }

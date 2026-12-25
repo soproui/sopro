@@ -709,6 +709,124 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 }
 .sopro-input-prefix + .sopro-input { border-start-start-radius: 0; border-end-start-radius: 0; }
 .sopro-input--currency { text-align: end; font-variant-numeric: tabular-nums; }
+.sopro-input-prefix + .sopro-input-wrap > .sopro-input { border-start-start-radius: 0; border-end-start-radius: 0; }
+.sopro-input-suffix {
+  border-inline-start: 0;
+  border-inline-end: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: 0;
+  border-start-end-radius: var(--sopro-radius-md);
+  border-end-end-radius: var(--sopro-radius-md);
+}
+.sopro-input-group:has(> .sopro-input-suffix) > .sopro-input,
+.sopro-input-group:has(> .sopro-input-suffix) > .sopro-input-wrap > .sopro-input {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.sopro-input-prefix > svg { width: 1.1em; height: 1.1em; }
+
+/* ---- Tools inside a control: clear button and spinner ---- */
+/* @when sopro-input-wrap */
+.sopro-input-wrap { position: relative; display: flex; flex: 1 1 auto; min-width: 0; }
+.sopro-input-tools {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(var(--sopro-control-padding) * 0.5);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--sopro-control-height);
+  pointer-events: none;
+}
+.sopro-input-tools > * { pointer-events: auto; }
+.sopro-input.has-tools { padding-inline-end: calc(var(--sopro-control-padding) + 1.5em); }
+.sopro-input.has-two-tools { padding-inline-end: calc(var(--sopro-control-padding) + 3em); }
+.sopro-input-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sopro-muted);
+  cursor: pointer;
+}
+.sopro-input-clear[hidden] { display: none; }
+.sopro-input-clear:hover { background: var(--sopro-subtle); color: var(--sopro-foreground); }
+.sopro-input-clear:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 1px; }
+.sopro-input-clear > svg { width: 0.9em; height: 0.9em; }
+.sopro-input[readonly] { background: var(--sopro-subtle); }
+
+/* ---- Counter under a control ---- */
+/* @when sopro-counter */
+.sopro-counter {
+  margin: 0;
+  align-self: flex-end;
+  font-size: 0.9em;
+  color: var(--sopro-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Label beside the control ---- */
+/* @when sopro-field--beside */
+.sopro-field--beside {
+  display: grid;
+  grid-template-columns: var(--sopro-label-width, minmax(6em, 30%)) minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: start;
+}
+.sopro-field--beside > .sopro-label {
+  grid-row: 1 / span 4;
+  min-height: var(--sopro-control-height);
+  display: flex;
+  align-items: center;
+}
+.sopro-field--beside > :not(.sopro-label) { grid-column: 2; }
+.sopro-field--beside > .sopro-counter { justify-self: end; }
+
+/* ---- Label on the edge of the control: inset and floating ---- */
+/* @when sopro-field--edge */
+.sopro-field--edge { position: relative; padding-top: 0.55em; }
+.sopro-field--edge > .sopro-label {
+  position: absolute;
+  z-index: 1;
+  top: 0.55em;
+  inset-inline-start: calc(var(--sopro-control-padding) - 4px);
+  max-width: calc(100% - var(--sopro-control-padding) * 2);
+  padding: 0 4px;
+  translate: 0 -50%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8em;
+  line-height: 1.2;
+  color: var(--sopro-muted);
+  isolation: isolate;
+  transition: top var(--sopro-duration), font-size var(--sopro-duration);
+}
+/* Only the half of the label that lies on the control is covered, so the
+   label can sit on a page of any color. */
+.sopro-field--edge > .sopro-label::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 50% 0 0;
+  background: var(--sopro-surface);
+}
+.sopro-field--edge:focus-within > .sopro-label { color: var(--sopro-foreground); }
+.sopro-field--floating:has(.sopro-input:placeholder-shown:not(:focus)):not(:has(.sopro-input-prefix:not(.sopro-input-suffix))) > .sopro-label::before { content: none; }
+/* Floating: an empty control without focus shows the label in the place of
+   the text. A control with a prefix keeps it on the edge. */
+.sopro-field--floating:has(.sopro-input:placeholder-shown:not(:focus)):not(:has(.sopro-input-prefix:not(.sopro-input-suffix))) > .sopro-label {
+  top: calc(0.55em + var(--sopro-control-height) / 2);
+  font-size: 1em;
+  background: none;
+  pointer-events: none;
+}
+.sopro-field--floating .sopro-input:not(:focus)::placeholder { color: transparent; }
 
 /* ---- Combobox and multi-select ---- */
 /* @when sopro-combo */

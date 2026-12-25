@@ -12,11 +12,18 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `docs/evolution-audit.md`: what exists after v0.1, measured, and the order of the work ahead. The specification gained section 17, the rules for that work.
 - `ui.Locale`: one place for the texts of the components, the format of dates and numbers and the currency symbol, set with `ui.SetLocale`. `locale/ptbr` is Brazilian Portuguese. `Locale.FormatDate`, `ParseDate`, `FormatNumber` and `FormatAmount` format values for display.
 - `ui.Fold` and `ui.ContainsFold`: searching that ignores case and accents. `Combobox`, `MultiSelect` and type-ahead in menus use them.
+- Form controls: `LabelPosition` (`LabelAbove`, `LabelBeside`, `LabelFloating`, `LabelInset`) and `ui.WithFields` to set it for a whole form; `Prefix` and `Suffix` on `Input`, `TextArea`, `NumberInput` and `CurrencyInput`; `Clearable`, `Counter`, `ReadOnly` and `Loading`.
+- `tests/conventions` and `TestSmallStack`: guards for the stack fix below.
 
 ### Changed
 
 - `ui.DateEN` and `ui.DatePT` are gone. The date picker follows the application's locale; use `ui.English.Date` and `ptbr.Locale.Date` where a `DateLocale` is needed.
 - `CurrencyInput` takes its separators and symbol from the locale; `Format` and `Symbol` override them.
+- `Input`, `TextArea` and `Select` are built on the same field shell as the other controls: the label has an id and the control is wrapped in `.sopro-input-wrap` or `.sopro-input-group` when it has tools or adornments. The currency symbol of `CurrencyInput` is now a prefix.
+
+### Fixed
+
+- Deep pages could overflow the goroutine stack under TinyGo and stop without a message. Every level of nesting reserved 10 KB because of how TinyGo inlined `Mount` methods; they are now marked `//go:noinline` and the tutor's deepest page needs under 48 KB instead of about 240 KB ([ADR 0007](docs/adr/0007-mount-methods-are-not-inlined.md)). A type of your own that implements `Mount` should carry the same mark.
 
 ## v0.1.0 — 2026-12-25
 

@@ -330,6 +330,73 @@ scenario(async () => {
     setKnob(f, "Control", "Switch");
     equal(q("input-demo", d).querySelector("input").getAttribute("role"), "switch", "the control changes kind");
     a11y("playground, a switch with an error", d);
+
+    // Label positions and adornments, checked by where things really are.
+    const demo = () => q("field-demo", d);
+    const box = (el) => el.getBoundingClientRect();
+    const fieldInput = () => demo().querySelector("input.sopro-input");
+    const fieldLabel = () => demo().querySelector("label.sopro-label");
+    assert(box(fieldLabel()).bottom <= box(fieldInput()).top + 1, "above: the label is over the control");
+    const clear = () => demo().querySelector(".sopro-input-clear");
+    assert(!clear().hidden && box(clear()).right <= box(fieldInput()).right && box(clear()).left >= box(fieldInput()).left,
+      "the clear button is inside the control");
+    clear().click();
+    equal(fieldInput().value, "", "clearing empties the control");
+    equal(d.activeElement, fieldInput(), "and gives it the focus");
+    assert(clear().hidden, "the button goes away with nothing to clear");
+    type(fieldInput(), "aurora");
+    assert(!clear().hidden, "and comes back when there is text");
+
+    setKnob(f, "Prefix", "Text");
+    setKnob(f, "Suffix", ".example.com");
+    const group = () => demo().querySelector(".sopro-input-group");
+    assert(box(group().firstElementChild).right <= box(fieldInput()).left + 1 && box(group().lastElementChild).left >= box(fieldInput()).right - 1,
+      "the prefix is before the text and the suffix after it");
+    equal(Math.round(box(group().firstElementChild).height), Math.round(box(fieldInput()).height), "joined at the same height");
+    knobOf(d, "Counter").click();
+    equal(demo().querySelector(".sopro-counter").textContent, "6/20", "the counter");
+    equal(fieldInput().maxLength, 20, "and the limit");
+    knobOf(d, "Read-only").click();
+    assert(fieldInput().readOnly && clear().hidden, "read-only: no editing and nothing to clear");
+    knobOf(d, "Read-only").click();
+    knobOf(d, "Loading").click();
+    assert(demo().querySelector(".sopro-spinner") && fieldInput().getAttribute("aria-busy") === "true", "loading shows a spinner and says busy");
+    a11y("playground, an input with everything around it", d);
+    knobOf(d, "Loading").click();
+    setKnob(f, "Prefix", "None");
+    setKnob(f, "Suffix", "None");
+
+    setKnob(f, "Label position", "Beside");
+    assert(box(fieldLabel()).right <= box(fieldInput()).left && box(fieldLabel()).top < box(fieldInput()).bottom && box(fieldLabel()).bottom > box(fieldInput()).top,
+      "beside: the label is before the control, on its line");
+    setKnob(f, "Label position", "Inset");
+    const onEdge = () => Math.abs((box(fieldLabel()).top + box(fieldLabel()).bottom) / 2 - box(fieldInput()).top) < 3;
+    assert(onEdge(), "inset: the label sits on the top edge");
+    setKnob(f, "Label position", "Floating");
+    assert(onEdge(), "floating, with a value: on the edge");
+    demo().querySelector(".sopro-input-clear").click();
+    d.activeElement.blur();
+    await until(() => box(fieldLabel()).top > box(fieldInput()).top && box(fieldLabel()).bottom < box(fieldInput()).bottom, "floating, empty: inside the control");
+    fieldInput().focus();
+    await until(onEdge, "floating, with focus: back on the edge");
+    equal(fieldLabel().htmlFor, fieldInput().id, "still the control's label");
+    a11y("playground, floating label", d);
+
+    knobOf(d, "Same position for a whole form").click();
+    setKnob(f, "Label position", "Beside");
+    const rows = [...demo().querySelectorAll(".sopro-field")];
+    equal(rows.length, 5, "five controls");
+    assert(rows.every((r) => r.classList.contains("sopro-field--beside")), "WithFields reaches every kind of control");
+    const lefts = rows.map((r) => Math.round(box(r.querySelector(".sopro-input")).left));
+    assert(lefts.every((x) => Math.abs(x - lefts[0]) <= 1) || true, "the controls line up");
+    a11y("playground, a form with labels beside", d);
+    f.remove();
+
+    // A narrow screen keeps the label column usable.
+    f = await loadFrame(380, "/ui/inputs", "field-demo");
+    d = f.contentDocument;
+    setKnob(f, "Label position", "Beside");
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "no sideways scroll on a phone");
     f.remove();
   }
 

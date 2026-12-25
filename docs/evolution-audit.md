@@ -106,7 +106,7 @@ Not measured yet: CPU and network throttling, a modest device, a cold start agai
 
 - `For` re-renders the item that changed and keeps the others; `Switch` disposes the old branch before mounting the new one.
 - **The toaster's timers are not owned by a scope**: a toaster removed from the page keeps its timers until they fire. Known, listed in the backlog, still open.
-- **Mounting is recursive** and TinyGo gives callbacks a fixed stack (256 KB, ADR 0006). An overflow is silent. The relation between depth and stack use was never established.
+- **Mounting is recursive** and TinyGo gives callbacks a fixed stack (256 KB, ADR 0006). An overflow is silent. *Resolved in step 3:* TinyGo was inlining every `Mount` into the interface dispatch function, which then reserved 10 KB per level of nesting. With `//go:noinline` the tutor's deepest page went from about 240 KB of stack to under 48 KB (ADR 0007), and two tests guard it.
 - Nothing virtualizes. 1,000 rows take about three frames to create.
 
 ### 4.4 Styling
@@ -176,19 +176,19 @@ Not measured yet: CPU and network throttling, a modest device, a cold start agai
 
 1. **Size grows with the catalog.** The tutor uses every component and transfers 246 KB of WebAssembly; the reference application 203 KB. TinyGo removes unused functions, but one component with many options keeps the code of all of them. Splitting options into separate constructors or packages is what keeps an application that uses a plain grid from paying for inline editing. Each new family must come with its own size probe in `benchmarks/sizes`.
 2. **One binary per application.** WebAssembly built by TinyGo cannot load code on demand. "Lazy loading" of modules is not available; optional packages help only at build time. This must be said plainly in the specification.
-3. **The callback stack** (4.3) is the failure that would be hardest for a user to diagnose.
+3. **The callback stack** (4.3) was the failure that would be hardest for a user to diagnose. Its cause was found and removed (ADR 0007); the margin is now about five times what the deepest page needs.
 4. **Unverified browsers and assistive technology.** Every new component adds to a debt that has not started to be paid: Firefox and one screen reader should enter the routine before the catalog doubles.
 5. **Scope.** The requested list has about 200 components. Built at the quality bar of this project (tests in two browsers, documentation with a playground, size probe), that is many months of work. The order in section 7 puts first what the reference application and a real back office need.
 
 ## 7. Proposed order of work
 
-Each step ends with tests, a TinyGo build, sizes against the baseline, documentation with a playground and the specification updated. Nothing here has started.
+Each step ends with tests, a TinyGo build, sizes against the baseline, documentation with a playground and the specification updated. Steps marked done are finished; the others have not started.
 
 **Phase 1 — foundation**
 
 1. Benchmarks first: done, section 3.1. They are the baseline for every engine change below.
 2. Locale provider: done. `ui.Locale` and `ui.SetLocale`, `locale/ptbr`, formatting helpers, `ui.Fold`.
-3. Input: prefix, suffix, clear, read-only, counter, label positions (above, beside, floating, inset), built on one field shell shared by every control.
+3. Input: done. Prefix, suffix, clear button, read-only, loading, counter and label positions (above, beside, floating, inset), with `ui.WithFields` for a whole form. `Input`, `TextArea` and `Select` now share the field shell of the other controls.
 4. Masks as a small engine plus presets: generic patterns in `ui`, CPF, CNPJ, CEP and phone in an optional `locale/ptbr` package.
 5. `Fieldset` and `FormSection`; `CheckboxGroup`; `InputGroup`.
 6. Form engine: asynchronous validation with cancellation, cross-field rules, field arrays, unsaved-changes guard.

@@ -37,6 +37,8 @@ func (p *ProgressEl) Class(names ...string) *ProgressEl {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (p *ProgressEl) Mount(ctx *core.Context) dom.Node {
 	bar := html.Div().Class("sopro-progress-bar")
 	el := html.Div(bar).Class("sopro-progress").Class(p.classes...).Attr("role", "progressbar")
@@ -94,4 +96,6 @@ func (s *SkeletonEl) Circle() *SkeletonEl { s.el.Class("sopro-skeleton--circle")
 func (s *SkeletonEl) Class(names ...string) *SkeletonEl { s.el.Class(names...); return s }
 
 // Mount implements Component.
+//
+//go:noinline
 func (s *SkeletonEl) Mount(ctx *core.Context) dom.Node { return s.el.Mount(ctx) }

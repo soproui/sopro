@@ -421,6 +421,8 @@ func (c gridCol[T]) place(cell *html.Element, cards bool) *html.Element {
 
 // Mount implements Component. The table is built again when the set of
 // visible columns changes; selection and expanded rows are kept.
+//
+//go:noinline
 func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 	wrap := html.Div(core.Switch(g.hidden, func(string) Component {
 		return core.Func(g.table)

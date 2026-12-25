@@ -74,6 +74,8 @@ func (t *TableEl[T, K]) Class(names ...string) *TableEl[T, K] {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (t *TableEl[T, K]) Mount(ctx *core.Context) dom.Node {
 	head := html.Tr()
 	for _, col := range t.cols {
@@ -182,6 +184,8 @@ func (p *PaginationEl) Labels(label, previous, next string, status func(page, pa
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (p *PaginationEl) Mount(ctx *core.Context) dom.Node {
 	sc := ctx.Scope()
 	// A page past the end, as after a delete or a narrower filter, is shown

@@ -81,6 +81,8 @@ func (c *ComboEl) EmptyText(text string) *ComboEl { c.empty = text; return c }
 func (c *ComboEl) RemoveLabel(fn func(label string) string) *ComboEl { c.remove = fn; return c }
 
 // Mount implements Component.
+//
+//go:noinline
 func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 	sc := ctx.Scope()
 	labels := map[string]string{}

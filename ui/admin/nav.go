@@ -87,6 +87,8 @@ func (m *NavMenuEl) Label(text string) *NavMenuEl { m.label = text; return m }
 func (m *NavMenuEl) Horizontal() *NavMenuEl { m.horizontal = true; return m }
 
 // Mount implements core.Component.
+//
+//go:noinline
 func (m *NavMenuEl) Mount(ctx *core.Context) dom.Node {
 	nav := html.Nav(html.Ul(m.items...).Class("sopro-nav-list")).
 		Class("sopro-nav").Attr("aria-label", m.label)
@@ -110,6 +112,8 @@ func NavItem(label, href string) *NavItemEl { return &NavItemEl{label: label, hr
 func (i *NavItemEl) Icon(icon core.Component) *NavItemEl { i.icon = icon; return i }
 
 // Mount implements core.Component.
+//
+//go:noinline
 func (i *NavItemEl) Mount(ctx *core.Context) dom.Node {
 	st, _ := core.Use(ctx, navKey)
 	a := link(st, i.href,
@@ -164,6 +168,8 @@ func (g *NavGroupEl) Closed() *NavGroupEl { g.closed = true; return g }
 
 // Mount implements core.Component. Whether the group is open is state of the
 // mounted instance.
+//
+//go:noinline
 func (g *NavGroupEl) Mount(ctx *core.Context) dom.Node {
 	open := reactive.NewSignal(!g.closed)
 	expanded := reactive.NewComputed(ctx.Scope(), func() string {
@@ -215,6 +221,8 @@ func (b *BreadcrumbEl) OnNavigate(fn func(href string)) *BreadcrumbEl {
 func (b *BreadcrumbEl) Label(text string) *BreadcrumbEl { b.label = text; return b }
 
 // Mount implements core.Component.
+//
+//go:noinline
 func (b *BreadcrumbEl) Mount(ctx *core.Context) dom.Node {
 	list := html.Ol().Class("sopro-breadcrumb-list")
 	for i, c := range b.crumbs {

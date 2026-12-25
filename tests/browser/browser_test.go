@@ -26,6 +26,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -61,6 +62,22 @@ func list(env, def string) []string {
 }
 
 func TestExamples(t *testing.T) {
+	runExamples(t, list("SOPRO_EXAMPLES", "counter,hello,layout,admin,crud,site,reference"),
+		list("SOPRO_COMPILERS", "tinygo,go"), os.Getenv("SOPRO_BUILD_FLAGS"))
+}
+
+// TestSmallStack runs the deepest applications with a quarter of the
+// goroutine stack `sopro build` gives them. Under TinyGo a stack has a fixed
+// size and an overflow stops the program without a message (docs/adr/0007),
+// so the margin is checked here instead of being found by a user.
+func TestSmallStack(t *testing.T) {
+	if !slices.Contains(list("SOPRO_COMPILERS", "tinygo,go"), "tinygo") {
+		t.Skip("only TinyGo has fixed stacks")
+	}
+	runExamples(t, []string{"site", "reference"}, []string{"tinygo"}, "-stack-size=64kb")
+}
+
+func runExamples(t *testing.T, examples, compilers []string, flags string) {
 	root, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
@@ -69,7 +86,7 @@ func TestExamples(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, example := range list("SOPRO_EXAMPLES", "counter,hello,layout,admin,crud,site,reference") {
+	for _, example := range examples {
 		if packages[example] == "" {
 			t.Fatalf("unknown example %q", example)
 		}
@@ -78,10 +95,10 @@ func TestExamples(t *testing.T) {
 			t.Fatalf("no scenario for example %q: %v", example, err)
 		}
 		script := append(append(bytes.Clone(harness), '\n'), scenario...)
-		for _, compiler := range list("SOPRO_COMPILERS", "tinygo,go") {
+		for _, compiler := range compilers {
 			dist := filepath.Join(t.TempDir(), example+"-"+compiler)
 			build := exec.Command("go", "run", "./cmd/sopro", "build",
-				"-compiler", compiler, "-o", dist, "-flags", os.Getenv("SOPRO_BUILD_FLAGS"), packages[example])
+				"-compiler", compiler, "-o", dist, "-flags", flags, packages[example])
 			build.Dir = root
 			if out, err := build.CombinedOutput(); err != nil {
 				t.Fatalf("build %s with %s: %v\n%s", example, compiler, err, out)

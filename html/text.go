@@ -8,6 +8,7 @@ import (
 
 type text string
 
+//go:noinline
 func (t text) Mount(*core.Context) dom.Node { return dom.TextNode(string(t)) }
 
 // Text returns a text node. The string is never parsed as markup.
@@ -30,4 +31,5 @@ func TextFunc[T any](v reactive.Value[T], format func(T) string) core.Component 
 // mounted wraps a node that already exists.
 type mounted struct{ n dom.Node }
 
+//go:noinline
 func (m mounted) Mount(*core.Context) dom.Node { return m.n }

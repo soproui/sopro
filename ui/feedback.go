@@ -151,6 +151,8 @@ func (c *ConfirmEl) Labels(confirm, cancel string) *ConfirmEl {
 func (c *ConfirmEl) Danger() *ConfirmEl { c.variant = Danger; return c }
 
 // Mount implements Component.
+//
+//go:noinline
 func (c *ConfirmEl) Mount(ctx *core.Context) dom.Node {
 	return Dialog(c.open, c.title, c.body...).Footer(
 		Button(c.cancel).Attr("autofocus", "").OnClick(func() { c.open.Set(false) }),

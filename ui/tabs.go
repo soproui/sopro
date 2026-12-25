@@ -52,6 +52,8 @@ func (t *TabsEl) Class(names ...string) *TabsEl {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (t *TabsEl) Mount(ctx *core.Context) dom.Node {
 	sc := ctx.Scope()
 	prefix := NewID("sopro-tabs")

@@ -125,6 +125,8 @@ func Grid(children ...Component) *Layout { return newBox("sopro-grid", children)
 func Spacer() *Layout { return newBox("sopro-spacer", nil) }
 
 // Mount implements Component.
+//
+//go:noinline
 func (b *Layout) Mount(ctx *core.Context) dom.Node { return b.el.Mount(ctx) }
 
 // Element returns the underlying element, as an escape hatch for anything

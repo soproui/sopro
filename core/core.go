@@ -31,6 +31,8 @@ type Component interface {
 type Func func(ctx *Context) Component
 
 // Mount implements Component.
+//
+//go:noinline
 func (f Func) Mount(ctx *Context) dom.Node {
 	return MountChild(ctx, f(ctx))
 }

@@ -198,6 +198,8 @@ func (d *DateEl) allowed(v date) bool {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (d *DateEl) Mount(ctx *core.Context) dom.Node {
 	f, l := d.f, d.locale
 	var control html.Ref

@@ -59,6 +59,8 @@ func (p *PopoverEl) Class(names ...string) *PopoverEl {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (p *PopoverEl) Mount(ctx *core.Context) dom.Node {
 	open := p.open
 	if open == nil {
@@ -152,6 +154,8 @@ func Tooltip(text string, child Component) *TooltipEl {
 func (t *TooltipEl) Placement(side Placement) *TooltipEl { t.placement = side; return t }
 
 // Mount implements Component.
+//
+//go:noinline
 func (t *TooltipEl) Mount(ctx *core.Context) dom.Node {
 	id := NewID("sopro-tooltip")
 	var host, tip html.Ref

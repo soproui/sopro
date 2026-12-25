@@ -19,7 +19,7 @@ This is the list to read before deciding to build something with Sopro. The mile
 
 ## Engine
 
-- **The stack of a callback is limited.** TinyGo runs event handlers on a goroutine with a fixed stack; `sopro build` sets it to 256 KB ([ADR 0006](adr/0006-reference-application-session-and-callback-stack.md)). A deep enough tree mounted inside one handler can overflow it, and the failure is silent: the page stops responding, with no message. The relation between nesting depth and stack use was not established.
+- **The stack of a callback is limited.** TinyGo runs event handlers on a goroutine with a fixed stack; `sopro build` sets it to 256 KB. The pages of the tutor and the reference application mount with less than 64 KB, and a test keeps it so ([ADR 0007](adr/0007-mount-methods-are-not-inlined.md)). A recursion without limit can still overflow it, and the failure is silent: the page stops responding, with no message. A type of your own with a `Mount` method should be marked `//go:noinline`; components written as functions need nothing.
 - **In WebAssembly `int` has 32 bits.** `NumberInput` holds an `int`; `CurrencyInput` holds an `int64` for that reason.
 - Effects declare their dependencies explicitly; a forgotten dependency is a stale screen, and nothing detects it.
 - Lists are keyed and move the fewest nodes, but are not virtualized: creating 1,000 rows at once takes about three frames. Page long lists.

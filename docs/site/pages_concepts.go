@@ -108,6 +108,14 @@ core.For(items, func(s string) string { return s }, func(s string) core.Componen
 		),
 		section("Lower levels",
 			prose("Package `html` has the semantic elements, with `Attr`, `Class`, `On` and reactive bindings such as `BindClass` and `BindAttr`. Package `ui` is built on it, and its widgets expose `Element()` as an escape hatch."),
+			prose("A type of your own can be a component by having the method `Mount(*core.Context) dom.Node`. Put `//go:noinline` on the line before it: without that mark TinyGo merges every `Mount` of the program into one function, and each level of nesting then reserves the stack of all of them. Components written as functions need nothing."),
+			code(`
+type Gauge struct{ value reactive.Value[int] }
+
+//go:noinline
+func (g *Gauge) Mount(ctx *core.Context) dom.Node {
+    return core.MountChild(ctx, ui.ProgressBar(g.value))
+}`),
 		),
 	)
 }

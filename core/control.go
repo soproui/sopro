@@ -10,6 +10,7 @@ type provided struct {
 	child Component
 }
 
+//go:noinline
 func (p provided) Mount(*Context) dom.Node { return MountChild(p.ctx, p.child) }
 
 // If mounts then while cond is true and otherwise while it is false. Either
@@ -37,6 +38,7 @@ type switchComponent[T comparable] struct {
 	render func(T) Component
 }
 
+//go:noinline
 func (c *switchComponent[T]) Mount(ctx *Context) dom.Node {
 	frag := dom.Fragment()
 	anchor := dom.Comment("") // marks where the content goes
@@ -113,6 +115,7 @@ type forItem[T any] struct {
 	pos   int // index among the items kept from the previous list; -1 if new
 }
 
+//go:noinline
 func (c *forComponent[T, K]) Mount(ctx *Context) dom.Node {
 	frag := dom.Fragment()
 	anchor := dom.Comment("") // marks the end of the list

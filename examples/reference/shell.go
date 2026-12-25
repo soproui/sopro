@@ -120,6 +120,7 @@ type userMenuSlot struct{ up, end bool }
 func (u *userMenuSlot) Up() *userMenuSlot       { u.up = true; return u }
 func (u *userMenuSlot) AlignEnd() *userMenuSlot { u.end = true; return u }
 
+//go:noinline
 func (u *userMenuSlot) Mount(ctx *core.Context) dom.Node {
 	return core.Switch(user, func(p Profile) ui.Component {
 		m := admin.UserMenu(p.Name,

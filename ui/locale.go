@@ -29,7 +29,9 @@ type Locale struct {
 	Currency string
 
 	// Buttons.
-	Close, Dismiss, Confirm, Cancel string
+	Close, Dismiss, Confirm, Cancel, Clear string
+	// Loading names a spinner.
+	Loading string
 	// Combobox and MultiSelect.
 	NoResults string
 	Remove    func(label string) string
@@ -52,7 +54,8 @@ var English = Locale{
 		Open: "Choose date", Previous: "Previous month", Next: "Next month",
 	},
 	Decimal: ".", Group: ",",
-	Close: "Close", Dismiss: "Dismiss", Confirm: "Confirm", Cancel: "Cancel",
+	Close: "Close", Dismiss: "Dismiss", Confirm: "Confirm", Cancel: "Cancel", Clear: "Clear",
+	Loading:    "Loading",
 	NoResults:  "No results",
 	Remove:     func(label string) string { return "Remove " + label },
 	Pagination: "Pagination", PreviousPage: "Previous page", NextPage: "Next page",

@@ -57,6 +57,8 @@ func (t *TreeEl) Class(names ...string) *TreeEl {
 }
 
 // Mount implements Component.
+//
+//go:noinline
 func (t *TreeEl) Mount(ctx *core.Context) dom.Node {
 	selected := t.selected
 	if selected == nil {

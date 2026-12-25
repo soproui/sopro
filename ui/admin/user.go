@@ -56,6 +56,8 @@ func (b *BellEl) OnClick(handler func()) *BellEl { b.onClick = handler; return b
 func (b *BellEl) Label(fn func(unread int) string) *BellEl { b.label = fn; return b }
 
 // Mount implements core.Component.
+//
+//go:noinline
 func (b *BellEl) Mount(ctx *core.Context) dom.Node {
 	sc := ctx.Scope()
 	label := reactive.NewComputed(sc, func() string { return b.label(b.count.Get()) }, b.count)
