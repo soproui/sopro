@@ -158,7 +158,15 @@ func main() {
 		admin.SkipLink("Skip to content"),
 		ui.HBox(
 			admin.Sidebar(
-				ui.Box(ui.Text("Sopro UI").Bold().Class("sopro-sidebar-hide")).Padding(8),
+				// The word in the logo is dark; the dark scheme has its own file.
+				ui.Box(core.Switch(dark, func(on bool) ui.Component {
+					file := "/static/logo.png"
+					if on {
+						file = "/static/logo-dark.png"
+					}
+					return html.Img(dom.Href(file), "Sopro UI").Class("doc-logo", "sopro-sidebar-hide").
+						Attr("width", "150").Attr("height", "32")
+				})).Padding(8),
 				html.Input("text").Class("sopro-input", "sopro-sidebar-hide", "doc-filter").
 					Attr("placeholder", "Filter pages").Attr("aria-label", "Filter pages").Attr("data-testid", "filter").
 					On("input", func(e dom.Event) { filter.Set(e.Value()) }),

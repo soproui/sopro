@@ -107,6 +107,21 @@ sopro serve -base /docs/   # try it locally at http://127.0.0.1:8080/docs/`),
 				"A link written by hand with `html.A` needs `dom.Href(\"/customers\")` for its `href`.",
 			),
 		),
+		section("Images, fonts and the page icon",
+			prose("Put them in a directory named `static` next to `main.go`. The build copies it to `dist/static/` with the same names."),
+			code(`
+myapp/
+  main.go
+  static/
+    favicon.png        # or favicon.svg, favicon.ico: becomes the page icon
+    logo.png`),
+			code(`html.Img(dom.Href("/static/logo.png"), "My company")`),
+			list(
+				"`dom.Href` adds the base path, so the address is right under `-base` too.",
+				"Images, fonts (`.woff2`), `.txt`, `.pdf` and `.webmanifest` are accepted. A script, a page or a stylesheet in `static` stops the build: the output holds no code Sopro did not generate, and `sopro audit` checks it.",
+				"The names are not hashed. `sopro serve` asks the browser to check them again on each visit; behind another server, give them a short cache time.",
+			),
+		),
 	)
 }
 

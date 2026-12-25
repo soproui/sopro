@@ -40,7 +40,7 @@ const indexTemplate = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
-<link rel="preload" href="{{wasm}}" as="fetch" type="application/wasm" crossorigin>
+{{icon}}<link rel="preload" href="{{wasm}}" as="fetch" type="application/wasm" crossorigin>
 {{styles}}<script defer src="{{runtime}}"></script>
 <script defer src="{{bridge}}" data-wasm="{{wasm}}"></script>
 </head>
@@ -172,8 +172,21 @@ func cmdBuild(args []string) error {
 		}
 		stylesTag = `<link rel="stylesheet" href="` + html.EscapeString(prefix+stylesURL) + `">` + "\n"
 	}
+	pkgDir, err := packageDir(pkg)
+	if err != nil {
+		return err
+	}
+	iconURL, err := copyStatic(pkgDir, *out)
+	if err != nil {
+		return err
+	}
+	iconTag := ""
+	if iconURL != "" {
+		iconTag = `<link rel="icon" href="` + html.EscapeString(prefix+iconURL) + `">` + "\n"
+	}
 	index := strings.NewReplacer(
 		"{{title}}", html.EscapeString(*title),
+		"{{icon}}", iconTag,
 		"{{lang}}", html.EscapeString(*lang),
 		"{{base}}", baseAttr,
 		"{{styles}}", stylesTag,

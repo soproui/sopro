@@ -15,6 +15,11 @@ scenario(async () => {
     "every link carries the base");
   assert([...d.querySelectorAll("link[rel=stylesheet], script[src]")].every((el) => (el.getAttribute("href") || el.getAttribute("src")).startsWith(base + "/assets/")),
     "the assets are loaded from under the base");
+  // Static files: the page icon and an image the application points to.
+  equal(d.querySelector("link[rel=icon]").getAttribute("href"), base + "/static/favicon.png", "the page icon");
+  const logo = d.querySelector("img.doc-logo");
+  equal(logo.getAttribute("src"), base + "/static/logo.png", "an image under the base");
+  await until(() => logo.complete && logo.naturalWidth > 0, "the image loads");
 
   // Navigation writes the base into the address and keeps it out of the routes.
   w.__marker = 1;

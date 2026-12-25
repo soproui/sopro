@@ -2,6 +2,14 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
+## Unreleased
+
+### Added
+
+- `sopro build` copies the directory `static` of the application's package to the output and uses `static/favicon.svg`, `.png` or `.ico` as the page icon. Images, fonts, `.txt`, `.pdf` and `.webmanifest` are accepted; anything else stops the build. `sopro audit` accepts those files and rejects an SVG that carries a script.
+- The tutor shows the project's logo and has a page icon.
+- `docs/evolution-audit.md`: what exists after v0.1, measured, and the order of the work ahead. The specification gained section 17, the rules for that work.
+
 ## v0.1.0 — 2026-12-25
 
 The first release. Everything is new; this is what it contains.

@@ -91,3 +91,5 @@
 /* The miniature shell of the admin kit playground. */
 .doc-shell { height: 260px; overflow: hidden; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); }
 .doc-shell .sopro-sidebar { position: static; height: auto; min-height: 0; }
+
+.doc-logo { display: block; width: 150px; height: auto; }

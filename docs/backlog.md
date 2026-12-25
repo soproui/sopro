@@ -1,5 +1,7 @@
 # Backlog after v0.1
 
+The order of the larger work, with the reasons for it, is in [evolution-audit.md](evolution-audit.md), section 7. This page keeps the smaller, known items.
+
 What is known to be missing, in the order it is likely to be done. It is a list of intentions for a spare-time project, not a schedule. The specification ([SOPRO-SPEC.md](../SOPRO-SPEC.md), section 14) puts all of this under "P1, after the MVP".
 
 ## First: what v0.1 left unverified

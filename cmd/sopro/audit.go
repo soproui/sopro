@@ -20,6 +20,7 @@ var (
 	srcAttr    = regexp.MustCompile(`(?i)\bsrc="([^"]*)"`)
 	externalRe = regexp.MustCompile(`(?i)(src|href)="(https?:)?//`)
 	inlineJS   = regexp.MustCompile(`(?i)\son[a-z]+\s*=|javascript:`)
+	svgActive  = regexp.MustCompile(`(?i)<script|<foreignObject|\son[a-z]+\s*=|javascript:`)
 	cssRemote  = regexp.MustCompile(`(?i)@import|url\(\s*["']?(https?:)?//`)
 )
 
@@ -34,8 +35,9 @@ var frameworkMarks = []string{
 
 // cmdAudit checks that a build output contains only what Sopro generates:
 // one HTML file, the application binary, the compiler's support script, the
-// Sopro bootstrap script and one stylesheet, with nothing loaded from
-// elsewhere and no JavaScript framework or library.
+// Sopro bootstrap script and one stylesheet, plus the application's static
+// files (images, fonts and documents, which run nothing), with nothing
+// loaded from elsewhere and no JavaScript framework or library.
 func cmdAudit(args []string) error {
 	fl := flag.NewFlagSet("audit", flag.ExitOnError)
 	fl.Parse(args)
@@ -90,6 +92,17 @@ func cmdAudit(args []string) error {
 			// name; anything else is not ours.
 			if index, err := os.ReadFile(filepath.Join(dir, "index.html")); err != nil || !bytes.Equal(data, index) {
 				fail("%s: not a copy of index.html", rel)
+			}
+		case strings.HasPrefix(rel, "static/"):
+			// The application's own images, fonts and documents.
+			ext := strings.ToLower(filepath.Ext(rel))
+			switch {
+			case !staticTypes[ext]:
+				fail("%s: not a type of file an application may ship", rel)
+			case ext == ".svg" && (svgActive.Match(data) || externalRe.Match(data)):
+				fail("%s: an image with a script, an event handler or a reference to another origin", rel)
+			default:
+				counts["static"]++
 			}
 		case !assetName.MatchString(rel):
 			fail("%s: not a file Sopro generates", rel)
@@ -155,6 +168,9 @@ func cmdAudit(args []string) error {
 			fmt.Println("FAIL:", p)
 		}
 		return fmt.Errorf("audit of %s failed with %d problem(s)", dir, len(problems))
+	}
+	if counts["static"] > 0 {
+		fmt.Printf("note: %d static file(s) of the application (images, fonts, documents)\n", counts["static"])
 	}
 	fmt.Printf("ok: %s holds only Sopro's output: no JavaScript framework or library, nothing loaded from another origin\n", dir)
 	return nil

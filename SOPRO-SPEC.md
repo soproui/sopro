@@ -1,8 +1,8 @@
 # Sopro UI — Technical and product specification
 
-**Version:** 0.2 — independent architecture and expanded enterprise catalog  
-**Date:** 24/12/2026  
-**Status:** research project, pre-implementation  
+**Version:** 0.3 — after the experimental release v0.1.0  
+**Date:** 25/12/2026  
+**Status:** research project; v0.1.0 released, experimental, no stable API  
 **Proposed license:** MIT  
 **Working name:** Sopro UI — availability of trademark, domain and repository not yet verified.  
 **Tagline:** Write Go. Ship less.
@@ -11,6 +11,7 @@
 
 - v0.1 (23/12/2026): initial architecture, TinyGo-first, declarative UI, headless, composable admin panel.
 - v0.2 (24/12/2026): definitive decision not to integrate Inertia or JavaScript frameworks/libraries; own navigation and reactivity in Go; asynchronous APIs; DOM bridge in minimal native JavaScript; performance budget from the proof of concept onward; enterprise catalog mandatory for the v1.0 line.
+- v0.3 (25/12/2026): v0.1.0 released. The state of every part of this specification is tracked in [docs/evolution-audit.md](docs/evolution-audit.md) (implemented, partial, absent, with measured sizes) and what is known not to work in [docs/limitations.md](docs/limitations.md). Sections 3 to 13 describe the target; where they and those two documents disagree about what exists today, the documents are right. Added: the rules of section 17.
 
 ## 1. Vision
 
@@ -371,6 +372,7 @@ dist/
   assets/runtime.<hash>.js
   assets/bridge.<hash>.js
   assets/styles.<hash>.css
+  static/…            # the application's images and fonts, when it has any
 ```
 
 The build uses the JS support corresponding to the compiler version; serve WASM with the correct MIME type. Generate assets with a hash, immutable cache for the versioned ones, HTML with appropriate updating, optional Brotli/Gzip compression depending on the server. Development uses full reload initially; hot reload with preserved state is not an initial requirement. Do not promise dynamic splitting of the WASM before testing feasibility. Optional packages and dead code elimination must be evaluated on the real binary.
@@ -463,3 +465,17 @@ This specification is the source of requirements. Do not implement the entire ca
 6. At each step, preserve TinyGo-first, check size and tests before advancing, avoid dependencies without justification and update the specification according to approved decisions.
 
 **Pending decisions:** definitive name and domain, toolchain versions, final public API, signals implementation (explicit initially), optimal bridge approach, JSON codecs, measured performance budget and definitive visual identity. Do not present API examples or targets from this specification as already implemented functionality.
+
+## 17. Rules for the evolution after v0.1
+
+These rules were added after the first release and bind every later change.
+
+- **State is declared, not implied.** Each feature is one of: implemented, partial, experimental, planned. The catalog table of [docs/evolution-audit.md](docs/evolution-audit.md) holds the current state and MUST be updated in the same change that alters it. Nothing planned may be described as existing, in this document, in the tutor or in the README.
+- **Done means**: implemented, built with TinyGo, exercised in a real browser, with tests, a tutor page with a working playground, accessibility considered and stated, and its cost measured against the baseline. A stub, an empty interface or a mock is not a delivery.
+- **Size is measured per family.** A new family of components comes with a size probe in `benchmarks/sizes`. A regression of an existing budget is investigated and either fixed or justified in the changelog.
+- **One binary.** An application is one WebAssembly file; TinyGo cannot load code on demand. Optional features are separate packages or separate constructors, removed at build time when unused. Do not describe this as lazy loading.
+- **Optional by construction.** Charts, locale data, masks for one country's documents and every specialized module live outside `ui` and are never imported by it.
+- **Native first.** An HTML element or CSS feature that does the job is used before Go code, and Go code before bridge code. Every function added to the bridge is listed, with its purpose, in the audit.
+- **Engine changes follow numbers.** A change to `reactive`, `dom`, `core` or `html` needs a benchmark that shows the problem before it and the gain after it, and an ADR when it changes a contract.
+- **Static files** of an application (images, fonts, documents) are copied from the package's `static` directory. They are the only files in a build that Sopro does not generate, they run nothing, and `sopro audit` enforces both.
+- **Breaking changes** are allowed before v1.0 when justified, and are listed under "Changed" in the changelog with what to do about them.

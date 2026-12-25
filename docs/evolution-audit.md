@@ -1,0 +1,184 @@
+# Audit after v0.1 and the plan for the evolution
+
+Written on 2026-12-25, on the tree of v0.1.0 plus static files in the build. It answers one question: what does Sopro have today, measured, and what has to change for it to carry complete enterprise applications without losing what makes it small.
+
+Everything stated as a fact here was read in the source or measured on this tree. What was not verified says so.
+
+## 1. How the audit was done
+
+- Read: the specification, the six ADRs, the milestone reports, `docs/limitations.md` and `docs/backlog.md`.
+- Read in full: `reactive`, `core`, `bridge/bridge.js`, `cmd/sopro`. Read by its public surface and by searching for specific risks: `dom`, `html`, `ui`, `ui/admin`, `router`, `client`, `json`.
+- Built every example with TinyGo 0.45.0 and Binaryen 133 and measured each file (section 3).
+- Ran `go vet`, the unit tests and the tutor's browser scenarios in Chrome and Safari.
+
+Not done in this audit: no profiling of memory in a long session, no measurement on a modest device, no Firefox, no screen reader. Those remain open (section 6).
+
+## 2. What exists
+
+| Layer | Package | Lines (code / tests) | State |
+|---|---|---|---|
+| Reactivity | `reactive` | 330 / 253 | Signals, computed, effects with explicit dependencies, batching, scopes with children. Cycle detection (100 runs per flush). |
+| Browser | `dom` | 1,364 / 24 | `syscall/js` behind a small API, with an in-memory twin used by every native test. Storage, media queries, timers, fetch, clipboard, history. |
+| Components | `core` | 433 / 396 | Mount, unmount, context values, `If`, `Switch`, keyed `For`. |
+| Elements | `html` | 385 / 121 | Semantic elements, events, reactive text and attributes. No way to set HTML from data. |
+| Widgets | `ui` | 5,486 / 2,244 | 70 constructors: layout, theme, display, overlays, forms, pickers, table, data grid, tree. |
+| Admin | `ui/admin` | 560 / 388 | Sidebar, app bar, navigation, breadcrumb, user menu, bell, page header, footer. |
+| Themes, icons | `ui/themes`, `ui/icons` | 153 / 66 | Five ready themes; 20 icons, each a function, so unused ones are not shipped. |
+| Data | `json`, `client`, `router` | 1,254 / 706 | Reflection-free JSON, HTTP client with cancellation and typed errors, `Resource`, router with guards and a base path. |
+| Tooling | `cmd/sopro` | 1,400 / 65 | `new`, `dev`, `build`, `serve`, `size`, `audit`, `test`, `bench`, `version`. |
+| JavaScript | `bridge/bridge.js` | 124 lines, 1,997 bytes Brotli | Loader, storage guards, focus helpers, pinned-column offsets, popover placement. |
+
+## 3. Baseline
+
+TinyGo 0.45.0, `-opt z -no-debug`, Binaryen 133, macOS arm64. Bytes; "transfer" is the Brotli (`-q 11`) total of every file of the build. The compiler's support script (`runtime.js`, 4,378 bytes Brotli) and the bridge (1,997) are the same in every row.
+
+| Build | WASM raw | WASM gzip -9 | WASM Brotli | CSS Brotli | Transfer |
+|---|---:|---:|---:|---:|---:|
+| counter | 79,608 | 28,167 | 23,534 | — | 30,078 |
+| hello | 88,003 | 30,935 | 25,934 | 1,499 | 33,992 |
+| layout | 159,176 | 50,091 | 40,301 | 1,576 | 48,436 |
+| admin | 270,628 | 81,773 | 64,487 | 3,278 | 74,324 |
+| crud | 503,026 | 150,426 | 113,064 | 4,132 | 123,757 |
+| reference | 985,637 | 288,546 | 203,005 | 5,578 | 215,143 |
+| tutor | 1,190,603 | 355,030 | 246,102 | 6,279 | 308,741 |
+
+The tutor's total includes 49,777 bytes of images (logo and page icon), which do not compress.
+
+Timings of v0.1 are in `docs/benchmarks/` (engine scenarios only: create, update, swap and remove rows). There is no widget-level benchmark, no memory measurement and no run under CPU or network throttling. Section 7 lists the scenarios to add before anything in the engine is changed.
+
+## 4. Findings
+
+### 4.1 Reactive engine
+
+- Sound and small. Subscriptions are released by scopes; a disposed child scope is unlinked from its parent (tested with 1,000 children). An effect disposed while queued does not run.
+- **Dependencies are explicit.** A forgotten one is a stale screen and nothing detects it. Automatic tracking would cost code and a global "current effect"; the cheaper answer is a development-build check that reports a signal read by an effect that does not list it. Open decision.
+- **A computed value is eager**: it recalculates when a dependency changes even when nobody reads it. Fine at today's scale; it matters for derived state of a 100,000-row grid.
+- No benchmark of allocations per update in the browser. The native benchmark exists (`BenchmarkSignalSetWithEffect`).
+
+### 4.2 DOM layer and bridge
+
+- Every listener registered through `html` is tied to the component's scope and releases its JavaScript callback on unmount. `dom.LiveCallbacks` counts them; the examples show the count and the browser scenarios compare it before and after mounting and unmounting.
+- **Each listener is one `js.FuncOf`.** A grid page of 50 rows with three controls per row holds 150 or more callbacks. Event delegation (one listener per container, dispatch by a data attribute) would cut that and the cost of mounting rows. It is the main candidate for an engine change and needs a measurement first.
+- **Each DOM call crosses the WebAssembly boundary.** Creating an element with a class, two attributes and a text is five crossings. A batched "create this subtree" call in the bridge could cut it; this is exactly the kind of abstraction that must prove itself in a benchmark before being written.
+- Global listeners exist only while something is open: popover placement listens to `scroll` and `resize`, and an open menu or popover listens to `click` on the root to close itself. Nothing global is held by a closed component.
+- `dom` has 24 lines of tests of its own; it is exercised through every other package's tests, not directly.
+
+### 4.3 Components and lifecycle
+
+- `For` re-renders the item that changed and keeps the others; `Switch` disposes the old branch before mounting the new one.
+- **The toaster's timers are not owned by a scope**: a toaster removed from the page keeps its timers until they fire. Known, listed in the backlog, still open.
+- **Mounting is recursive** and TinyGo gives callbacks a fixed stack (256 KB, ADR 0006). An overflow is silent. The relation between depth and stack use was never established.
+- Nothing virtualizes. 1,000 rows take about three frames to create.
+
+### 4.4 Styling
+
+- About 35 tokens as CSS custom properties; themes and schemes change at run time without rebuilding the tree; a subtree can have its own theme and scheme. Reduced motion is respected.
+- **Spacing is not a token.** Gaps and paddings are pixel values multiplied by `--sopro-density`. There is no `compact / comfortable / spacious` preset, only the `Dense` theme.
+- CSS is selected by the symbols present in the binary, by substring: a class name that is a prefix of another can keep a section it does not need. Known, open.
+- Breakpoints are media queries on the viewport. A component inside a narrow panel does not adapt; container queries are used in one place only.
+- Per-component style overrides exist as `Class`, `Attr` and `Style` on layout; widgets do not all expose `Style`.
+
+### 4.5 Forms
+
+- Typed fields, synchronous validators, server errors mapped by field name, dirty state, submission state, duplicate-submission guard, focus on the first invalid field, removal of a field.
+- Missing: asynchronous validation, validation across fields as a first-class notion (it can be written by hand with an effect), field arrays, a warning before leaving with unsaved changes, read-only state, masks, prefixes and suffixes, a clear button, a character counter, floating and inset labels.
+- `Fieldset` exists only inside `RadioGroup`. There is no general one.
+
+### 4.6 Internationalization
+
+- Built-in texts are English defaults replaceable per instance (`Labels`, `CloseLabel`, …). **There is no locale provider**, so an application in Portuguese repeats its labels on every component.
+- Dates have two formats; numbers and currency are formatted by `CurrencyInput` alone.
+- Case-insensitive search ignores accents only for unaccented letters, because the Unicode case tables are kept out of the binary on purpose. A small folding table for Latin scripts is the proportionate fix.
+- Right-to-left: logical properties are used; never looked at.
+
+### 4.7 Accessibility
+
+- Native elements first (`<dialog>`, `<button>`, `<table>`, `<fieldset>` in the radio group), focus trap and return, `inert` outside drawers, roving focus in tabs, tree and menus, live regions for toasts. An automated structural audit runs in every browser scenario.
+- Not verified: any screen reader, real key presses, touch, a virtual keyboard, an IME. The grid's card layout hides the header row, and with it sorting and select-all.
+
+### 4.8 Router, client and storage
+
+- Router: parameters, redirects, guards, base path, no remount on query change. Missing: nested routes, scroll restoration, a way for a mounted page to follow its query string.
+- Client: JSON over fetch with cancellation, typed errors, error observer. Missing: timeouts, upload with progress, download, cache, retry, SSE, WebSocket.
+- Storage: `localStorage` only, behind guards. No `sessionStorage`, no IndexedDB, no connectivity signal.
+
+### 4.9 Build and tooling
+
+- One Go binary drives everything; no Node.js. The output is audited: only generated files plus inert static files.
+- Missing: `sopro doctor` (the checks exist, scattered in `build` and `audit`), a `preview` alias for `serve`, unit tests for most of `cmd/sopro`, state kept across reloads in `dev`.
+- Until this change an application could not ship an image or a page icon. `sopro build` now copies the package's `static` directory and writes the icon link.
+
+## 5. Catalog against the requested scope
+
+**I** implemented, **P** partial, **—** absent. "Partial" names what is there.
+
+| Area | I | P | — |
+|---|---|---|---|
+| Layout | Box, HBox, VBox, Grid (responsive columns), Spacer, Divider; width, height, min/max, padding, margin, gap, grow, shrink, align, justify, span, overflow, wrap, per-breakpoint values | Flex (HBox/VBox with `Wrap`), Container (`MaxWidth`), Collapse (Accordion), Sticky (app bar only), Toolbar (app bar) | Stack, Center, AspectRatio, SplitPane, ResizablePanel, DockPanel, ScrollArea, VirtualList, VirtualGrid, DashboardGrid; flex-basis, position, z-index as properties |
+| Theme | Tokens, global and local themes, light, dark, system, run-time change, custom classes and attributes | Density (one factor), per-component style | Spacing tokens, density presets, headless mode, per-corner and per-side borders as API |
+| Form controls | Input, TextArea, Select, MultiSelect, Combobox (local and remote), Checkbox, RadioGroup, Switch, NumberInput, CurrencyInput | Password, email, search (Input with `Type`); Autocomplete (Combobox) | MaskedInput, PhoneInput, DecimalInput, PercentageInput, CheckboxGroup, ToggleButton and group, SegmentedControl, Slider, RangeSlider, ColorPicker, Rating, OTPInput, TagInput, FileUpload, ImageUpload, SignaturePad, TreeSelect, TransferList, InputGroup, Fieldset, FormSection, FormArray |
+| Input features | Label above, placeholder, help, validation message, disabled, required | Icons (in buttons only) | Label beside, floating, inset; prefix, suffix, embedded buttons, clear, read-only, loading, masks, counter, length limit shown |
+| Form engine | Sync validation, reset, dirty, touched, submitting, server errors, duplicate guard, debounce | Dependent and conditional fields (by hand, with `If` and `Field.Remove`) | Async validation with cancellation, cross-field rules, nested forms, arrays, unsaved-changes guard |
+| Dates | DatePicker (one date, min, max, two locales, keyboard) | — | Range, multiple, month, year, week, quarter, time, date-time, duration, inline calendar, presets, disabled dates, holidays |
+| Tabs | Top tabs, automatic and manual activation, keyboard, only the active panel mounted | — | Other positions and styles, closable, dynamic, reorder, overflow, keep-alive, lazy, URL sync, WorkspaceTabs |
+| Data | DataGrid: single sort, remote paging, pinned columns and header, column chooser persisted, selection and bulk actions, row expansion with nested grid, cards, loading and empty states; Table; Tree; Pagination (previous/next) | Custom renderers (cell functions), error state (by composition) | Multi-sort, column and global filters, local paging, infinite scroll, virtualization, grouped headers, resize, reorder, grouping, totals, footer, inline and row editing, context menu, keyboard cell navigation, copy, CSV, TreeGrid, PropertyGrid, FilterBuilder, ListView |
+| Navigation | NavMenu, NavGroup, Breadcrumb, Dropdown menu | — | MenuBar, ContextMenu, MegaMenu, NavigationRail, BottomNavigation, SplitButton, ButtonGroup, CommandPalette, SpeedDial, FAB, Stepper, Wizard, shortcuts |
+| Overlays | Dialog, ConfirmDialog, Drawer (start, end), Popover (flips, stays in view), Tooltip; Escape, focus trap and return, scroll lock | Dropdown (does not flip) | Drawer top and bottom, BottomSheet, ConfirmationPopover, FloatingWindow, Lightbox; resize, drag, maximize, minimize |
+| Display, feedback | Text, Heading, Icon, Avatar, Badge, Card, Accordion, Divider, Alert, Toast, ProgressBar, Skeleton, Spinner, EmptyState | Link (router link), ErrorState (by composition) | AvatarGroup, Chip, Snackbar, CircularProgress, Timeline, DescriptionList, Statistic, Meter, Carousel, Gallery, ImageViewer, Countdown |
+| Admin kit | Sidebar (left, right, collapsed to icons, drawer on a phone), AppBar, Content, Footer, PageHeader, NavMenu, NavGroup, Breadcrumb, UserMenu, NotificationBell; three layouts in the reference application | Theme switcher (written in the examples) | NotificationCenter, TenantSwitcher, LanguageSwitcher, resizable sidebar, bottom navigation, favorites, WorkspaceTabs |
+| Charts | — | — | Everything |
+| Specialized | — | — | Everything (Scheduler, Gantt, Kanban, …) |
+| Integration | GET, POST, PUT, PATCH, DELETE, JSON, cancellation, headers, typed errors, localStorage, debounce | Authentication (session example, error observer) | Timeout, upload, progress, download, cache, SSE, WebSocket, sessionStorage, IndexedDB, connectivity, PWA |
+| CLI | new, dev (live reload), build, serve, test, audit, bench, size, version | — | doctor, preview |
+
+## 6. Risks
+
+1. **Size grows with the catalog.** The tutor uses every component and transfers 246 KB of WebAssembly; the reference application 203 KB. TinyGo removes unused functions, but one component with many options keeps the code of all of them. Splitting options into separate constructors or packages is what keeps an application that uses a plain grid from paying for inline editing. Each new family must come with its own size probe in `benchmarks/sizes`.
+2. **One binary per application.** WebAssembly built by TinyGo cannot load code on demand. "Lazy loading" of modules is not available; optional packages help only at build time. This must be said plainly in the specification.
+3. **The callback stack** (4.3) is the failure that would be hardest for a user to diagnose.
+4. **Unverified browsers and assistive technology.** Every new component adds to a debt that has not started to be paid: Firefox and one screen reader should enter the routine before the catalog doubles.
+5. **Scope.** The requested list has about 200 components. Built at the quality bar of this project (tests in two browsers, documentation with a playground, size probe), that is many months of work. The order in section 7 puts first what the reference application and a real back office need.
+
+## 7. Proposed order of work
+
+Each step ends with tests, a TinyGo build, sizes against the baseline, documentation with a playground and the specification updated. Nothing here has started.
+
+**Phase 1 — foundation**
+
+1. Benchmarks first: a form with 30 and 100 fields, a grid with 1,000 rows, repeated mount and unmount, repeated navigation; memory and callback counts after each. They are the baseline for every engine change below.
+2. Locale provider: one place for built-in texts, date, number and currency formats; `pt-BR` and `en` as separate packages; accent-insensitive search for Latin scripts.
+3. Input: prefix, suffix, clear, read-only, counter, label positions (above, beside, floating, inset), built on one field shell shared by every control.
+4. Masks as a small engine plus presets: generic patterns in `ui`, CPF, CNPJ, CEP and phone in an optional `locale/ptbr` package.
+5. `Fieldset` and `FormSection`; `CheckboxGroup`; `InputGroup`.
+6. Form engine: asynchronous validation with cancellation, cross-field rules, field arrays, unsaved-changes guard.
+7. Calendar core, then `DatePicker` on top of it with range, month, year, disabled dates and presets; `TimePicker` and `DateTimePicker` after.
+8. Tabs: positions, styles, closable, overflow, mount strategies.
+9. Layout: `Stack`, `Center`, `AspectRatio`, `ScrollArea`, `SplitPane`; spacing tokens and density presets.
+
+**Phase 2 — enterprise applications**
+
+10. Event delegation and batched DOM creation, if the benchmarks of step 1 justify them.
+11. `VirtualList`, then grid virtualization.
+12. Data grid: column filters, multi-sort, local paging, resize, reorder, totals, inline editing, CSV export. Decide `Table` versus `DataGrid`.
+13. `WorkspaceTabs`, context menu, menu bar, stepper, command palette.
+14. Overlays: drawer on four sides, bottom sheet, floating window.
+15. Client: timeout, upload with progress, download; `FileUpload`.
+
+**Phase 3 — visualization**
+
+16. Charts in a separate package, SVG first: shared scales, axes and legend; line, area, bar, pie, sparkline, gauge.
+17. Kanban and scheduler, each with a feasibility note before any code.
+
+**Phase 4 — consolidation**
+
+18. Firefox and a screen reader in the routine; the remaining items of `docs/backlog.md`; the reference application rebuilt on the new components.
+
+Specialized modules (PDF viewer, spreadsheet, rich text, maps, code editor) are not planned. Each needs its own feasibility study, and several cannot be done well without a library the project forbids.
+
+## 8. Decisions that need the maintainer
+
+- **Reactive dependencies**: keep them explicit and add a development-build check, or move to automatic tracking.
+- **Event delegation**: an engine change that touches `html` and `dom`. To be decided on the numbers of step 1.
+- **`Table` and `DataGrid`**: keep both or make `Table` a preset.
+- **Builders**: decided on 2026-12-25. Chained setters returning the concrete type stay; the whole catalog and the tutor already use them.
+- **Package layout**: keep everything in `ui`, or move families to their own packages (`ui/grid`, `ui/calendar`, `charts`). Size probes should decide; a move breaks imports.
