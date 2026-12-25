@@ -1173,6 +1173,102 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-empty-title { font-weight: var(--sopro-font-weight-bold); font-size: 1.05em; }
 .sopro-empty-actions { display: flex; gap: 8px; margin-top: 12px; }
 
+/* ---- Stack ---- */
+/* @when sopro-stack */
+.sopro-stack {
+  --gd: calc(var(--sopro-space, 4px) * 3 * var(--sopro-density));
+  /* For the children: a child that is a box has a --g of its own. */
+  --stack-gap: var(--g);
+  display: flex;
+  flex-direction: column;
+}
+.sopro-stack--h { flex-direction: row; }
+.sopro-stack--divided > * + * {
+  padding-block-start: var(--stack-gap);
+  border-block-start: var(--sopro-border-width) solid var(--sopro-border);
+}
+.sopro-stack--divided.sopro-stack--h > * + * {
+  padding-block-start: 0;
+  border-block-start: 0;
+  padding-inline-start: var(--stack-gap);
+  border-inline-start: var(--sopro-border-width) solid var(--sopro-border);
+}
+@media (min-width: 640px) {
+  .sopro-stack--h-sm { flex-direction: row; }
+  .sopro-stack--divided.sopro-stack--h-sm > * + * { padding-block-start: 0; border-block-start: 0; padding-inline-start: var(--stack-gap); border-inline-start: var(--sopro-border-width) solid var(--sopro-border); }
+}
+@media (min-width: 768px) {
+  .sopro-stack--h-md { flex-direction: row; }
+  .sopro-stack--divided.sopro-stack--h-md > * + * { padding-block-start: 0; border-block-start: 0; padding-inline-start: var(--stack-gap); border-inline-start: var(--sopro-border-width) solid var(--sopro-border); }
+}
+@media (min-width: 1024px) {
+  .sopro-stack--h-lg { flex-direction: row; }
+  .sopro-stack--divided.sopro-stack--h-lg > * + * { padding-block-start: 0; border-block-start: 0; padding-inline-start: var(--stack-gap); border-inline-start: var(--sopro-border-width) solid var(--sopro-border); }
+}
+@media (min-width: 1280px) {
+  .sopro-stack--h-xl { flex-direction: row; }
+  .sopro-stack--divided.sopro-stack--h-xl > * + * { padding-block-start: 0; border-block-start: 0; padding-inline-start: var(--stack-gap); border-inline-start: var(--sopro-border-width) solid var(--sopro-border); }
+}
+
+/* ---- Center and aspect ratio ---- */
+/* @when sopro-center sopro-ratio */
+.sopro-center { display: grid; place-items: center; place-content: center; }
+.sopro-ratio { position: relative; overflow: hidden; }
+.sopro-ratio > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- Scroll area ---- */
+/* @when sopro-scroll */
+.sopro-scroll {
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sopro-border) transparent;
+}
+.sopro-scroll--x { overflow: auto hidden; }
+.sopro-scroll--both { overflow: auto; }
+.sopro-scroll:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+
+/* ---- Split pane ---- */
+/* @when sopro-split */
+.sopro-split { display: flex; min-width: 0; min-height: 0; }
+.sopro-split--v { flex-direction: column; }
+.sopro-split-pane { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; }
+.sopro-split-pane--sized { flex: 0 0 var(--split, calc(50% - 5px)); }
+.sopro-split-bar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sopro-split-bar::before {
+  content: "";
+  width: var(--sopro-border-width);
+  height: 100%;
+  background: var(--sopro-border);
+  transition: background var(--sopro-duration);
+}
+.sopro-split--v > .sopro-split-bar { width: auto; height: 9px; cursor: row-resize; }
+.sopro-split--v > .sopro-split-bar::before { width: 100%; height: var(--sopro-border-width); }
+.sopro-split-bar:hover::before, .sopro-split-bar:focus-visible::before, .sopro-split.is-dragging > .sopro-split-bar::before {
+  width: 3px;
+  background: var(--sopro-primary);
+}
+.sopro-split--v > .sopro-split-bar:hover::before, .sopro-split--v > .sopro-split-bar:focus-visible::before, .sopro-split--v.is-dragging > .sopro-split-bar::before {
+  width: 100%;
+  height: 3px;
+}
+.sopro-split-bar:focus-visible { outline: 0; }
+.sopro-split.is-dragging { user-select: none; -webkit-user-select: none; }
+/* On a phone, panes side by side go one under the other, without a bar. */
+@media (max-width: 639.98px) {
+  .sopro-split:not(.sopro-split--v) { flex-direction: column; }
+  .sopro-split:not(.sopro-split--v) > .sopro-split-pane { flex: none; }
+  .sopro-split:not(.sopro-split--v) > .sopro-split-bar { display: none; }
+}
+
 /* ---- Tabs ---- */
 /* @when sopro-tablist */
 .sopro-tabs { display: flex; flex-direction: column; gap: calc(16px * var(--sopro-density)); min-width: 0; }

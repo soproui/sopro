@@ -30,6 +30,8 @@ type Locale struct {
 
 	// Buttons.
 	Close, Dismiss, Confirm, Cancel, Clear string
+	// Resize names the bar between the panes of a SplitPane.
+	Resize string
 	// Loading names a spinner.
 	Loading string
 	// TimePicker and DateTimePicker: the button that opens the times, and
@@ -58,6 +60,7 @@ var English = Locale{
 	},
 	Decimal: ".", Group: ",",
 	Close: "Close", Dismiss: "Dismiss", Confirm: "Confirm", Cancel: "Cancel", Clear: "Clear",
+	Resize:     "Resize",
 	Loading:    "Loading",
 	ChooseTime: "Choose time", DatePart: "Date", TimePart: "Time",
 	NoResults:  "No results",

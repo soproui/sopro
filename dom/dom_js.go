@@ -278,6 +278,23 @@ func (n Node) Reveal() {
 	}
 }
 
+// Point returns where the pointer was for a mouse, touch or pen event, in
+// pixels from the corner of the viewport.
+func (e Event) Point() (x, y int) {
+	return e.v.Get("clientX").Int(), e.v.Get("clientY").Int()
+}
+
+// Extent returns the width and the height of the room inside the element,
+// within its border, in whole pixels.
+func (n Node) Extent() (width, height int) {
+	return n.v.Get("clientWidth").Int(), n.v.Get("clientHeight").Int()
+}
+
+// RTL reports whether the element is laid out from right to left.
+func (n Node) RTL() bool {
+	return js.Global().Call("getComputedStyle", n.v).Get("direction").String() == "rtl"
+}
+
 // Overflow reports whether the element, which scrolls sideways, hides part
 // of its content before and after what it shows.
 func (n Node) Overflow() (before, after bool) {
@@ -295,7 +312,7 @@ func (n Node) ScrollPage(dir int) {
 	// An int on purpose: a float64 passed to JavaScript anywhere makes
 	// TinyGo keep the code that converts one in every application.
 	by := n.v.Get("clientWidth").Int() * 4 / 5 * dir
-	if js.Global().Call("getComputedStyle", n.v).Get("direction").String() == "rtl" {
+	if n.RTL() {
 		by = -by
 	}
 	n.v.Call("scrollBy", by, 0)

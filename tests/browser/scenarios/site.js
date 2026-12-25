@@ -784,6 +784,100 @@ scenario(async () => {
     narrow.remove();
   }
 
+  // ---- Layout: spacing scale, stack, center, ratio, scroll area, split ----
+  {
+    let f = await loadFrame(1000, "/layout", "split-demo");
+    let d = f.contentDocument, w = f.contentWindow;
+    const box = (el) => el.getBoundingClientRect();
+    const near = (a, b, tolerance = 1) => Math.abs(a - b) <= tolerance;
+
+    // The scale follows the density and the unit of the theme.
+    const gaps = [...q("space-demo", d).children].map((row) => {
+      const [a, b] = row.lastElementChild.children;
+      return box(b).left - box(a).right;
+    });
+    assert(near(gaps[0], 16, 0.1) && near(gaps[1], 13.6, 0.1) && near(gaps[2], 32, 0.1), "SpaceLG is 16px, 13.6px when compact and 32px with a unit of 8: " + gaps);
+
+    // Stack: a row from the breakpoint on, with lines between children.
+    const kids = () => [...q("stack-demo", d).children];
+    assert(near(box(kids()[0]).top, box(kids()[1]).top) && box(kids()[1]).left > box(kids()[0]).right, "from 768px the stack is a row");
+    assert(near(box(kids()[1]).left - box(kids()[0]).right, 12, 0.1), "with the space of the scale between children");
+    assert(parseFloat(getComputedStyle(kids()[1]).borderLeftWidth) > 0, "then a line");
+    assert(near(parseFloat(getComputedStyle(kids()[1]).paddingLeft), 12, 0.1), "and the same space after the line");
+
+    // Ratio and center.
+    const ratio = q("ratio-demo", d);
+    assert(near(box(ratio).width, 320) && near(box(ratio).height, 180), `16:9 at 320px is 180px tall (${box(ratio).width}x${box(ratio).height})`);
+    {
+      const filled = ratio.firstElementChild, text = filled.firstElementChild;
+      assert(near(box(filled).height, 180) && near(box(filled).width, 320), "the child fills the box");
+      const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+      const [cx, cy] = mid(box(filled)), [tx, ty] = mid(box(text));
+      assert(near(cx, tx, 1.5) && near(cy, ty, 1.5), "and Center puts the text in its middle");
+    }
+
+    // Scroll area.
+    const area = q("scroll-demo", d);
+    assert(area.scrollHeight > area.clientHeight && near(box(area).height, 140), "the scroll area holds more than it shows");
+    equal(area.tabIndex, 0, "it takes focus, so the keyboard can scroll it");
+    equal(area.getAttribute("role") + ":" + area.getAttribute("aria-label"), "region:Activity", "and is a named region");
+    equal(getComputedStyle(area).overflowX + "/" + getComputedStyle(area).overflowY, "hidden/auto", "it scrolls up and down only");
+    area.scrollTop = 200;
+    equal(area.scrollTop, 200, "and does scroll");
+
+    // Split pane: pointer, keyboard, limits.
+    const split = () => q("split-demo", d).querySelector(".sopro-split");
+    const bar = () => split().querySelector("[role=separator]");
+    const pane = () => split().querySelector(".sopro-split-pane--sized");
+    const says = () => q("split-demo", d).lastElementChild.textContent;
+    const pointer = (target, kind, x) => target.dispatchEvent(new w.PointerEvent(kind, { clientX: x, clientY: box(bar()).top + 20, bubbles: true, cancelable: true, pointerId: 1, isPrimary: true }));
+    assert(near(box(pane()).width, 200) && says() === "List: 200 px", "the first pane starts with its size");
+    assert(near(box(bar()).left, box(pane()).right) && near(box(split().lastElementChild).right, box(split()).right), "the bar is after it and the other pane takes the rest");
+    equal(bar().getAttribute("aria-valuenow") + " " + bar().getAttribute("aria-valuemin"), "200 120", "the bar says where it is");
+    equal(bar().getAttribute("aria-controls"), pane().id, "and which pane it sizes");
+    a11y("layout, more containers", d);
+    const x0 = box(bar()).left + 4;
+    pointer(bar(), "pointerdown", x0);
+    assert(split().classList.contains("is-dragging"), "pressing the bar starts a drag");
+    pointer(d.body, "pointermove", x0 + 130);
+    await until(() => near(box(pane()).width, 330), "the pane follows the pointer, even off the bar");
+    equal(says(), "List: 330 px", "and the application knows the size");
+    pointer(d.body, "pointermove", x0 - 500);
+    await until(() => near(box(pane()).width, 120), "it stops at the least size");
+    pointer(d.body, "pointermove", x0 + 5000);
+    {
+      const most = box(split()).width - 2 - 9 - 120; // the border, the bar and the least of the other pane
+      await until(() => near(box(pane()).width, most, 2), "and leaves the least size to the other pane");
+      equal(bar().getAttribute("aria-valuemax"), String(Math.round(most)), "which is the largest it says");
+    }
+    pointer(d.body, "pointerup", x0);
+    assert(!split().classList.contains("is-dragging"), "releasing ends the drag");
+    pointer(d.body, "pointermove", x0);
+    assert(box(pane()).width > 400, "and the pointer no longer moves the bar");
+    bar().dispatchEvent(new w.MouseEvent("dblclick", { bubbles: true }));
+    await until(() => near(box(pane()).width, 200), "a double click puts the bar back");
+    bar().focus();
+    const key = (name) => bar().dispatchEvent(new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+    key("ArrowRight");
+    key("ArrowRight");
+    key("ArrowLeft");
+    equal(says(), "List: 216 px", "the arrows move the bar by 16px");
+    key("Home");
+    equal(says(), "List: 120 px", "Home takes it to the least");
+    if (focusIsReal()) assert(getComputedStyle(bar(), "::before").backgroundColor !== getComputedStyle(d.body).backgroundColor, "the bar with focus is drawn");
+    f.remove();
+
+    // On a phone the stack is a column and the split has no bar.
+    f = await loadFrame(380, "/layout", "split-demo");
+    d = f.contentDocument; w = f.contentWindow;
+    assert(box(kids()[1]).top >= box(kids()[0]).bottom - 1, "on a phone the stack is a column");
+    assert(parseFloat(getComputedStyle(kids()[1]).borderTopWidth) > 0 && near(parseFloat(getComputedStyle(kids()[1]).paddingTop), 12, 0.1), "with the line and the space between rows");
+    equal(getComputedStyle(bar()).display, "none", "on a phone the split has no bar");
+    assert(box(split().lastElementChild).top >= box(pane()).bottom - 1, "and its panes are one under the other");
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "layout: no sideways scroll on a phone");
+    f.remove();
+  }
+
   // ---- Tabs ----
   {
     let f = await loadFrame(1000, "/ui/tabs", "tabs-demo");

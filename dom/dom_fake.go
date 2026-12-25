@@ -313,6 +313,25 @@ func (f *fakeNode) focusable() bool {
 // Reveal does nothing in the fake: there is no scrolling.
 func (n Node) Reveal() {}
 
+// Point returns the X and Y of the event.
+func (e Event) Point() (x, y int) { return e.X, e.Y }
+
+// Extent returns what SetExtent said, or 0, 0: there is no layout.
+func (n Node) Extent() (width, height int) {
+	width, _ = strconv.Atoi(n.p.attr("data-fake-width"))
+	height, _ = strconv.Atoi(n.p.attr("data-fake-height"))
+	return width, height
+}
+
+// SetExtent says what Extent reports for the element from now on.
+func (n Node) SetExtent(width, height int) {
+	n.SetAttr("data-fake-width", strconv.Itoa(width))
+	n.SetAttr("data-fake-height", strconv.Itoa(height))
+}
+
+// RTL reports whether the root element has dir="rtl".
+func (n Node) RTL() bool { return root.attr("dir") == "rtl" }
+
 // Overflow reports what SetOverflow said; there is no layout to measure.
 func (n Node) Overflow() (before, after bool) {
 	return n.p.attr("data-fake-before") != "", n.p.attr("data-fake-after") != ""
@@ -408,6 +427,7 @@ type Event struct {
 	TargetValue      string
 	TargetChecked    bool
 	Input            string // what InputType returns
+	X, Y             int    // what Point returns
 	DefaultPrevented *bool  // set to true by PreventDefault when non-nil
 
 	target  *fakeNode

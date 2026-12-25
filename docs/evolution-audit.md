@@ -112,7 +112,7 @@ Not measured yet: CPU and network throttling, a modest device, a cold start agai
 ### 4.4 Styling
 
 - About 35 tokens as CSS custom properties; themes and schemes change at run time without rebuilding the tree; a subtree can have its own theme and scheme. Reduced motion is respected.
-- **Spacing is not a token.** Gaps and paddings are pixel values multiplied by `--sopro-density`. There is no `compact / comfortable / spacious` preset, only the `Dense` theme.
+- **Spacing is not a token.** Gaps and paddings are pixel values multiplied by `--sopro-density`. (After this audit, step 9: applications have a spacing scale, `GapOf` and `PaddingOf`; the components themselves still use their own values. The presets `Compact`, `Comfortable` and `Spacious` exist as `ui.Density`.)
 - CSS is selected by the symbols present in the binary, by substring: a class name that is a prefix of another can keep a section it does not need. Known, open.
 - Breakpoints are media queries on the viewport. A component inside a narrow panel does not adapt; container queries are used in one place only.
 - Per-component style overrides exist as `Class`, `Attr` and `Style` on layout; widgets do not all expose `Style`.
@@ -155,7 +155,7 @@ Not measured yet: CPU and network throttling, a modest device, a cold start agai
 
 | Area | I | P | — |
 |---|---|---|---|
-| Layout | Box, HBox, VBox, Grid (responsive columns), Spacer, Divider; width, height, min/max, padding, margin, gap, grow, shrink, align, justify, span, overflow, wrap, per-breakpoint values | Flex (HBox/VBox with `Wrap`), Container (`MaxWidth`), Collapse (Accordion), Sticky (app bar only), Toolbar (app bar) | Stack, Center, AspectRatio, SplitPane, ResizablePanel, DockPanel, ScrollArea, VirtualList, VirtualGrid, DashboardGrid; flex-basis, position, z-index as properties |
+| Layout | Box, HBox, VBox, Grid (responsive columns), Spacer, Divider; width, height, min/max, padding, margin, gap, grow, shrink, align, justify, span, overflow, wrap, per-breakpoint values | Flex (HBox/VBox with `Wrap`), Container (`MaxWidth`), Collapse (Accordion), Sticky (app bar only), Toolbar (app bar) | DockPanel, VirtualList, VirtualGrid, DashboardGrid; flex-basis, position, z-index as properties (Stack, Center, AspectRatio, ScrollArea and SplitPane were added in step 9) |
 | Theme | Tokens, global and local themes, light, dark, system, run-time change, custom classes and attributes | Density (one factor), per-component style | Spacing tokens, density presets, headless mode, per-corner and per-side borders as API |
 | Form controls | Input, TextArea, Select, MultiSelect, Combobox (local and remote), Checkbox, RadioGroup, Switch, NumberInput, CurrencyInput | Password, email, search (Input with `Type`); Autocomplete (Combobox) | MaskedInput, PhoneInput, DecimalInput, PercentageInput, CheckboxGroup, ToggleButton and group, SegmentedControl, Slider, RangeSlider, ColorPicker, Rating, OTPInput, TagInput, FileUpload, ImageUpload, SignaturePad, TreeSelect, TransferList, InputGroup, Fieldset, FormSection, FormArray |
 | Input features | Label above, placeholder, help, validation message, disabled, required | Icons (in buttons only) | Label beside, floating, inset; prefix, suffix, embedded buttons, clear, read-only, loading, masks, counter, length limit shown |
@@ -194,7 +194,7 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 6. Form engine: done. `CheckAsync` with cancellation, `Rule` between fields, `FieldList`, `LeaveGuard` and `Router.Block`.
 7. Calendar: done. One calendar core (days, months, years) under `DatePicker`, `Calendar`, `DateRangePicker` with presets, `MonthPicker`, `YearPicker`, `TimePicker` and `DateTimePicker`; disabled dates.
 8. Tabs: done. Four positions, three looks, icon, badge, disabled and closable tabs, a list that changes (`TabsOf`), scroll buttons, and panels built when shown, kept or all at once.
-9. Layout: `Stack`, `Center`, `AspectRatio`, `ScrollArea`, `SplitPane`; spacing tokens and density presets.
+9. Layout: done. `Stack`, `Center`, `AspectRatio`, `ScrollArea` and `SplitPane`; a spacing scale that follows the density (`GapOf`, `PaddingOf`, `Theme.Space`). The density presets (`Compact`, `Comfortable`, `Spacious`) were already there.
 
 **Phase 2 — enterprise applications**
 

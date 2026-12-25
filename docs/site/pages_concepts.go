@@ -122,8 +122,7 @@ func (g *Gauge) Mount(ctx *core.Context) dom.Node {
 
 func layoutPage() ui.Component {
 	box := func(label string) ui.Component { return ui.Box(ui.Text(label)).Class("doc-swatch") }
-	return page("Layout",
-		"Containers with gap, alignment and responsive properties. They are flexbox and grid underneath.",
+	body := []ui.Component{
 		layoutPlayground(),
 		section("Rows, columns and grids",
 			example(
@@ -136,10 +135,14 @@ ui.Grid(a, b, c, d).
     Gap(12)`),
 			prose("`HBox` and `VBox` lay children in a row or a column; `Spacer` pushes what follows to the far end; `Grow`, `Wrap`, `Align` and `Justify` do what their names say. Breakpoints are `SM` 640, `MD` 768, `LG` 1024 and `XL` 1280 pixels, and they are media queries: resizing the window runs no Go code."),
 		),
-		section("Containers are ordinary components",
-			prose("A layout is a value. Three administrative layouts of the same application differ only in how the same blocks are nested, which is the point of the admin kit."),
-		),
-	)
+	}
+	body = append(body, layoutSections()...)
+	body = append(body, section("Containers are ordinary components",
+		prose("A layout is a value. Three administrative layouts of the same application differ only in how the same blocks are nested, which is the point of the admin kit."),
+	))
+	return page("Layout",
+		"Containers with gap, alignment and responsive properties, a spacing scale, and boxes that center, keep a proportion, scroll and split. They are flexbox and grid underneath.",
+		body...)
 }
 
 func theming() ui.Component {

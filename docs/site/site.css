@@ -94,3 +94,6 @@
 
 .doc-logo { display: block; width: 150px; height: auto; }
 .doc-version { margin: 6px 0 0; font-size: 0.8em; color: var(--sopro-muted); font-variant-numeric: tabular-nums; }
+
+/* The split pane of the layout page needs a box with a height. */
+.doc-split { height: 180px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); }
