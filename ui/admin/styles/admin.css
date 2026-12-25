@@ -253,3 +253,10 @@
 }
 .sopro-skip-link:focus { transform: none; outline: 2px solid var(--sopro-foreground); outline-offset: 2px; }
 .sopro-content:focus { outline: none; }
+
+/* ---- Workspace: the screens a user has open, in tabs ---- */
+/* @when sopro-workspace */
+.sopro-workspace { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+.sopro-workspace-tabs { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+.sopro-workspace-tabs > .sopro-tabs { flex: 1 1 auto; min-height: 0; }
+.sopro-workspace-empty { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; padding: 32px 16px; color: var(--sopro-muted); text-align: center; }

@@ -33,7 +33,7 @@ Built with TinyGo, this counter transfers 34.0 KB with Brotli, including the Web
 | `client` | JSON requests with cancellation, typed errors and `Resource`, a reactive asynchronous load |
 | `json` | Reflection-free JSON with explicit codecs |
 | `ui/icons` | Original line icons, one function each |
-| `ui/admin` | Sidebar, app bar, navigation, breadcrumb, user menu and notification bell |
+| `ui/admin` | Sidebar, app bar, navigation, breadcrumb, user menu, notification bell and workspace tabs |
 | `bridge` | The bootstrap script shipped with every app (vanilla JS) |
 | `ui/themes` | Ready-made themes: high contrast, square, rounded, dense |
 | `cmd/sopro` | `new`, `dev`, `build`, `serve`, `size`, `audit`, `test`, `bench` and `version` commands |

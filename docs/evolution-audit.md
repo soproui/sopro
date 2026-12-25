@@ -208,7 +208,7 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 13. Navigation, in three parts.
     - 13a, menus: done. `ContextMenu`, `MenuBar` with `Menu`, `SubMenu`, `MenuSeparator` and `MenuItemKeys`. They are new components beside `Dropdown`, which was left as it was so that an application with only a dropdown does not grow; `SubMenu` handles its own keys and stops them, which is what lets it work inside the three kinds of menu without them knowing. Tried with a real mouse and keyboard in Chrome; the long press was not tried on a touch screen.
     - 13b, stepper, palette and shortcuts: done. `Stepper`, `CommandPalette`, `Shortcut` and `ShortcutLabel`. The stepper leaves the Back and Next buttons, and the check of each step, to the application. The palette is a native `<dialog>` with a combobox over a listbox. Two texts were added to `Locale`, which every application carries.
-    - 13c: `WorkspaceTabs` in the admin kit.
+    - 13c, workspace: done. `admin.Workspace` and `admin.WorkspaceTabs`, built on `TabsOf` with kept panels and scroll buttons and on `ContextMenu`, which gained `OnOpen` for it. The budget of the tutor went from 500 KB to 1 MB: it shows every component on one site, so it is not what an application pays, and the budgets of the examples and of the reference application did not change.
 14. Overlays: drawer on four sides, bottom sheet, floating window.
 15. Client: timeout, upload with progress, download; `FileUpload`.
 

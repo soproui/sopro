@@ -369,3 +369,44 @@ func TestMenuBar(t *testing.T) {
 		t.Fatal("Tab did not close the menu")
 	}
 }
+
+// OnOpen decides whether the menu opens, and sees what asked for it.
+func TestContextMenuOnOpen(t *testing.T) {
+	var asked []string
+	n := render(t, ui.ContextMenu("Row actions",
+		ui.VBox(ui.Button("first"), ui.Button("second"), ui.Text("not a row")),
+		ui.MenuItem("Open"),
+	).OnOpen(func(e dom.Event) bool {
+		for _, b := range dom.Body().Focusables() {
+			if e.TargetWithin(b) {
+				asked = append(asked, b.Text())
+				return true
+			}
+		}
+		return false
+	}))
+	rows := n.ChildNodes()[0].ChildNodes()
+	menus := func() int { return len(n.ByClass("sopro-context-menu")) }
+
+	prevented := false
+	rows[2].Dispatch("contextmenu", dom.Event{DefaultPrevented: &prevented})
+	if prevented || menus() != 0 {
+		t.Fatal("the menu opened, or the browser's was canceled, where OnOpen said no")
+	}
+	rows[1].Dispatch("contextmenu", dom.Event{DefaultPrevented: &prevented})
+	if !prevented || menus() != 1 || len(asked) != 1 || asked[0] != "second" {
+		t.Fatalf("where OnOpen said yes: prevented %v, %d menus, asked %v", prevented, menus(), asked)
+	}
+	press("Escape")
+	rows[0].Focus()
+	rows[0].Dispatch("keydown", dom.Event{KeyName: "F10", Shift: true})
+	if menus() != 1 || asked[len(asked)-1] != "first" {
+		t.Fatalf("with the keyboard: %d menus, asked %v", menus(), asked)
+	}
+	press("Escape")
+	rows[2].Dispatch("pointerdown", dom.Event{Finger: true})
+	dom.Advance(1000)
+	if menus() != 0 {
+		t.Fatal("a long press opened the menu where OnOpen said no")
+	}
+}

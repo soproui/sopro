@@ -1475,6 +1475,74 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- Workspace tabs: each open screen in a tab that keeps its state ----
+  {
+    let f = await loadFrame(1000, "/ui/workspace", "workspace-demo");
+    let d = f.contentDocument, w = f.contentWindow;
+    const demo = q("workspace-demo", d);
+    const open = (title) => [...q("workspace-menu", d).querySelectorAll("button")].find((b) => b.textContent === title).click();
+    const tabs = () => [...demo.querySelectorAll("[role=tab]")];
+    const names = () => tabs().map((t) => t.dataset.tab + (t.getAttribute("aria-selected") === "true" ? "*" : "")).join(" ");
+    const tab = (id) => tabs().find((t) => t.dataset.tab === id);
+    const panel = () => [...demo.querySelectorAll("[role=tabpanel]")].find((p) => !p.hidden);
+    const menu = () => demo.querySelector(".sopro-context-menu");
+    const item = (text) => [...menu().querySelectorAll("[role=menuitem]")].find((i) => i.textContent === text);
+    const secondary = (el) => {
+      const b = el.getBoundingClientRect();
+      const e = new w.MouseEvent("contextmenu", { clientX: b.left + 5, clientY: b.top + 5, bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e;
+    };
+    equal(names(), "home*", "the pinned screen is open");
+    assert(!demo.querySelector(".sopro-tab-close"), "and has no button to close it");
+    equal(demo.querySelector("[role=tablist]").getAttribute("aria-label"), "Open screens", "the row of tabs has a name");
+    open("Customers");
+    await until(() => names() === "home customers*", "a screen opens in a tab of its own: " + names());
+    const note = panel().querySelector("input");
+    note.value = "call Ana";
+    note.dispatchEvent(new w.Event("input", { bubbles: true }));
+    panel().querySelector("button").click();
+    open("Orders");
+    open("Reports");
+    await until(() => names() === "home customers orders reports*", "each screen has its tab: " + names());
+    open("Customers");
+    await until(() => names() === "home customers* orders reports", "a screen that is open is shown, not opened again: " + names());
+    equal(panel().querySelector("input").value, "call Ana", "with what was typed in it");
+    assert(panel().textContent.includes("1 clicks"), "and its state: " + panel().textContent);
+    a11y("workspace tabs with four screens", d);
+
+    // The menu of a tab acts on the tab clicked.
+    let e = secondary(tab("orders"));
+    assert(e.defaultPrevented && menu(), "the secondary button on a tab opens its menu");
+    assert(!item("Close").disabled && !item("Close others").disabled, "with what can be done to it");
+    a11y("the menu of a tab", d);
+    item("Close").click();
+    await until(() => names() === "home customers* reports", "Close closes the tab clicked, not the one shown: " + names());
+    e = secondary(tab("home"));
+    assert(item("Close").disabled, "a pinned tab cannot be closed");
+    d.activeElement.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    assert(!menu(), "Escape closes the menu");
+    e = secondary(panel());
+    assert(!e.defaultPrevented && !menu(), "over a screen the browser's own menu is left alone");
+    tab("customers").focus();
+    tab("customers").dispatchEvent(new w.KeyboardEvent("keydown", { key: "F10", shiftKey: true, bubbles: true, cancelable: true }));
+    assert(menu(), "Shift+F10 opens the menu of the tab that has the focus");
+    item("Close others").click();
+    await until(() => names() === "home customers*", "Close others leaves the tab and the pinned ones: " + names());
+    await until(() => d.activeElement === tab("customers"), "and the focus goes to the tab shown");
+    equal(panel().querySelector("input").value, "call Ana", "whose screen was not built again");
+    demo.querySelector(".sopro-tab-close").click();
+    await until(() => names() === "home*", "the button of a tab closes it: " + names());
+    f.remove();
+
+    f = await loadFrame(380, "/ui/workspace", "workspace-demo");
+    d = f.contentDocument;
+    for (const b of q("workspace-menu", d).querySelectorAll("button")) b.click();
+    await until(() => q("workspace-demo", d).querySelectorAll("[role=tab]").length === 5, "five tabs on a phone");
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "workspace tabs: no sideways scroll on a phone");
+    f.remove();
+  }
+
   // ---- Tabs ----
   {
     let f = await loadFrame(1000, "/ui/tabs", "tabs-demo");

@@ -43,6 +43,8 @@ type Locale struct {
 	// Pagination.
 	Pagination, PreviousPage, NextPage string
 	PageOf                             func(page, pages int) string
+	// WorkspaceTabs: the menu of a tab.
+	CloseOthers, CloseAll string
 	// Stepper: what is read after the title of a step.
 	StepDone, StepInvalid string
 	// DataGrid.
@@ -71,6 +73,7 @@ var English = Locale{
 	PageOf: func(page, pages int) string {
 		return "Page " + strconv.Itoa(page) + " of " + strconv.Itoa(pages)
 	},
+	CloseOthers: "Close others", CloseAll: "Close all",
 	StepDone: "completed", StepInvalid: "needs attention",
 	SelectAllRows: "Select all rows", SelectRow: "Select row", ShowDetails: "Show details",
 	MainNavigation: "Main", Breadcrumb: "Breadcrumb", Sidebar: "Sidebar",

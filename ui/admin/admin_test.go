@@ -386,3 +386,179 @@ func TestDrawerIsModalWhileOpen(t *testing.T) {
 		t.Fatalf("wide viewport: open = %v, page inert = %v", open.Get(), page.HasAttr("inert"))
 	}
 }
+
+func TestWorkspace(t *testing.T) {
+	ws := admin.NewWorkspace()
+	built := map[string]int{}
+	screen := func(name string) func() core.Component {
+		return func() core.Component { built[name]++; return ui.Text("screen of " + name) }
+	}
+	ids := func() string {
+		out := ""
+		for _, tab := range ws.Tabs().Get() {
+			out += tab.ID + " "
+		}
+		return out
+	}
+	if ws.Current().Get() != "" || ids() != "" {
+		t.Fatalf("a new workspace has %q open", ids())
+	}
+	ws.Pin("home", "Home", screen("home"))
+	ws.Open("customers", "Customers", screen("customers"))
+	ws.Open("orders", "Orders", screen("orders"))
+	ws.Open("customers", "Customers", screen("customers")) // already open: shown, not opened again
+	if ids() != "home customers orders " || ws.Current().Get() != "customers" || !ws.IsOpen("orders") || ws.IsOpen("reports") {
+		t.Fatalf("open = %q, current = %q", ids(), ws.Current().Get())
+	}
+	ws.Select("reports")
+	if ws.Current().Get() != "customers" {
+		t.Fatal("a screen that is not open was shown")
+	}
+	ws.Close("home")
+	if ids() != "home customers orders " {
+		t.Fatal("a pinned screen was closed")
+	}
+	ws.Close("customers")
+	if ids() != "home orders " || ws.Current().Get() != "orders" {
+		t.Fatalf("after closing the one shown: %q, current %q", ids(), ws.Current().Get())
+	}
+	ws.Open("reports", "Reports", screen("reports"))
+	ws.Open("stock", "Stock", screen("stock"))
+	ws.CloseOthers("reports")
+	if ids() != "home reports " || ws.Current().Get() != "reports" {
+		t.Fatalf("after closing the others: %q, current %q", ids(), ws.Current().Get())
+	}
+	ws.CloseAll()
+	if ids() != "home " || ws.Current().Get() != "home" {
+		t.Fatalf("after closing all: %q, current %q", ids(), ws.Current().Get())
+	}
+	if len(built) != 0 {
+		t.Fatalf("screens were built with nothing on the page: %v", built)
+	}
+}
+
+func TestWorkspaceTabs(t *testing.T) {
+	ws := admin.NewWorkspace()
+	built := map[string]int{}
+	screen := func(name string) func() core.Component {
+		return func() core.Component { built[name]++; return ui.Text("screen of " + name) }
+	}
+	n := render(t, admin.WorkspaceTabs(ws).Label("Open screens").Empty(ui.Text("Nothing open")))
+	root := n.ChildNodes()[0]
+	tab := func(id string) dom.Node {
+		t.Helper()
+		for _, b := range root.ByRole("tab") {
+			if b.Attr("data-tab") == id {
+				return b
+			}
+		}
+		t.Fatalf("no tab %q in %s", id, root.HTML())
+		return dom.Node{}
+	}
+	tabs := func() string {
+		out := ""
+		for _, b := range root.ByRole("tab") {
+			out += b.Attr("data-tab") + " "
+		}
+		return out
+	}
+	menu := func() []dom.Node { return root.ByClass("sopro-context-menu") }
+	item := func(text string) dom.Node {
+		t.Helper()
+		for _, i := range menu()[0].ChildNodes() {
+			if i.Text() == text {
+				return i
+			}
+		}
+		t.Fatalf("no item %q in %s", text, menu()[0].HTML())
+		return dom.Node{}
+	}
+
+	if !root.HasClass("sopro-workspace") || root.Text() != "Nothing open" || len(root.ByRole("tab")) != 0 {
+		t.Fatalf("an empty workspace = %s", root.HTML())
+	}
+
+	ws.Pin("home", "Home", screen("home"))
+	ws.Open("customers", "Customers", screen("customers"))
+	ws.Open("orders", "Orders", screen("orders"))
+	if tabs() != "home customers orders " || len(root.ByClass("sopro-workspace-empty")) != 0 {
+		t.Fatalf("tabs = %q", tabs())
+	}
+	if list := root.ByRole("tablist"); len(list) != 1 || list[0].Attr("aria-label") != "Open screens" {
+		t.Fatalf("row of tabs: %s", root.HTML())
+	}
+	if tab("orders").Attr("aria-selected") != "true" || tab("home").HasAttr("data-closable") || !tab("orders").HasAttr("data-closable") {
+		t.Fatalf("tabs: %s", root.HTML())
+	}
+	// A screen is built when it is first shown, and kept after that.
+	if built["home"] != 1 || built["customers"] != 1 || built["orders"] != 1 {
+		t.Fatalf("built = %v", built)
+	}
+	tab("customers").Click()
+	tab("home").Click()
+	tab("orders").Click()
+	if built["home"] != 1 || built["customers"] != 1 || built["orders"] != 1 {
+		t.Fatalf("screens were built again: %v", built)
+	}
+	// The button of a tab closes it.
+	root.ByClass("sopro-tab-close")[0].Click()
+	if tabs() != "home orders " || ws.IsOpen("customers") {
+		t.Fatalf("after the button of a tab: %q", tabs())
+	}
+
+	// The menu of a tab: on the tab clicked, not on the one shown.
+	ws.Open("reports", "Reports", screen("reports"))
+	ws.Open("stock", "Stock", screen("stock"))
+	prevented := false
+	tab("orders").Dispatch("contextmenu", dom.Event{X: 10, Y: 10, DefaultPrevented: &prevented})
+	if !prevented || len(menu()) != 1 || menu()[0].Attr("aria-label") != "Open screens" {
+		t.Fatalf("the menu of a tab: prevented %v, %s", prevented, root.HTML())
+	}
+	if item("Close").BoolProp("disabled") || item("Close others").BoolProp("disabled") || item("Close all").BoolProp("disabled") {
+		t.Fatalf("items = %s", menu()[0].HTML())
+	}
+	item("Close").Click()
+	if tabs() != "home reports stock " || ws.Current().Get() != "stock" || len(menu()) != 0 {
+		t.Fatalf("after Close on another tab: %q, current %q", tabs(), ws.Current().Get())
+	}
+	dom.Advance(1)
+	if a, _ := dom.ActiveElement(); !a.Equal(tab("stock")) {
+		t.Fatalf("the focus is not on the tab shown: %s", a.HTML())
+	}
+	// A pinned tab cannot be closed from the menu; the others can.
+	tab("home").Dispatch("contextmenu", dom.Event{})
+	if !item("Close").BoolProp("disabled") || item("Close others").BoolProp("disabled") {
+		t.Fatalf("items for a pinned tab = %s", menu()[0].HTML())
+	}
+	item("Close others").Click()
+	if tabs() != "home " || ws.Current().Get() != "home" {
+		t.Fatalf("after Close others: %q", tabs())
+	}
+	tab("home").Dispatch("contextmenu", dom.Event{})
+	if !item("Close others").BoolProp("disabled") || !item("Close all").BoolProp("disabled") {
+		t.Fatalf("items with nothing to close = %s", menu()[0].HTML())
+	}
+	n.ChildNodes()[0].Dispatch("pointerdown", dom.Event{})
+	dom.Body().Dispatch("pointerdown", dom.Event{})
+
+	// The screens keep the browser's own menu.
+	prevented = false
+	for _, p := range root.ByRole("tabpanel") {
+		p.Dispatch("contextmenu", dom.Event{DefaultPrevented: &prevented})
+	}
+	if prevented || len(menu()) != 0 {
+		t.Fatal("the menu of the tabs opened over a screen")
+	}
+	// The keyboard opens it on the tab that has the focus.
+	ws.Open("orders", "Orders", screen("orders"))
+	tab("orders").Focus()
+	tab("orders").Dispatch("keydown", dom.Event{KeyName: "F10", Shift: true})
+	if len(menu()) != 1 {
+		t.Fatal("Shift+F10 on a tab did not open its menu")
+	}
+	item("Close all").Click()
+	dom.Advance(1)
+	if tabs() != "home " {
+		t.Fatalf("after Close all: %q", tabs())
+	}
+}

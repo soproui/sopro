@@ -24,5 +24,8 @@ check examples/layout 100
 check examples/crud 300
 check examples/admin 500
 check examples/reference 500
-check docs/site 500
+# The tutor shows every component on one site, so it is the largest thing
+# built here and grows with the catalog. Its budget only keeps it from
+# growing unnoticed; the ones above are what an application is held to.
+check docs/site 1000
 echo "all budgets met; all outputs audited"

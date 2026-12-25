@@ -195,6 +195,7 @@ type ContextMenuEl struct {
 	target  Component
 	items   []Component
 	classes []string
+	onOpen  func(e dom.Event) bool
 }
 
 // ContextMenu returns target with a menu of its own in the place of the
@@ -214,6 +215,13 @@ func (c *ContextMenuEl) Class(names ...string) *ContextMenuEl {
 	c.classes = append(c.classes, names...)
 	return c
 }
+
+// OnOpen sets a function called before the menu opens, with the click or
+// the key that asks for it. It says whether the menu opens: when it returns
+// false the browser's own menu is left alone. Use it to open the menu only
+// over part of the target, and to keep what was clicked for the items to
+// act on, such as the row of a grid.
+func (c *ContextMenuEl) OnOpen(fn func(e dom.Event) bool) *ContextMenuEl { c.onOpen = fn; return c }
 
 // longPress is how long a finger stays down to open a ContextMenu, in
 // milliseconds, and how far it may move meanwhile, in pixels.
@@ -248,6 +256,7 @@ func (c *ContextMenuEl) Mount(ctx *core.Context) dom.Node {
 			back.Focus()
 		}
 	}
+	wanted := func(e dom.Event) bool { return c.onOpen == nil || c.onOpen(e) }
 
 	menu := core.If(open, core.Func(func(mctx *core.Context) core.Component {
 		var list html.Ref
@@ -314,12 +323,15 @@ func (c *ContextMenuEl) Mount(ctx *core.Context) dom.Node {
 	return html.Div(c.target, menu).Class("sopro-context").Class(c.classes...).
 		On("contextmenu", func(e dom.Event) {
 			stopPress()
+			if !wanted(e) {
+				return
+			}
 			e.PreventDefault()
 			px, py := e.Point()
 			show(px, py)
 		}).
 		On("keydown", func(e dom.Event) {
-			if e.Key() != "ContextMenu" && !(e.Key() == "F10" && e.ShiftKey()) {
+			if e.Key() != "ContextMenu" && !(e.Key() == "F10" && e.ShiftKey()) || !wanted(e) {
 				return
 			}
 			e.PreventDefault()
@@ -330,7 +342,7 @@ func (c *ContextMenuEl) Mount(ctx *core.Context) dom.Node {
 		}).
 		On("pointerdown", func(e dom.Event) {
 			stopPress()
-			if !e.Touch() {
+			if !e.Touch() || !wanted(e) {
 				return
 			}
 			pressX, pressY = e.Point()

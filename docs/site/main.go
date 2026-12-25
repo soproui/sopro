@@ -72,6 +72,7 @@ var contents = []group{
 		{"/ui/dataview", "Filters and totals", "Column filters, several orders, pages and totals over rows in memory.", dataViewPage},
 		{"/ui/feedback", "Toast and confirm", "Messages that go away and questions that wait.", feedbackPage},
 		{"/ui/admin", "Admin kit", "Sidebar, app bar, navigation and user menu.", adminPage},
+		{"/ui/workspace", "Workspace tabs", "Each open screen in a tab that keeps its state.", workspacePage},
 	}},
 	{"Recipes", "Complete small screens that put the components together.", []entry{
 		{"/recipes/registry", "A registry", "A list, a form in a drawer and a confirmation before deleting.", registryRecipe},

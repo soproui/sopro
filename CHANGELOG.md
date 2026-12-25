@@ -37,6 +37,9 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `ui.Shortcut(keys, fn)` is a component that shows nothing and calls `fn` when the keys are pressed anywhere while it is mounted; `mod` is Command on Apple devices and Ctrl on the others. `ui.ShortcutLabel(keys)` writes the keys as the user reads them on the device.
 - `dom.Event.CtrlKey`, `MetaKey` and `Editable`, and `dom.Apple`.
 - Locale: `StepDone` and `StepInvalid`.
+- Admin kit: `admin.NewWorkspace()` is the set of screens a user has open, and `admin.WorkspaceTabs(ws)` shows each in a tab that keeps its state. `Open(id, title, content)` opens a screen or shows the tab it already has, `Pin` opens one that cannot be closed and `OpenTab` takes a `ui.Tab`; `Close`, `CloseOthers` and `CloseAll` close tabs, also from the menu of a tab.
+- `ContextMenu.OnOpen(fn)` is called with the click or the key that asks for the menu and says whether it opens: for a menu over part of the target only, and to keep what was clicked, such as the row of a grid.
+- Locale: `CloseOthers` and `CloseAll`.
 - `dom.Node.Overflow`, `ScrollPage`, `OnResize`, `Extent`, `Box`, `RTL`, `ScrollTop` and `SetScrollTop`, and `dom.Event.Point` and `AltKey`.
 - `tests/conventions` and `TestSmallStack`: guards for the stack fix below.
 
