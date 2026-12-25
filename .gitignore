@@ -32,3 +32,10 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Sopro: pinned local toolchain and build output
+.tools/
+dist/
+
+# macOS
+.DS_Store

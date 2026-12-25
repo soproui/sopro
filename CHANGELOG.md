@@ -1,0 +1,47 @@
+# Changelog
+
+Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
+
+## v0.1.0 — 2026-12-25
+
+The first release. Everything is new; this is what it contains.
+
+### Engine
+
+- `reactive`: typed signals, computed values, effects with explicit dependencies, batching and scopes that dispose of what they own.
+- `dom`: a thin layer over `syscall/js`, with an in-memory implementation that lets components be tested natively. It covers what applications need from the browser: storage, media queries, timers, requests and the clipboard.
+- `core`: the component contract (mount, unmount, context), `If`, `Switch` and a keyed `For` that moves the fewest nodes.
+- `html`: semantic elements with events and reactive bindings. Text is always text; there is no way to set HTML from data.
+- `bridge`: one small script of plain JavaScript, shipped with every application.
+
+### Components
+
+- Layout: `HBox`, `VBox`, `Grid`, `Box`, `Spacer`, with responsive properties.
+- Theme: design tokens as CSS custom properties, color schemes, and the `contrast`, `square`, `rounded` and `dense` themes, all changeable at run time.
+- Display: card, button, icon button, badge, avatar, alert, spinner, progress bar, skeleton, accordion, tabs, empty state.
+- Overlays: dialog, confirmation, drawer, dropdown menu, popover, tooltip, toasts.
+- Forms: `Form` and typed `Field`s with validation, text input, textarea, select, checkbox, radio group, switch, number, currency, combobox, multi-select and date picker.
+- Data: table, data grid (pinned columns, selection with bulk actions, expandable rows, column chooser, cards on a phone or always), tree, pagination.
+- `ui/admin`: sidebar that becomes a drawer, app bar, navigation, breadcrumb, user menu, notification bell.
+- `ui/icons`: original line icons.
+
+### Application
+
+- `router`: routes over the History API with parameters, redirects, guards and not-found. An application can be served under a path (`sopro build -base /docs/`): routes stay the same and links carry the base.
+- `client`: JSON requests with cancellation, typed errors and `Resource`, a reactive asynchronous load.
+- `json`: JSON without reflection, through explicit codecs.
+
+### Tooling
+
+- `sopro new`, `dev`, `build`, `serve`, `size`, `audit`, `test`, `bench` and `version`.
+- CSS selected by what the program uses; an audit that the output holds no JavaScript framework or library.
+- `sopro build -fallback 404.html` for hosts that serve that file for unknown paths, and a workflow that publishes the tutor on GitHub Pages.
+
+### Examples and documentation
+
+- `counter`, `hello`, `layout`, `admin`, `crud` and `reference`, a reference application with sign-in, eight screens and three layouts, with its API in Go.
+- The tutor (`docs/site`), a documentation site written with Sopro: a tutorial in six running steps, a playground for each component whose properties can be changed while the component and its code follow, tables of properties, and four recipes (a registry with a form in a drawer, master and detail, a query screen with bulk operations, fields that depend on each other).
+
+### Known limitations
+
+See [docs/limitations.md](docs/limitations.md).

@@ -1,0 +1,309 @@
+package ui
+
+import (
+	"unicode/utf8"
+
+	"github.com/soproui/sopro/core"
+	"github.com/soproui/sopro/dom"
+	"github.com/soproui/sopro/html"
+	"github.com/soproui/sopro/reactive"
+	"github.com/soproui/sopro/ui/icons"
+)
+
+// MenuItem returns an action for a Dropdown menu. Use OnClick to handle its
+// selection; the menu closes afterwards.
+func MenuItem(label string) *ButtonEl {
+	// Items leave the Tab order: the menu is one stop, the arrows move inside.
+	el := html.Button(html.Text(label)).Class("sopro-menu-item").Attr("role", "menuitem").Attr("tabindex", "-1")
+	return &ButtonEl{el, "sopro-menu-item"}
+}
+
+// DropdownEl is the result of Dropdown.
+type DropdownEl struct {
+	trigger Component
+	items   []Component
+	classes []string
+	label   string
+}
+
+// Dropdown returns a button that opens a menu of items below it.
+//
+// Keyboard: Enter or Space opens the menu and focuses the first item; the
+// arrow keys, Home and End move between items and a letter goes to the next
+// item starting with it; Escape closes it and returns focus to the button;
+// Tab closes it and moves on. Clicking outside also closes it.
+func Dropdown(trigger Component, items ...Component) *DropdownEl {
+	return &DropdownEl{trigger: trigger, items: items}
+}
+
+// AlignEnd aligns the menu with the end edge of the button instead of the
+// start edge.
+func (d *DropdownEl) AlignEnd() *DropdownEl { return d.Class("sopro-dropdown--end") }
+
+// Up opens the menu above the button.
+func (d *DropdownEl) Up() *DropdownEl { return d.Class("sopro-dropdown--up") }
+
+// Label sets the accessible name of the button, for triggers without text.
+func (d *DropdownEl) Label(text string) *DropdownEl { d.label = text; return d }
+
+// Class adds CSS classes to the dropdown container.
+func (d *DropdownEl) Class(names ...string) *DropdownEl {
+	d.classes = append(d.classes, names...)
+	return d
+}
+
+// Mount implements Component. Whether the menu is open is state of the
+// mounted instance.
+func (d *DropdownEl) Mount(ctx *core.Context) dom.Node {
+	open := reactive.NewSignal(false)
+	expanded := reactive.NewComputed(ctx.Scope(), func() string {
+		if open.Get() {
+			return "true"
+		}
+		return "false"
+	}, open)
+	var button, wrapper html.Ref
+	triggerID := NewID("sopro-menu-button")
+
+	trigger := html.Button(d.trigger).Class("sopro-btn", "sopro-btn--ghost", "sopro-dropdown-trigger").
+		ID(triggerID).Attr("aria-haspopup", "menu").BindAttr("aria-expanded", expanded).
+		OnClick(func() { open.Set(!open.Get()) }).Ref(&button)
+	if d.label != "" {
+		trigger.Attr("aria-label", d.label)
+	}
+
+	closeAndRefocus := func() {
+		open.Set(false)
+		if n, ok := button.Node(); ok {
+			n.Focus()
+		}
+	}
+	menu := core.If(open, core.Func(func(mctx *core.Context) core.Component {
+		var list html.Ref
+		items := func() []dom.Node {
+			n, _ := list.Node()
+			return n.ByRole("menuitem")
+		}
+		focusAt := func(i int) {
+			if it := items(); len(it) > 0 {
+				it[(i+len(it))%len(it)].Focus()
+			}
+		}
+		mctx.OnMount(func() { focusAt(0) })
+		// A click anywhere outside closes the menu.
+		mctx.OnCleanup(dom.Root().On("click", func(e dom.Event) {
+			if n, ok := wrapper.Node(); ok && !e.TargetWithin(n) {
+				open.Set(false)
+			}
+		}))
+		el := html.Div(d.items...).Class("sopro-menu").Attr("role", "menu").Ref(&list)
+		if d.label != "" {
+			el.Attr("aria-label", d.label)
+		} else {
+			el.Attr("aria-labelledby", triggerID)
+		}
+		return el.
+			OnClick(closeAndRefocus). // runs after the item's own handler
+			On("keydown", func(e dom.Event) {
+				switch key := e.Key(); {
+				case key == "ArrowDown":
+					moveFocus(items(), 1)
+				case key == "ArrowUp":
+					moveFocus(items(), -1)
+				case key == "Home":
+					focusAt(0)
+				case key == "End":
+					focusAt(-1)
+				case key == "Tab":
+					// Focus leaves with the browser's default move; a menu
+					// left open behind it would cover the page.
+					open.Set(false)
+					return
+				case !e.Modified() && typeAhead(items(), key):
+				default:
+					return
+				}
+				e.PreventDefault()
+			})
+	}), nil)
+
+	return html.Div(trigger, menu).Class("sopro-dropdown").Class(d.classes...).Ref(&wrapper).
+		On("keydown", func(e dom.Event) {
+			if e.Key() == "Escape" && open.Get() {
+				e.StopPropagation() // do not also close an enclosing drawer or dialog
+				closeAndRefocus()
+			}
+		}).Mount(ctx)
+}
+
+// typeAhead moves focus to the next item, after the focused one, whose text
+// starts with the typed character. It reports whether key was a character.
+func typeAhead(items []dom.Node, key string) bool {
+	if utf8.RuneCountInString(key) != 1 || key == " " {
+		return false
+	}
+	start := 0
+	if active, ok := dom.ActiveElement(); ok {
+		for i, n := range items {
+			if n.Equal(active) {
+				start = i + 1
+				break
+			}
+		}
+	}
+	for i := range items {
+		n := items[(start+i)%len(items)]
+		if startsWithFold(n.Text(), key) {
+			n.Focus()
+			break
+		}
+	}
+	return true
+}
+
+// startsWithFold reports whether text, after leading spaces, starts with
+// prefix. ASCII letters match in either case; other characters must match
+// exactly, which keeps the Unicode case tables out of the binary.
+func startsWithFold(text, prefix string) bool {
+	i := 0
+	for i < len(text) && (text[i] == ' ' || text[i] == '\n' || text[i] == '\t') {
+		i++
+	}
+	text = text[i:]
+	if len(text) < len(prefix) {
+		return false
+	}
+	lower := func(c byte) byte {
+		if c >= 'A' && c <= 'Z' {
+			return c + 'a' - 'A'
+		}
+		return c
+	}
+	for j := 0; j < len(prefix); j++ {
+		if lower(text[j]) != lower(prefix[j]) {
+			return false
+		}
+	}
+	return true
+}
+
+// DialogEl is the result of Dialog.
+type DialogEl struct {
+	open       *reactive.Signal[bool]
+	title      string
+	body       []Component
+	footer     []Component
+	closeLabel string
+	classes    []string // of the <dialog>, set by Drawer
+	width      Length
+}
+
+// Dialog returns a modal dialog shown while open is true. The body is
+// mounted when the dialog opens and unmounted when it closes.
+//
+// It uses the browser's native <dialog>: focus moves into it, the rest of
+// the page becomes inert, Escape closes it and focus returns to where it
+// was. Clicking the backdrop or the close button also closes it. Every way
+// of closing sets open to false.
+func Dialog(open *reactive.Signal[bool], title string, body ...Component) *DialogEl {
+	return &DialogEl{open: open, title: title, body: body, closeLabel: "Close"}
+}
+
+// Footer sets the content of the footer, usually the action buttons.
+func (d *DialogEl) Footer(children ...Component) *DialogEl { d.footer = children; return d }
+
+// CloseLabel sets the accessible name of the close button (default "Close").
+func (d *DialogEl) CloseLabel(text string) *DialogEl { d.closeLabel = text; return d }
+
+// Mount implements Component.
+func (d *DialogEl) Mount(ctx *core.Context) dom.Node {
+	titleID := NewID("sopro-dialog-title")
+	content := VBox(
+		HBox(
+			html.H2(html.Text(d.title)).ID(titleID).Class("sopro-dialog-title"),
+			Spacer(),
+			IconButton(icons.Close()).Label(d.closeLabel).Variant(Ghost).Size(Small).
+				OnClick(func() { d.open.Set(false) }),
+		).Align(AlignCenter).Gap(8),
+		Box(d.body...).Class("sopro-dialog-body"),
+	).Gap(16).Padding(20)
+	if len(d.footer) > 0 {
+		content.Element().Add(HBox(d.footer...).Gap(8).Justify(JustifyEnd))
+	}
+
+	var n dom.Node
+	el := html.El("dialog", core.If(d.open, content, nil)).Class("sopro-dialog").Class(d.classes...)
+	if d.width != "" {
+		el.Style("--sopro-drawer-width", string(d.width))
+	}
+	n = el.
+		BindAttrWhen("aria-labelledby", titleID, d.open).   // the title exists only while open
+		On("close", func(dom.Event) { d.open.Set(false) }). // Escape, or CloseDialog below
+		On("click", func(e dom.Event) {
+			if e.TargetIs(n) { // the dialog itself has no padding: this is the backdrop
+				d.open.Set(false)
+			}
+		}).Mount(ctx)
+
+	sync := func() {
+		if d.open.Get() {
+			n.ShowModal()
+		} else {
+			n.CloseDialog()
+		}
+	}
+	// showModal needs the element in the document, so the initial state is
+	// applied on mount and later changes by the effect. The effect is
+	// registered after the If above, so the content exists before showModal
+	// looks for something to focus.
+	first := true
+	reactive.NewEffect(ctx.Scope(), func() {
+		if first {
+			first = false
+			return
+		}
+		sync()
+	}, d.open)
+	ctx.OnMount(sync)
+	return n
+}
+
+// DrawerEl is the result of Drawer.
+type DrawerEl struct {
+	dialog *DialogEl
+	start  bool
+}
+
+// Drawer returns a panel that slides in from the edge of the viewport and
+// takes its full height, shown while open is true. Use it for a form or the
+// details of a record that should not take the user away from the page.
+//
+// It behaves as Dialog does: focus moves into it, the page behind is inert,
+// Escape, the backdrop or the close button closes it and focus returns to
+// where it was. The body is mounted only while it is open and scrolls on
+// its own; the title and the footer stay in place.
+func Drawer(open *reactive.Signal[bool], title string, body ...Component) *DrawerEl {
+	return &DrawerEl{dialog: Dialog(open, title, body...)}
+}
+
+// Start makes the drawer come from the start edge (the left, in
+// left-to-right text) instead of the end edge.
+func (d *DrawerEl) Start() *DrawerEl { d.start = true; return d }
+
+// Width sets the width (default 420px). It never exceeds the viewport.
+func (d *DrawerEl) Width(l Length) *DrawerEl { d.dialog.width = l; return d }
+
+// Footer sets the content of the footer, usually the action buttons.
+func (d *DrawerEl) Footer(children ...Component) *DrawerEl { d.dialog.Footer(children...); return d }
+
+// CloseLabel sets the accessible name of the close button (default "Close").
+func (d *DrawerEl) CloseLabel(text string) *DrawerEl { d.dialog.CloseLabel(text); return d }
+
+// Mount implements Component.
+func (d *DrawerEl) Mount(ctx *core.Context) dom.Node {
+	d.dialog.classes = []string{"sopro-drawer"}
+	if d.start {
+		d.dialog.classes = append(d.dialog.classes, "sopro-drawer--start")
+	}
+	return d.dialog.Mount(ctx)
+}

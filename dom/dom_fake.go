@@ -1,0 +1,760 @@
+//go:build !(js && wasm)
+
+package dom
+
+import (
+	"slices"
+	"strings"
+)
+
+type nodeKind uint8
+
+const (
+	kindElement nodeKind = iota + 1
+	kindText
+	kindComment
+	kindFragment
+)
+
+type pair struct{ name, value string }
+
+type listener struct {
+	event   string
+	handler func(Event)
+}
+
+type fakeNode struct {
+	kind      nodeKind
+	tag, text string
+	attrs     []pair // insertion order, so serialization is deterministic
+	styles    []pair
+	props     map[string]string
+	boolProps map[string]bool
+	parent    *fakeNode
+	children  []*fakeNode
+	listeners []*listener
+}
+
+var (
+	root           = &fakeNode{kind: kindElement, tag: "html"}
+	body           = &fakeNode{kind: kindElement, tag: "body", parent: root}
+	active         *fakeNode
+	media          = map[string]bool{}
+	mediaListeners = map[int]mediaListener{}
+	mediaSeq       int
+	liveCallbacks  int
+
+	window       = &fakeNode{kind: kindElement, tag: "window"}
+	path, search = "/", ""
+	history      = []string{"/"}
+	historyAt    int
+	timers       []*timer
+	now          int
+	fetcher      func(Request, func(Response, error)) (abort func())
+	storage      = map[string]string{}
+)
+
+type timer struct {
+	at   int
+	fn   func()
+	done bool
+}
+
+func init() { root.children = []*fakeNode{body} }
+
+// Node is a handle to a DOM node. The zero value is not a valid node.
+type Node struct{ p *fakeNode }
+
+// Valid reports whether the handle refers to a node.
+func (n Node) Valid() bool { return n.p != nil }
+
+// Equal reports whether both handles refer to the same node.
+func (n Node) Equal(o Node) bool { return n.p == o.p }
+
+// Body returns the document body.
+func Body() Node { return Node{body} }
+
+// Query returns the first element matching the selector. The fake supports
+// only "#id" selectors.
+func Query(selector string) (Node, bool) {
+	id, ok := strings.CutPrefix(selector, "#")
+	if !ok {
+		panic("dom fake: Query supports only #id selectors, got " + selector)
+	}
+	found := root.find(func(c *fakeNode) bool { return c.attr("id") == id })
+	return Node{found}, found != nil
+}
+
+// El creates a detached element.
+func El(tag string) Node { return Node{&fakeNode{kind: kindElement, tag: tag}} }
+
+// TextNode creates a detached text node.
+func TextNode(text string) Node { return Node{&fakeNode{kind: kindText, text: text}} }
+
+// Comment creates a detached comment node.
+func Comment(text string) Node { return Node{&fakeNode{kind: kindComment, text: text}} }
+
+// Fragment creates an empty document fragment.
+func Fragment() Node { return Node{&fakeNode{kind: kindFragment}} }
+
+// IsFragment reports whether the node is a document fragment.
+func (n Node) IsFragment() bool { return n.p.kind == kindFragment }
+
+// ChildNodes returns the node's children, in order.
+func (n Node) ChildNodes() []Node {
+	out := make([]Node, len(n.p.children))
+	for i, c := range n.p.children {
+		out[i] = Node{c}
+	}
+	return out
+}
+
+// Parent returns the parent node, if any.
+func (n Node) Parent() (Node, bool) { return Node{n.p.parent}, n.p.parent != nil }
+
+// NextSibling returns the node that follows n under the same parent, if any.
+func (n Node) NextSibling() (Node, bool) {
+	if p := n.p.parent; p != nil {
+		if i := slices.Index(p.children, n.p); i+1 < len(p.children) {
+			return Node{p.children[i+1]}, true
+		}
+	}
+	return Node{}, false
+}
+
+// SetText sets the node's textContent.
+func (n Node) SetText(text string) {
+	if n.p.kind == kindText || n.p.kind == kindComment {
+		n.p.text = text
+		return
+	}
+	for _, c := range n.p.children {
+		c.parent = nil
+	}
+	n.p.children = nil
+	if text != "" {
+		n.AppendChild(TextNode(text))
+	}
+}
+
+// SetAttr sets an HTML attribute.
+func (n Node) SetAttr(name, value string) { setPair(&n.p.attrs, name, value) }
+
+// RemoveAttr removes an HTML attribute.
+func (n Node) RemoveAttr(name string) { removePair(&n.p.attrs, name) }
+
+// SetProp sets a string DOM property.
+func (n Node) SetProp(name, value string) {
+	if n.p.props == nil {
+		n.p.props = map[string]string{}
+	}
+	n.p.props[name] = value
+}
+
+// SetBoolProp sets a boolean DOM property.
+func (n Node) SetBoolProp(name string, value bool) {
+	if n.p.boolProps == nil {
+		n.p.boolProps = map[string]bool{}
+	}
+	n.p.boolProps[name] = value
+}
+
+// Prop reads a string DOM property.
+func (n Node) Prop(name string) string { return n.p.props[name] }
+
+// BoolProp reads a boolean DOM property.
+func (n Node) BoolProp(name string) bool { return n.p.boolProps[name] }
+
+// ToggleClass adds the class when on is true and removes it otherwise.
+func (n Node) ToggleClass(name string, on bool) {
+	classes := strings.Fields(n.p.attr("class"))
+	i := slices.Index(classes, name)
+	switch {
+	case on && i < 0:
+		classes = append(classes, name)
+	case !on && i >= 0:
+		classes = slices.Delete(classes, i, i+1)
+	default:
+		return
+	}
+	n.SetAttr("class", strings.Join(classes, " "))
+}
+
+// SetStyle sets one inline style property. An empty value removes it.
+func (n Node) SetStyle(property, value string) {
+	if value == "" {
+		removePair(&n.p.styles, property)
+		return
+	}
+	setPair(&n.p.styles, property, value)
+}
+
+// AppendChild adds child as the last child of n.
+func (n Node) AppendChild(child Node) { n.InsertBefore(child, Node{}) }
+
+// InsertBefore inserts child into n before ref. An invalid ref appends.
+func (n Node) InsertBefore(child, ref Node) {
+	if child.p.kind == kindFragment {
+		for _, c := range slices.Clone(child.p.children) {
+			n.InsertBefore(Node{c}, ref)
+		}
+		return
+	}
+	child.Remove()
+	i := len(n.p.children)
+	if ref.Valid() {
+		if i = slices.Index(n.p.children, ref.p); i < 0 {
+			panic("dom fake: InsertBefore reference is not a child of the node")
+		}
+	}
+	n.p.children = slices.Insert(n.p.children, i, child.p)
+	child.p.parent = n.p
+}
+
+// Remove detaches the node from its parent. Detached nodes are left alone.
+func (n Node) Remove() {
+	p := n.p.parent
+	if p == nil {
+		return
+	}
+	i := slices.Index(p.children, n.p)
+	p.children = slices.Delete(p.children, i, i+1)
+	n.p.parent = nil
+}
+
+// Focus moves keyboard focus to the element.
+func (n Node) Focus() { active = n.p }
+
+// Root returns the document element (<html>).
+func Root() Node { return Node{root} }
+
+// SVG creates a detached element in the SVG namespace.
+func SVG(tag string) Node { return El(tag) }
+
+// ActiveElement returns the element that has keyboard focus, if any.
+func ActiveElement() (Node, bool) { return Node{active}, active != nil }
+
+// Contains reports whether o is n or a descendant of n.
+func (n Node) Contains(o Node) bool {
+	for p := o.p; p != nil; p = p.parent {
+		if p == n.p {
+			return true
+		}
+	}
+	return false
+}
+
+type mediaListener struct {
+	query   string
+	handler func(matches bool)
+}
+
+// Focusables returns the descendants that can receive keyboard focus, in
+// document order. Subtrees with the hidden or inert attribute are skipped.
+func (n Node) Focusables() []Node {
+	return n.collect(func(f *fakeNode) bool { return f.focusable() })
+}
+
+// ByRole returns the descendants with the given ARIA role that the user can
+// reach, in document order.
+func (n Node) ByRole(role string) []Node {
+	return n.collect(func(f *fakeNode) bool { return f.attr("role") == role && !f.boolProps["disabled"] })
+}
+
+func (n Node) collect(match func(*fakeNode) bool) []Node {
+	var out []Node
+	var walk func(f *fakeNode)
+	walk = func(f *fakeNode) {
+		for _, c := range f.children {
+			if c.kind != kindElement || c.has("hidden") || c.has("inert") {
+				continue
+			}
+			if match(c) {
+				out = append(out, Node{c})
+			}
+			walk(c)
+		}
+	}
+	walk(n.p)
+	return out
+}
+
+// Isolate marks everything outside n, except keep, with the inert
+// attribute and returns the function that undoes it.
+func (n Node) Isolate(keep Node) (release func()) {
+	var changed []*fakeNode
+	for node := n.p; node != body && node.parent != nil; node = node.parent {
+		for _, sibling := range node.parent.children {
+			if sibling != node && sibling != keep.p && sibling.kind == kindElement && !sibling.has("inert") {
+				Node{sibling}.SetAttr("inert", "")
+				changed = append(changed, sibling)
+			}
+		}
+	}
+	return func() {
+		for _, sibling := range changed {
+			Node{sibling}.RemoveAttr("inert")
+		}
+		changed = nil
+	}
+}
+
+func (f *fakeNode) focusable() bool {
+	switch f.tag {
+	case "button", "input", "select", "textarea":
+		return !f.boolProps["disabled"]
+	case "a":
+		return f.has("href")
+	}
+	return f.has("tabindex") && f.attr("tabindex") != "-1"
+}
+
+// Reveal does nothing in the fake: there is no scrolling.
+func (n Node) Reveal() {}
+
+// TrackPins does nothing in the fake: there is no layout to measure.
+func (n Node) TrackPins() (release func()) { return func() {} }
+
+// AnchorTo records the placement in the data-side attribute, which is what
+// the browser build leaves on the element, until the release is called.
+func (n Node) AnchorTo(anchor Node, placement string) (release func()) {
+	n.SetAttr("data-side", placement)
+	return func() { n.RemoveAttr("data-side") }
+}
+
+// ShowModal opens a <dialog> element as a modal and focuses its first
+// focusable descendant.
+func (n Node) ShowModal() {
+	if n.p.has("open") {
+		return
+	}
+	n.SetAttr("open", "")
+	if f := n.Focusables(); len(f) > 0 {
+		f[0].Focus()
+	}
+}
+
+// CloseDialog closes a <dialog> element and fires its "close" event.
+func (n Node) CloseDialog() {
+	if !n.p.has("open") {
+		return
+	}
+	n.RemoveAttr("open")
+	n.Dispatch("close", Event{})
+}
+
+var today = [3]int{2026, 1, 15}
+
+// Today returns the date set with SetToday (2026-01-15 by default).
+func Today() (year, month, day int) { return today[0], today[1], today[2] }
+
+// MatchMedia reports whether the media query matches; see SetMedia.
+func MatchMedia(query string) bool { return media[query] }
+
+// OnMediaChange calls handler when SetMedia changes the result of query.
+func OnMediaChange(query string, handler func(matches bool)) (off func()) {
+	mediaSeq++
+	id := mediaSeq
+	mediaListeners[id] = mediaListener{query, handler}
+	liveCallbacks++
+	return func() {
+		if _, ok := mediaListeners[id]; ok {
+			delete(mediaListeners, id)
+			liveCallbacks--
+		}
+	}
+}
+
+// Event carries the minimum data handlers need from a DOM event. In the fake
+// the exported fields are filled in by the test that dispatches it.
+type Event struct {
+	KeyName          string
+	Shift            bool
+	TargetValue      string
+	TargetChecked    bool
+	DefaultPrevented *bool // set to true by PreventDefault when non-nil
+
+	target  *fakeNode
+	stopped *bool
+}
+
+// PreventDefault cancels the browser's default action for the event.
+func (e Event) PreventDefault() {
+	if e.DefaultPrevented != nil {
+		*e.DefaultPrevented = true
+	}
+}
+
+// StopPropagation stops the event from reaching listeners up the tree.
+func (e Event) StopPropagation() {
+	if e.stopped != nil {
+		*e.stopped = true
+	}
+}
+
+// ShiftKey reports whether Shift was held during the event.
+func (e Event) ShiftKey() bool { return e.Shift }
+
+// Modified reports whether the event carries a modifier key.
+func (e Event) Modified() bool { return e.Shift }
+
+// TargetIs reports whether the event was dispatched on n itself.
+func (e Event) TargetIs(n Node) bool { return e.target == n.p }
+
+// TargetWithin reports whether the event was dispatched on n or inside it.
+func (e Event) TargetWithin(n Node) bool { return n.Contains(Node{e.target}) }
+
+// Key returns the key of a keyboard event.
+func (e Event) Key() string { return e.KeyName }
+
+// Value returns the current value of the event target.
+func (e Event) Value() string { return e.TargetValue }
+
+// Checked returns the checked state of the event target.
+func (e Event) Checked() bool { return e.TargetChecked }
+
+// On listens for an event and returns a function that removes the listener.
+func (n Node) On(event string, handler func(Event)) (off func()) {
+	l := &listener{event, handler}
+	n.p.listeners = append(n.p.listeners, l)
+	liveCallbacks++
+	released := false
+	return func() {
+		if released {
+			return
+		}
+		released = true
+		i := slices.Index(n.p.listeners, l)
+		n.p.listeners = slices.Delete(n.p.listeners, i, i+1)
+		liveCallbacks--
+	}
+}
+
+// LiveCallbacks reports how many listeners have not been released.
+func LiveCallbacks() int { return liveCallbacks }
+
+// Path returns the path of the current URL.
+func Path() string { return path }
+
+// Search returns the query of the current URL without the leading "?".
+func Search() string { return search }
+
+func setURL(url string) {
+	path, search, _ = strings.Cut(url, "?")
+}
+
+// PushState adds a history entry for url.
+func PushState(url string) {
+	history = append(history[:historyAt+1], url)
+	historyAt++
+	setURL(url)
+}
+
+// ReplaceState replaces the current history entry with url.
+func ReplaceState(url string) {
+	history[historyAt] = url
+	setURL(url)
+}
+
+// OnPopState calls handler when the user moves through the history.
+func OnPopState(handler func()) (off func()) {
+	return Node{window}.On("popstate", func(Event) { handler() })
+}
+
+// SetTimeout calls fn once after ms milliseconds of fake time; see Advance.
+func SetTimeout(ms int, fn func()) (cancel func()) {
+	t := &timer{at: now + ms, fn: fn}
+	timers = append(timers, t)
+	liveCallbacks++
+	return func() {
+		if !t.done {
+			t.done = true
+			liveCallbacks--
+		}
+	}
+}
+
+// PendingFetches is always zero in the fake: requests are owned by the
+// function installed with SetFetch.
+func PendingFetches() int { return 0 }
+
+// Fetch hands the request to the function installed with SetFetch.
+func Fetch(req Request, done func(Response, error)) (abort func()) {
+	if fetcher == nil {
+		panic("dom fake: Fetch called without SetFetch")
+	}
+	return fetcher(req, done)
+}
+
+// ---- Test-only helpers: these do not exist in the browser build. ----
+
+// SetFetch installs the function that answers Fetch calls.
+func SetFetch(fn func(req Request, done func(Response, error)) (abort func())) { fetcher = fn }
+
+// Advance moves fake time forward by ms and runs the timers that are due,
+// in order.
+func Advance(ms int) {
+	now += ms
+	for {
+		var next *timer
+		for _, t := range timers {
+			if !t.done && t.at <= now && (next == nil || t.at < next.at) {
+				next = t
+			}
+		}
+		if next == nil {
+			break
+		}
+		next.done = true
+		liveCallbacks--
+		next.fn()
+	}
+	timers = slices.DeleteFunc(timers, func(t *timer) bool { return t.done })
+}
+
+// Back moves one entry back in the fake history and fires popstate.
+func Back() {
+	if historyAt > 0 {
+		historyAt--
+		setURL(history[historyAt])
+		Node{window}.Dispatch("popstate", Event{})
+	}
+}
+
+// URL returns the current fake URL, with its query.
+func URL() string {
+	if search == "" {
+		return path
+	}
+	return path + "?" + search
+}
+
+// Reset restores the fake document to its initial, empty state.
+func Reset() {
+	Node{body}.SetText("")
+	root.attrs, root.styles, body.attrs = nil, nil, nil
+	active = nil
+	clear(media)
+	today = [3]int{2026, 1, 15}
+	base = ""
+	liveCallbacks -= len(mediaListeners)
+	clear(mediaListeners)
+	clear(storage)
+	for _, t := range timers {
+		if !t.done {
+			liveCallbacks--
+		}
+	}
+	timers, now, fetcher = nil, 0, nil
+	history, historyAt = []string{"/"}, 0
+	setURL("/")
+}
+
+// StorageGet reads a value kept by StorageSet.
+func StorageGet(key string) (string, bool) { v, ok := storage[key]; return v, ok }
+
+// StorageSet keeps a value and reports whether it was stored.
+func StorageSet(key, value string) bool { storage[key] = value; return true }
+
+// SetToday sets the date Today returns.
+func SetToday(year, month, day int) { today = [3]int{year, month, day} }
+
+// SetMedia sets the result MatchMedia returns for a query.
+func SetMedia(query string, matches bool) {
+	changed := media[query] != matches
+	media[query] = matches
+	if !changed {
+		return
+	}
+	for _, l := range mediaListeners {
+		if l.query == query {
+			l.handler(matches)
+		}
+	}
+}
+
+// Dispatch calls the listeners for the event on the node and then on each
+// ancestor, like a bubbling DOM event.
+func (n Node) Dispatch(event string, e Event) {
+	e.target, e.stopped = n.p, new(bool)
+	for f := n.p; f != nil && !*e.stopped; f = f.parent {
+		for _, l := range slices.Clone(f.listeners) {
+			if l.event == event {
+				l.handler(e)
+			}
+		}
+	}
+}
+
+// Key dispatches a keydown event for the given key.
+func (n Node) Key(key string) { n.Dispatch("keydown", Event{KeyName: key}) }
+
+// Click dispatches a click event.
+func (n Node) Click() { n.Dispatch("click", Event{}) }
+
+// Find returns the first descendant element whose data-testid equals id.
+func (n Node) Find(id string) (Node, bool) {
+	found := n.p.find(func(c *fakeNode) bool { return c.attr("data-testid") == id })
+	return Node{found}, found != nil
+}
+
+// ByClass returns the descendant elements that have the CSS class, in
+// document order.
+func (n Node) ByClass(class string) []Node {
+	var out []Node
+	var walk func(f *fakeNode)
+	walk = func(f *fakeNode) {
+		for _, c := range f.children {
+			if c.kind == kindElement && slices.Contains(strings.Fields(c.attr("class")), class) {
+				out = append(out, Node{c})
+			}
+			walk(c)
+		}
+	}
+	walk(n.p)
+	return out
+}
+
+// HasClass reports whether the element has the CSS class.
+func (n Node) HasClass(class string) bool {
+	return slices.Contains(strings.Fields(n.p.attr("class")), class)
+}
+
+// Tag returns the element's tag name.
+func (n Node) Tag() string { return n.p.tag }
+
+// HasAttr reports whether the element has the attribute, even if empty.
+func (n Node) HasAttr(name string) bool { return n.p.has(name) }
+
+// Attr returns the value of an HTML attribute, or "".
+func (n Node) Attr(name string) string { return n.p.attr(name) }
+
+// Text returns the concatenated text of the node and its descendants.
+func (n Node) Text() string {
+	var b strings.Builder
+	n.p.writeText(&b)
+	return b.String()
+}
+
+// HTML serializes the node the way outerHTML would.
+func (n Node) HTML() string {
+	var b strings.Builder
+	n.p.writeHTML(&b)
+	return b.String()
+}
+
+func (f *fakeNode) has(name string) bool {
+	return slices.ContainsFunc(f.attrs, func(a pair) bool { return a.name == name })
+}
+
+func (f *fakeNode) attr(name string) string {
+	for _, a := range f.attrs {
+		if a.name == name {
+			return a.value
+		}
+	}
+	return ""
+}
+
+func (f *fakeNode) find(match func(*fakeNode) bool) *fakeNode {
+	for _, c := range f.children {
+		if c.kind == kindElement && match(c) {
+			return c
+		}
+		if found := c.find(match); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+func (f *fakeNode) writeText(b *strings.Builder) {
+	if f.kind == kindText {
+		b.WriteString(f.text)
+	}
+	for _, c := range f.children {
+		c.writeText(b)
+	}
+}
+
+var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
+
+func (f *fakeNode) writeHTML(b *strings.Builder) {
+	switch f.kind {
+	case kindText:
+		b.WriteString(escaper.Replace(f.text))
+		return
+	case kindComment:
+		b.WriteString("<!--" + f.text + "-->")
+		return
+	case kindElement:
+		b.WriteString("<" + f.tag)
+		for _, a := range f.attrs {
+			b.WriteString(" " + a.name + `="` + escaper.Replace(a.value) + `"`)
+		}
+		if len(f.styles) > 0 {
+			b.WriteString(` style="`)
+			for i, s := range f.styles {
+				if i > 0 {
+					b.WriteString("; ")
+				}
+				b.WriteString(s.name + ": " + escaper.Replace(s.value))
+			}
+			b.WriteString(`"`)
+		}
+		b.WriteString(">")
+	}
+	for _, c := range f.children {
+		c.writeHTML(b)
+	}
+	if f.kind == kindElement {
+		b.WriteString("</" + f.tag + ">")
+	}
+}
+
+func setPair(list *[]pair, name, value string) {
+	for i := range *list {
+		if (*list)[i].name == name {
+			(*list)[i].value = value
+			return
+		}
+	}
+	*list = append(*list, pair{name, value})
+}
+
+func removePair(list *[]pair, name string) {
+	*list = slices.DeleteFunc(*list, func(p pair) bool { return p.name == name })
+}
+
+var clipboard string
+
+// CopyText keeps text where Clipboard returns it and calls done, which may
+// be nil, with true.
+func CopyText(text string, done func(ok bool)) {
+	clipboard = text
+	if done != nil {
+		done(true)
+	}
+}
+
+// Clipboard returns the last text given to CopyText.
+func Clipboard() string { return clipboard }
+
+var base string
+
+// Base returns the path set with SetBase.
+func Base() string { return base }
+
+// SetBase sets the path the application is served from, without a trailing
+// slash ("" for the root). Path, PushState and ReplaceState work with paths
+// inside the application either way, as they do in the browser.
+func SetBase(path string) { base = path }
+
+// Href returns the address to put in a link to a path of the application:
+// the path after the base. Other URLs are returned unchanged.
+func Href(path string) string {
+	if base == "" || len(path) == 0 || path[0] != '/' || (len(path) > 1 && path[1] == '/') {
+		return path
+	}
+	return base + path
+}

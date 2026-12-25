@@ -1,0 +1,29 @@
+/* Styles of the reference application itself. `sopro build` appends the
+ * .css files of the application's main package after Sopro's own. They use
+ * the same --sopro-* tokens, so they follow every theme and scheme. */
+.ref-brand-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--sopro-control-height);
+  height: var(--sopro-control-height);
+  border-radius: var(--sopro-radius-md);
+  background: var(--sopro-primary);
+  color: var(--sopro-primary-foreground);
+}
+.ref-link { color: var(--sopro-primary); font-weight: var(--sopro-font-weight-medium); text-decoration: none; }
+.ref-link:hover { text-decoration: underline; }
+.ref-link:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; border-radius: 2px; }
+.ref-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ref-stat-value { font-size: 1.7em; font-weight: var(--sopro-font-weight-bold); font-variant-numeric: tabular-nums; }
+/* A wide table scrolls inside its card instead of widening the page. */
+.ref-scroll { overflow-x: auto; }
+.ref-list { margin: 0; padding: 0; list-style: none; }
+.ref-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.ref-facts dt { font-size: 0.9em; }
+.ref-facts dd { margin: 2px 0 0; }

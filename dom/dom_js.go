@@ -1,0 +1,576 @@
+//go:build js && wasm
+
+package dom
+
+import "syscall/js"
+
+var (
+	document      = js.Global().Get("document")
+	liveCallbacks int
+)
+
+// Node is a handle to a DOM node. The zero value is not a valid node.
+type Node struct{ v js.Value }
+
+// Valid reports whether the handle refers to a node.
+func (n Node) Valid() bool { return n.v.Truthy() }
+
+// Equal reports whether both handles refer to the same node.
+func (n Node) Equal(o Node) bool { return n.v.Equal(o.v) }
+
+// Body returns the document body.
+func Body() Node { return Node{document.Get("body")} }
+
+// Query returns the first element matching the CSS selector.
+func Query(selector string) (Node, bool) {
+	v := document.Call("querySelector", selector)
+	return Node{v}, v.Truthy()
+}
+
+// El creates a detached element.
+func El(tag string) Node { return Node{document.Call("createElement", tag)} }
+
+// TextNode creates a detached text node.
+func TextNode(text string) Node { return Node{document.Call("createTextNode", text)} }
+
+// Comment creates a detached comment node. Dynamic regions use comments as
+// position anchors.
+func Comment(text string) Node { return Node{document.Call("createComment", text)} }
+
+// Fragment creates an empty document fragment. Inserting a fragment moves its
+// children into the target and leaves the fragment empty.
+func Fragment() Node { return Node{document.Call("createDocumentFragment")} }
+
+// IsFragment reports whether the node is a document fragment.
+func (n Node) IsFragment() bool { return n.v.Get("nodeType").Int() == 11 }
+
+// ChildNodes returns the node's children, in order.
+func (n Node) ChildNodes() []Node {
+	list := n.v.Get("childNodes")
+	out := make([]Node, list.Length())
+	for i := range out {
+		out[i] = Node{list.Index(i)}
+	}
+	return out
+}
+
+// Parent returns the parent node, if any.
+func (n Node) Parent() (Node, bool) {
+	v := n.v.Get("parentNode")
+	return Node{v}, v.Truthy()
+}
+
+// NextSibling returns the node that follows n under the same parent, if any.
+func (n Node) NextSibling() (Node, bool) {
+	v := n.v.Get("nextSibling")
+	return Node{v}, v.Truthy()
+}
+
+// SetText sets the node's textContent. The string is always treated as text,
+// never parsed as markup.
+func (n Node) SetText(text string) { n.v.Set("textContent", text) }
+
+// Text returns the text content of the node and its descendants.
+func (n Node) Text() string { return n.v.Get("textContent").String() }
+
+// SetAttr sets an HTML attribute.
+func (n Node) SetAttr(name, value string) { n.v.Call("setAttribute", name, value) }
+
+// Attr returns the value of an attribute, or "" when it is not set.
+func (n Node) Attr(name string) string {
+	if v := n.v.Call("getAttribute", name); v.Type() == js.TypeString {
+		return v.String()
+	}
+	return ""
+}
+
+// RemoveAttr removes an HTML attribute.
+func (n Node) RemoveAttr(name string) { n.v.Call("removeAttribute", name) }
+
+// SetProp sets a string DOM property, such as an input's "value". Properties
+// are distinct from attributes: the attribute is the initial value, the
+// property is the live one.
+func (n Node) SetProp(name, value string) { n.v.Set(name, value) }
+
+// SetBoolProp sets a boolean DOM property, such as "checked" or "disabled".
+func (n Node) SetBoolProp(name string, value bool) { n.v.Set(name, value) }
+
+// Prop reads a string DOM property.
+func (n Node) Prop(name string) string { return n.v.Get(name).String() }
+
+// BoolProp reads a boolean DOM property.
+func (n Node) BoolProp(name string) bool { return n.v.Get(name).Bool() }
+
+// ToggleClass adds the class when on is true and removes it otherwise.
+func (n Node) ToggleClass(name string, on bool) {
+	n.v.Get("classList").Call("toggle", name, on)
+}
+
+// SetStyle sets one inline style property. An empty value removes it.
+// Custom properties (--name) are supported.
+func (n Node) SetStyle(property, value string) {
+	style := n.v.Get("style")
+	if value == "" {
+		style.Call("removeProperty", property)
+		return
+	}
+	style.Call("setProperty", property, value)
+}
+
+// AppendChild adds child as the last child of n.
+func (n Node) AppendChild(child Node) { n.v.Call("appendChild", child.v) }
+
+// InsertBefore inserts child into n before ref. An invalid ref appends.
+func (n Node) InsertBefore(child, ref Node) {
+	if !ref.Valid() {
+		n.v.Call("appendChild", child.v)
+		return
+	}
+	n.v.Call("insertBefore", child.v, ref.v)
+}
+
+// Remove detaches the node from its parent. Detached nodes are left alone.
+func (n Node) Remove() {
+	if p := n.v.Get("parentNode"); p.Truthy() {
+		p.Call("removeChild", n.v)
+	}
+}
+
+// Focus moves keyboard focus to the element.
+func (n Node) Focus() { n.v.Call("focus") }
+
+// Event carries the minimum data handlers need from a DOM event.
+type Event struct{ v js.Value }
+
+// PreventDefault cancels the browser's default action for the event.
+func (e Event) PreventDefault() { e.v.Call("preventDefault") }
+
+// StopPropagation stops the event from reaching other listeners up the tree.
+func (e Event) StopPropagation() { e.v.Call("stopPropagation") }
+
+// Key returns the key of a keyboard event, such as "Enter" or "Escape".
+func (e Event) Key() string { return e.v.Get("key").String() }
+
+// Value returns the current value of the event target (inputs, selects).
+func (e Event) Value() string { return e.v.Get("target").Get("value").String() }
+
+// Checked returns the checked state of the event target (checkbox, radio).
+func (e Event) Checked() bool { return e.v.Get("target").Get("checked").Bool() }
+
+// On listens for an event and returns a function that removes the listener
+// and releases the underlying JavaScript callback. The caller must invoke it
+// on unmount (usually via Scope.OnCleanup); calling it twice is safe.
+func (n Node) On(event string, handler func(Event)) (off func()) {
+	cb := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		handler(Event{args[0]})
+		return nil
+	})
+	n.v.Call("addEventListener", event, cb)
+	liveCallbacks++
+	released := false
+	return func() {
+		if released {
+			return
+		}
+		released = true
+		n.v.Call("removeEventListener", event, cb)
+		cb.Release()
+		liveCallbacks--
+	}
+}
+
+// LiveCallbacks reports how many callbacks registered through this package
+// have not been released. It exists to detect listener leaks.
+func LiveCallbacks() int { return liveCallbacks }
+
+// Root returns the document element (<html>).
+func Root() Node { return Node{document.Get("documentElement")} }
+
+// SVG creates a detached element in the SVG namespace.
+func SVG(tag string) Node {
+	return Node{document.Call("createElementNS", "http://www.w3.org/2000/svg", tag)}
+}
+
+// ActiveElement returns the element that has keyboard focus, if any.
+func ActiveElement() (Node, bool) {
+	v := document.Get("activeElement")
+	return Node{v}, v.Truthy()
+}
+
+// Contains reports whether o is n or a descendant of n.
+func (n Node) Contains(o Node) bool { return n.v.Call("contains", o.v).Bool() }
+
+const focusable = `a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])`
+
+// Focusables returns the descendants that can receive keyboard focus, in
+// document order. Elements that are hidden, disabled through a fieldset or
+// inside an inert subtree are left out.
+func (n Node) Focusables() []Node { return n.reachable(focusable) }
+
+// ByRole returns the descendants with the given ARIA role that the user can
+// reach, in document order. Unlike Focusables it includes elements with
+// tabindex="-1", which is how composite widgets keep one tab stop.
+func (n Node) ByRole(role string) []Node { return n.reachable(`[role="` + role + `"]`) }
+
+func (n Node) reachable(selector string) []Node {
+	var list js.Value
+	if helper := js.Global().Get("soproDom"); helper.Truthy() {
+		list = helper.Call("reachable", n.v, selector)
+	} else {
+		list = n.v.Call("querySelectorAll", selector)
+	}
+	out := make([]Node, list.Length())
+	for i := range out {
+		out[i] = Node{list.Index(i)}
+	}
+	return out
+}
+
+// Isolate makes everything in the document outside n inert, so that neither
+// focus nor assistive technology can reach it, and returns the function
+// that undoes it. keep, when valid, is left usable too: a backdrop that
+// closes the overlay on click, for example.
+func (n Node) Isolate(keep Node) (release func()) {
+	helper := js.Global().Get("soproDom")
+	if !helper.Truthy() {
+		return func() {}
+	}
+	keepValue := js.Null()
+	if keep.Valid() {
+		keepValue = keep.v
+	}
+	undo := helper.Call("isolate", n.v, keepValue)
+	return func() {
+		if undo.Truthy() {
+			undo.Invoke()
+			undo = js.Undefined()
+		}
+	}
+}
+
+// Reveal scrolls n into view inside its scrolling ancestor, moving as
+// little as possible.
+func (n Node) Reveal() {
+	if helper := js.Global().Get("soproDom"); helper.Truthy() {
+		helper.Call("reveal", n.v)
+	}
+}
+
+// TrackPins keeps the pinned columns of a <table> at the right offsets as
+// its columns change width: for each header cell with data-pin="start" or
+// "end" it sets --sopro-pin-<index> on the table to the width of the pinned
+// columns before it. The returned function stops following.
+func (n Node) TrackPins() (release func()) {
+	helper := js.Global().Get("soproDom")
+	if !helper.Truthy() {
+		return func() {}
+	}
+	undo := helper.Call("pins", n.v)
+	return func() {
+		if undo.Truthy() {
+			undo.Invoke()
+			undo = js.Undefined()
+		}
+	}
+}
+
+// AnchorTo shows n, which must have the attribute popover="manual", next to
+// anchor and keeps it there while the page scrolls or resizes. placement is
+// "top", "bottom", "start" or "end"; the opposite side is used when there is
+// no room. The returned function hides n and stops following.
+func (n Node) AnchorTo(anchor Node, placement string) (release func()) {
+	helper := js.Global().Get("soproDom")
+	if !helper.Truthy() {
+		return func() {}
+	}
+	undo := helper.Call("anchor", anchor.v, n.v, placement)
+	return func() {
+		if undo.Truthy() {
+			undo.Invoke()
+			undo = js.Undefined()
+		}
+	}
+}
+
+// ShowModal opens a <dialog> element as a modal: the browser moves focus
+// into it, makes the rest of the page inert and closes it on Escape. The
+// element must be attached to the document.
+func (n Node) ShowModal() {
+	if !n.v.Get("open").Bool() {
+		n.v.Call("showModal")
+	}
+}
+
+// CloseDialog closes a <dialog> element; the browser returns focus to the
+// element that had it before and fires a "close" event.
+func (n Node) CloseDialog() {
+	if n.v.Get("open").Bool() {
+		n.v.Call("close")
+	}
+}
+
+// Today returns the current date in the user's time zone.
+func Today() (year, month, day int) {
+	now := js.Global().Get("Date").New()
+	return now.Call("getFullYear").Int(), now.Call("getMonth").Int() + 1, now.Call("getDate").Int()
+}
+
+// MatchMedia reports whether the media query matches right now. Use it for
+// one-off decisions in event handlers; responsive layout belongs in CSS.
+func MatchMedia(query string) bool {
+	return js.Global().Call("matchMedia", query).Get("matches").Bool()
+}
+
+// OnMediaChange calls handler whenever the media query starts or stops
+// matching. The returned function removes the listener.
+func OnMediaChange(query string, handler func(matches bool)) (off func()) {
+	return Node{js.Global().Call("matchMedia", query)}.On("change", func(e Event) {
+		handler(e.v.Get("matches").Bool())
+	})
+}
+
+// ShiftKey reports whether Shift was held during a keyboard or mouse event.
+func (e Event) ShiftKey() bool { return e.v.Get("shiftKey").Bool() }
+
+// TargetIs reports whether the event was dispatched on n itself.
+func (e Event) TargetIs(n Node) bool { return e.v.Get("target").Equal(n.v) }
+
+// TargetWithin reports whether the event was dispatched on n or inside it.
+func (e Event) TargetWithin(n Node) bool {
+	return n.v.Call("contains", e.v.Get("target")).Bool()
+}
+
+// Modified reports whether the event carries a modifier key or a non-primary
+// mouse button. Link handlers use it to leave "open in new tab" to the
+// browser.
+func (e Event) Modified() bool {
+	return e.v.Get("ctrlKey").Truthy() || e.v.Get("metaKey").Truthy() ||
+		e.v.Get("shiftKey").Truthy() || e.v.Get("altKey").Truthy() ||
+		e.v.Get("button").Truthy()
+}
+
+// base is the path the application is served from, without a trailing
+// slash: "" at the root of a site, "/docs" under /docs/. `sopro build -base`
+// records it in index.html.
+var base = func() string {
+	b := js.Global().Get("document").Get("documentElement").Call("getAttribute", "data-sopro-base")
+	if !b.Truthy() {
+		return ""
+	}
+	s := b.String()
+	for len(s) > 0 && s[len(s)-1] == '/' {
+		s = s[:len(s)-1]
+	}
+	return s
+}()
+
+// Base returns the path the application is served from, without a trailing
+// slash, or "" when it is served from the root of its site. Path, PushState
+// and ReplaceState already account for it; use Href for the href of a link.
+func Base() string { return base }
+
+// Href returns the address to put in a link to a path of the application:
+// the path after the base. Other URLs are returned unchanged.
+func Href(path string) string { return withBase(path) }
+
+func withBase(url string) string {
+	if base == "" || len(url) == 0 || url[0] != '/' || (len(url) > 1 && url[1] == '/') {
+		return url
+	}
+	return base + url
+}
+
+func withoutBase(path string) string {
+	if base != "" && len(path) >= len(base) && path[:len(base)] == base &&
+		(len(path) == len(base) || path[len(base)] == '/') {
+		path = path[len(base):]
+	}
+	if path == "" {
+		return "/"
+	}
+	return path
+}
+
+// Path returns the path of the current URL inside the application, such as
+// "/customers/3": the base the application is served from is left out.
+func Path() string { return withoutBase(js.Global().Get("location").Get("pathname").String()) }
+
+// Search returns the query of the current URL without the leading "?".
+func Search() string {
+	s := js.Global().Get("location").Get("search").String()
+	if len(s) > 0 && s[0] == '?' {
+		return s[1:]
+	}
+	return s
+}
+
+// PushState adds a history entry for url without loading a page.
+func PushState(url string) {
+	js.Global().Get("history").Call("pushState", js.Null(), "", withBase(url))
+}
+
+// ReplaceState replaces the current history entry with url.
+func ReplaceState(url string) {
+	js.Global().Get("history").Call("replaceState", js.Null(), "", withBase(url))
+}
+
+// OnPopState calls handler when the user moves through the history (back and
+// forward buttons). The returned function removes the listener.
+func OnPopState(handler func()) (off func()) {
+	return Node{js.Global()}.On("popstate", func(Event) { handler() })
+}
+
+// SetTimeout calls fn once after ms milliseconds, unless the returned
+// function is called first.
+func SetTimeout(ms int, fn func()) (cancel func()) {
+	done := false
+	var cb js.Func
+	cb = js.FuncOf(func(js.Value, []js.Value) any {
+		if !done {
+			done = true
+			cb.Release()
+			liveCallbacks--
+			fn()
+		}
+		return nil
+	})
+	liveCallbacks++
+	id := js.Global().Call("setTimeout", cb, ms)
+	return func() {
+		if !done {
+			done = true
+			js.Global().Call("clearTimeout", id)
+			cb.Release()
+			liveCallbacks--
+		}
+	}
+}
+
+var pendingFetches int
+
+// PendingFetches reports how many requests started by Fetch have neither
+// completed nor been aborted.
+func PendingFetches() int { return pendingFetches }
+
+// Fetch sends an HTTP request with the browser's fetch and calls done once
+// with the response or an error. It never blocks. Cookies are sent to the
+// same origin only.
+//
+// The returned function aborts the request; after an abort, done is not
+// called.
+func Fetch(req Request, done func(Response, error)) (abort func()) {
+	global := js.Global()
+	controller := global.Get("AbortController").New()
+	opts := global.Get("Object").New()
+	if req.Method != "" {
+		opts.Set("method", req.Method)
+	}
+	if len(req.Headers) > 0 {
+		headers := global.Get("Object").New()
+		for _, h := range req.Headers {
+			headers.Set(h[0], h[1])
+		}
+		opts.Set("headers", headers)
+	}
+	if req.Body != "" {
+		opts.Set("body", req.Body)
+	}
+	opts.Set("signal", controller.Get("signal"))
+
+	var (
+		onResponse, onText, onError js.Func
+		status                      int
+		finished, aborted           bool
+	)
+	finish := func(resp Response, err error) {
+		if finished {
+			return
+		}
+		finished = true
+		onResponse.Release()
+		onText.Release()
+		onError.Release()
+		if !aborted { // an aborted request was already counted out
+			pendingFetches--
+			done(resp, err)
+		}
+	}
+	onResponse = js.FuncOf(func(_ js.Value, args []js.Value) any {
+		status = args[0].Get("status").Int()
+		args[0].Call("text").Call("then", onText, onError)
+		return nil
+	})
+	onText = js.FuncOf(func(_ js.Value, args []js.Value) any {
+		finish(Response{Status: status, Body: args[0].String()}, nil)
+		return nil
+	})
+	onError = js.FuncOf(func(_ js.Value, args []js.Value) any {
+		finish(Response{}, fetchError(args[0].Get("message").String()))
+		return nil
+	})
+	pendingFetches++
+	global.Call("fetch", req.URL, opts).Call("then", onResponse, onError)
+	return func() {
+		if !finished && !aborted {
+			aborted = true
+			pendingFetches--
+			controller.Call("abort") // rejects the promise, which releases the callbacks
+		}
+	}
+}
+
+type fetchError string
+
+func (e fetchError) Error() string { return "fetch: " + string(e) }
+
+// StorageGet reads a value kept by StorageSet in the browser's localStorage.
+// It reports false when the key is absent or storage is unavailable.
+//
+// Use it for interface preferences only. Anything stored this way can be
+// read by every script of the origin: never store credentials or tokens.
+func StorageGet(key string) (string, bool) {
+	store := js.Global().Get("soproStore")
+	if !store.Truthy() {
+		return "", false
+	}
+	v := store.Call("get", key)
+	if v.Type() != js.TypeString {
+		return "", false
+	}
+	return v.String(), true
+}
+
+// StorageSet keeps a value in the browser's localStorage and reports
+// whether it was stored. See StorageGet for what not to store.
+func StorageSet(key, value string) bool {
+	store := js.Global().Get("soproStore")
+	return store.Truthy() && store.Call("set", key, value).Truthy()
+}
+
+// CopyText puts text on the clipboard and then calls done, which may be nil,
+// with whether the browser allowed it. Browsers allow it in a secure context
+// (HTTPS or localhost) and, usually, only in response to a user's action.
+func CopyText(text string, done func(ok bool)) {
+	finish := func(ok bool) {
+		if done != nil {
+			done(ok)
+		}
+	}
+	clipboard := js.Global().Get("navigator").Get("clipboard")
+	if !clipboard.Truthy() {
+		finish(false)
+		return
+	}
+	var onOK, onError js.Func
+	settle := func(ok bool) any {
+		onOK.Release()
+		onError.Release()
+		liveCallbacks -= 2
+		finish(ok)
+		return nil
+	}
+	onOK = js.FuncOf(func(js.Value, []js.Value) any { return settle(true) })
+	onError = js.FuncOf(func(js.Value, []js.Value) any { return settle(false) })
+	liveCallbacks += 2
+	clipboard.Call("writeText", text).Call("then", onOK, onError)
+}

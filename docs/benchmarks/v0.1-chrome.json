@@ -1,0 +1,196 @@
+[
+  {
+    "compiler": "tinygo",
+    "browser": "chrome",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "page_loads": 5,
+    "scenarios": {
+      "append1000": {
+        "median_ms": 42.049999999813735,
+        "p95_ms": 45.69999999925494,
+        "min_ms": 40.79999999888241,
+        "max_ms": 48.59999999962747,
+        "samples": 50
+      },
+      "clear1000": {
+        "median_ms": 4.099999999627471,
+        "p95_ms": 4.700000001117587,
+        "min_ms": 3.699999999254942,
+        "max_ms": 5.099999999627471,
+        "samples": 50
+      },
+      "create1000": {
+        "median_ms": 41.80000000074506,
+        "p95_ms": 48.5,
+        "min_ms": 35.90000000037253,
+        "max_ms": 51.19999999925494,
+        "samples": 50
+      },
+      "mount100Rows": {
+        "median_ms": 4.5,
+        "p95_ms": 7.700000001117587,
+        "min_ms": 4.099999999627471,
+        "max_ms": 9,
+        "samples": 50
+      },
+      "removeRow": {
+        "median_ms": 0.900000000372529,
+        "p95_ms": 1.199999999254942,
+        "min_ms": 0.6999999992549419,
+        "max_ms": 1.300000000745058,
+        "samples": 50
+      },
+      "replace1000": {
+        "median_ms": 45.5,
+        "p95_ms": 54.5,
+        "min_ms": 43.399999998509884,
+        "max_ms": 55,
+        "samples": 50
+      },
+      "startup": {
+        "median_ms": 114.30000000074506,
+        "p95_ms": 121.30000000074506,
+        "min_ms": 109.30000000074506,
+        "max_ms": 121.30000000074506,
+        "samples": 5
+      },
+      "swapRows": {
+        "median_ms": 1,
+        "p95_ms": 1.400000000372529,
+        "min_ms": 0.7999999988824129,
+        "max_ms": 1.400000000372529,
+        "samples": 50
+      },
+      "unmount100Rows": {
+        "median_ms": 0.4500000001862645,
+        "p95_ms": 0.599999999627471,
+        "min_ms": 0.2999999988824129,
+        "max_ms": 0.6000000014901161,
+        "samples": 50
+      },
+      "updateEvery10th": {
+        "median_ms": 2.8999999994412065,
+        "p95_ms": 3.300000000745058,
+        "min_ms": 2.699999999254942,
+        "max_ms": 3.5,
+        "samples": 50
+      },
+      "updateOneCellMean": {
+        "median_ms": 0.0215,
+        "p95_ms": 0.023700000001117588,
+        "min_ms": 0.021199999999254943,
+        "max_ms": 0.023700000001117588,
+        "samples": 5
+      }
+    },
+    "growth_last_load": {
+      "callbacksAfter": 9,
+      "callbacksBefore": 9,
+      "heapAfter": 1153008,
+      "heapBefore": 1152960,
+      "sysAfter": 33478544,
+      "sysBefore": 33478544
+    },
+    "at_rest_last_load": {
+      "frames": 0,
+      "timers": 0
+    }
+  },
+  {
+    "compiler": "go",
+    "browser": "chrome",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "page_loads": 5,
+    "scenarios": {
+      "append1000": {
+        "median_ms": 55.30000000074506,
+        "p95_ms": 57.69999999925494,
+        "min_ms": 52.899999998509884,
+        "max_ms": 58.40000000037253,
+        "samples": 50
+      },
+      "clear1000": {
+        "median_ms": 5.5,
+        "p95_ms": 7.100000001490116,
+        "min_ms": 4.599999999627471,
+        "max_ms": 13.099999999627471,
+        "samples": 50
+      },
+      "create1000": {
+        "median_ms": 48,
+        "p95_ms": 62.70000000111759,
+        "min_ms": 37.19999999925494,
+        "max_ms": 63,
+        "samples": 50
+      },
+      "mount100Rows": {
+        "median_ms": 4.900000000372529,
+        "p95_ms": 7.199999999254942,
+        "min_ms": 4.400000000372529,
+        "max_ms": 11.899999998509884,
+        "samples": 50
+      },
+      "removeRow": {
+        "median_ms": 0.900000000372529,
+        "p95_ms": 1,
+        "min_ms": 0.6999999992549419,
+        "max_ms": 1.099999999627471,
+        "samples": 50
+      },
+      "replace1000": {
+        "median_ms": 56.84999999962747,
+        "p95_ms": 61.90000000037253,
+        "min_ms": 50.29999999888241,
+        "max_ms": 62.69999999925494,
+        "samples": 50
+      },
+      "startup": {
+        "median_ms": 127.90000000037253,
+        "p95_ms": 139.89999999850988,
+        "min_ms": 127.40000000037253,
+        "max_ms": 139.89999999850988,
+        "samples": 5
+      },
+      "swapRows": {
+        "median_ms": 0.900000000372529,
+        "p95_ms": 1.300000000745058,
+        "min_ms": 0.6999999992549419,
+        "max_ms": 1.300000000745058,
+        "samples": 50
+      },
+      "unmount100Rows": {
+        "median_ms": 0.6999999992549419,
+        "p95_ms": 1,
+        "min_ms": 0.40000000037252903,
+        "max_ms": 1.1000000014901161,
+        "samples": 50
+      },
+      "updateEvery10th": {
+        "median_ms": 2.9500000001862645,
+        "p95_ms": 3.5,
+        "min_ms": 2.699999999254942,
+        "max_ms": 3.699999999254942,
+        "samples": 50
+      },
+      "updateOneCellMean": {
+        "median_ms": 0.015700000001117587,
+        "p95_ms": 0.01609999999962747,
+        "min_ms": 0.015400000000372529,
+        "max_ms": 0.01609999999962747,
+        "samples": 5
+      }
+    },
+    "growth_last_load": {
+      "callbacksAfter": 9,
+      "callbacksBefore": 9,
+      "heapAfter": 1114112,
+      "heapBefore": 1171456,
+      "sysAfter": 14286848,
+      "sysBefore": 14024704
+    },
+    "at_rest_last_load": {
+      "frames": 0,
+      "timers": 0
+    }
+  }
+]

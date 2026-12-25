@@ -1,0 +1,65 @@
+name: Pages
+
+# Builds the tutor (docs/site) and publishes it on GitHub Pages. In the
+# repository settings, Pages must have "GitHub Actions" as its source.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+
+      - name: Cache the pinned toolchain
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/install-toolchain.sh') }}
+
+      - name: Install TinyGo and Binaryen (pinned, checksum-verified)
+        run: ./scripts/install-toolchain.sh
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      # A project page is served under /<repository>/, and Pages answers
+      # unknown paths with 404.html: the build is told both.
+      - name: Build the tutor
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          go run ./cmd/sopro build -o _site -title "Sopro UI" -base "$BASE_PATH/" -fallback 404.html ./docs/site
+          go run ./cmd/sopro audit _site
+          go run ./cmd/sopro size _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

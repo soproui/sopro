@@ -1,0 +1,604 @@
+package ui
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/soproui/sopro/core"
+	"github.com/soproui/sopro/dom"
+	"github.com/soproui/sopro/html"
+	"github.com/soproui/sopro/reactive"
+	"github.com/soproui/sopro/ui/icons"
+)
+
+// Pin keeps a column in view while the grid scrolls sideways.
+type Pin uint8
+
+// Pin positions.
+const (
+	PinNone  Pin = iota
+	PinStart     // stays at the start edge
+	PinEnd       // stays at the end edge
+)
+
+// GridColumn describes one column of a DataGrid.
+type GridColumn[T any] struct {
+	// ID identifies the column in the list of hidden columns. It defaults
+	// to Title and must not contain a comma.
+	ID    string
+	Title string
+	// Cell renders the column for one row.
+	Cell func(row T) Component
+	// Sort, when non-empty, makes the header a button that sorts by this
+	// field name; see GridEl.Sort.
+	Sort string
+	// End aligns the column to the end edge, for numbers and actions.
+	End bool
+	// Width is a CSS width such as "120px".
+	Width string
+	// Pin keeps the column in view while the grid scrolls sideways.
+	// Columns pinned to the start are shown first and those pinned to the
+	// end last, whatever their position in the list.
+	Pin Pin
+	// Hidden makes the column start hidden; the user shows it with the
+	// column chooser.
+	Hidden bool
+	// Locked keeps the column out of the column chooser: it is always
+	// shown. Use it for the column that identifies the row.
+	Locked bool
+}
+
+func (c GridColumn[T]) id() string {
+	if c.ID != "" {
+		return c.ID
+	}
+	return c.Title
+}
+
+// Selection is the set of selected rows of a DataGrid, by key. It belongs
+// to the application, so it outlives the page of rows on screen: rows
+// selected on one page stay selected when the user moves to another.
+//
+// It is a reactive.Source: effects and computed values can depend on it.
+type Selection[K comparable] struct {
+	keys  map[K]struct{}
+	order []K
+	count *reactive.Signal[int]
+	rev   *reactive.Signal[int]
+}
+
+// NewSelection returns an empty selection.
+func NewSelection[K comparable]() *Selection[K] {
+	return &Selection[K]{keys: map[K]struct{}{}, count: reactive.NewSignal(0), rev: reactive.NewSignal(0)}
+}
+
+// Subscribe implements reactive.Source.
+func (s *Selection[K]) Subscribe(notify func()) (cancel func()) { return s.rev.Subscribe(notify) }
+
+// Has reports whether the key is selected.
+func (s *Selection[K]) Has(key K) bool { _, ok := s.keys[key]; return ok }
+
+// Keys returns the selected keys, in the order they were selected.
+func (s *Selection[K]) Keys() []K { return append([]K(nil), s.order...) }
+
+// Count is the number of selected rows.
+func (s *Selection[K]) Count() reactive.Value[int] { return s.count }
+
+// Set selects or deselects the keys.
+func (s *Selection[K]) Set(on bool, keys ...K) {
+	changed := false
+	for _, key := range keys {
+		if s.Has(key) == on {
+			continue
+		}
+		changed = true
+		if on {
+			s.keys[key] = struct{}{}
+			s.order = append(s.order, key)
+			continue
+		}
+		delete(s.keys, key)
+		for i, other := range s.order {
+			if other == key {
+				s.order = append(s.order[:i:i], s.order[i+1:]...)
+				break
+			}
+		}
+	}
+	if changed {
+		s.changed()
+	}
+}
+
+// Toggle inverts the selection of one key.
+func (s *Selection[K]) Toggle(key K) { s.Set(!s.Has(key), key) }
+
+// Clear deselects everything.
+func (s *Selection[K]) Clear() {
+	if len(s.order) == 0 {
+		return
+	}
+	clear(s.keys)
+	s.order = nil
+	s.changed()
+}
+
+func (s *Selection[K]) changed() {
+	reactive.Batch(func() {
+		s.count.Set(len(s.order))
+		s.rev.Set(s.rev.Get() + 1)
+	})
+}
+
+// SelectionBar returns a bar shown only while rows are selected: a text
+// with how many, made by label, followed by the actions that apply to them.
+// The count is announced to screen readers as it changes.
+func SelectionBar[K comparable](sel *Selection[K], label func(n int) string, actions ...Component) Component {
+	return core.Func(func(ctx *core.Context) core.Component {
+		some := reactive.NewComputed(ctx.Scope(), func() bool { return sel.count.Get() > 0 }, sel.count)
+		children := append([]Component{
+			html.Span(html.TextFunc(sel.count, label)).Class("sopro-selection-count"),
+		}, actions...)
+		return html.Div(core.If(some, HBox(children...).Gap(8).Align(AlignCenter).Wrap(), nil)).
+			Class("sopro-selection-bar").Attr("role", "status")
+	})
+}
+
+// GridEl is the result of DataGrid.
+type GridEl[T comparable, K comparable] struct {
+	rows        reactive.Value[[]T]
+	key         func(T) K
+	cols        []GridColumn[T]
+	caption     string
+	empty       Component
+	busy        reactive.Value[bool]
+	sort        *reactive.Signal[SortBy]
+	classes     []string
+	minWidth    Length
+	cards       bool
+	cardsAlways bool
+	selection   *Selection[K]
+	selectAll   string
+	selectRow   func(T) string
+	detail      func(T) Component
+	expand      string
+	expanded    map[K]*reactive.Signal[bool]
+	hidden      *reactive.Signal[string]
+}
+
+// DataGrid returns a data table with the features of an administrative
+// grid, each one opt-in: pinned columns, columns the user can hide, row
+// selection, rows that expand to show details and a card layout for phones.
+//
+// Like Table it shows the page of rows it is given; paging, sorting and
+// searching are done by whoever provides rows. A Table is lighter: prefer
+// it when none of these features is needed.
+func DataGrid[T comparable, K comparable](rows reactive.Value[[]T], key func(T) K, cols ...GridColumn[T]) *GridEl[T, K] {
+	var hidden []string
+	for _, c := range cols {
+		if c.Hidden && !c.Locked {
+			hidden = append(hidden, c.id())
+		}
+	}
+	return &GridEl[T, K]{
+		rows: rows, key: key, cols: cols,
+		selectAll: "Select all rows", selectRow: func(T) string { return "Select row" },
+		expand:   "Show details",
+		expanded: map[K]*reactive.Signal[bool]{},
+		hidden:   reactive.NewSignal(strings.Join(hidden, ",")),
+	}
+}
+
+// Caption sets the accessible name of the grid. It is not shown.
+func (g *GridEl[T, K]) Caption(text string) *GridEl[T, K] { g.caption = text; return g }
+
+// Empty sets what is shown, in place of the rows, when there are none and
+// the grid is not busy.
+func (g *GridEl[T, K]) Empty(c Component) *GridEl[T, K] { g.empty = c; return g }
+
+// Busy marks the grid as loading while v is true.
+func (g *GridEl[T, K]) Busy(v reactive.Value[bool]) *GridEl[T, K] { g.busy = v; return g }
+
+// Sort connects the sortable column headers to s, as in Table.
+func (g *GridEl[T, K]) Sort(s *reactive.Signal[SortBy]) *GridEl[T, K] { g.sort = s; return g }
+
+// Class adds CSS classes to the scrolling container of the grid.
+func (g *GridEl[T, K]) Class(names ...string) *GridEl[T, K] {
+	g.classes = append(g.classes, names...)
+	return g
+}
+
+// MinWidth keeps the table at least this wide, so that it scrolls sideways
+// inside its container instead of squeezing its columns. Pinned columns
+// only show their effect when the grid scrolls.
+func (g *GridEl[T, K]) MinWidth(l Length) *GridEl[T, K] { g.minWidth = l; return g }
+
+// Cards shows each row as a card on viewports narrower than ui.MD: the
+// cells are stacked, each one preceded by the title of its column. The
+// header row is not shown there, so sorting needs another control.
+func (g *GridEl[T, K]) Cards() *GridEl[T, K] { g.cards = true; return g }
+
+// CardsAlways shows each row as a card at every width, as Cards does on
+// narrow viewports. It suits a grid inside a narrow panel.
+func (g *GridEl[T, K]) CardsAlways() *GridEl[T, K] { g.cards, g.cardsAlways = true, true; return g }
+
+// Selection adds a column of checkboxes bound to sel, and one in the header
+// that selects or deselects every row on screen.
+func (g *GridEl[T, K]) Selection(sel *Selection[K]) *GridEl[T, K] { g.selection = sel; return g }
+
+// SelectionLabels sets the accessible names of the header checkbox and of
+// the checkbox of each row (default "Select all rows" and "Select row").
+// Name the row: "Select Ana Souza".
+func (g *GridEl[T, K]) SelectionLabels(all string, row func(T) string) *GridEl[T, K] {
+	g.selectAll, g.selectRow = all, row
+	return g
+}
+
+// Detail makes each row expandable: a button at the start of the row shows
+// what render returns in a full-width row below it. The content is mounted
+// when the row is expanded, so it can load its own data, and it can be
+// another DataGrid.
+func (g *GridEl[T, K]) Detail(render func(row T) Component) *GridEl[T, K] {
+	g.detail = render
+	return g
+}
+
+// DetailLabel sets the accessible name of the button that expands a row
+// (default "Show details").
+func (g *GridEl[T, K]) DetailLabel(text string) *GridEl[T, K] { g.expand = text; return g }
+
+// HiddenColumns is the list of hidden column IDs, separated by commas. The
+// column chooser changes it; the application can read it to remember the
+// choice and set it to restore one.
+func (g *GridEl[T, K]) HiddenColumns() *reactive.Signal[string] { return g.hidden }
+
+func (g *GridEl[T, K]) isHidden(id string) bool {
+	for _, h := range strings.Split(g.hidden.Get(), ",") {
+		if h == id {
+			return true
+		}
+	}
+	return false
+}
+
+func (g *GridEl[T, K]) setHidden(id string, hide bool) {
+	var next []string
+	for _, c := range g.cols {
+		cid := c.id()
+		if c.Locked {
+			continue
+		}
+		if (cid == id && hide) || (cid != id && g.isHidden(cid)) {
+			next = append(next, cid)
+		}
+	}
+	g.hidden.Set(strings.Join(next, ","))
+}
+
+// ColumnChooser returns a button that opens the list of columns, each with
+// a checkbox to show or hide it. Place it near the grid, usually in the
+// toolbar above it. Locked columns are not listed.
+func (g *GridEl[T, K]) ColumnChooser(label string) Component {
+	return Popover(Text(label), core.Func(func(ctx *core.Context) core.Component {
+		list := html.Div().Class("sopro-column-chooser").Attr("role", "group").Attr("aria-label", label)
+		for _, c := range g.cols {
+			if c.Locked {
+				continue
+			}
+			id := c.id()
+			shown := reactive.NewComputed(ctx.Scope(), func() bool { return !g.isHidden(id) }, g.hidden)
+			list.Add(html.Label(
+				html.Input("checkbox").Class("sopro-checkbox").BindBoolProp("checked", shown).
+					On("change", func(e dom.Event) { g.setHidden(id, !e.Checked()) }),
+				html.Span(html.Text(c.Title)),
+			).Class("sopro-check"))
+		}
+		return list
+	}))
+}
+
+// gridCol is a column as laid out: one of the application's or one the
+// grid adds for selection and expansion.
+type gridCol[T any] struct {
+	GridColumn[T]
+	utility uint8 // 0, utilSelect or utilExpand
+	index   int   // position among the visible columns
+	offset  string
+	edge    bool // the pinned column next to the scrolling ones
+}
+
+const (
+	utilSelect = 1 + iota
+	utilExpand
+)
+
+// layout returns the visible columns in display order with the offsets of
+// the pinned ones.
+func (g *GridEl[T, K]) layout() []gridCol[T] {
+	var start, middle, end []gridCol[T]
+	for _, c := range g.cols {
+		if !c.Locked && g.isHidden(c.id()) {
+			continue
+		}
+		switch c.Pin {
+		case PinStart:
+			start = append(start, gridCol[T]{GridColumn: c})
+		case PinEnd:
+			end = append(end, gridCol[T]{GridColumn: c})
+		default:
+			middle = append(middle, gridCol[T]{GridColumn: c})
+		}
+	}
+	// The grid's own columns come first and follow the pinning of the
+	// start edge, so that they do not scroll away from pinned neighbours.
+	pin := PinNone
+	if len(start) > 0 {
+		pin = PinStart
+	}
+	var utility []gridCol[T]
+	if g.selection != nil {
+		utility = append(utility, gridCol[T]{GridColumn: GridColumn[T]{Width: "44px", Pin: pin}, utility: utilSelect})
+	}
+	if g.detail != nil {
+		utility = append(utility, gridCol[T]{GridColumn: GridColumn[T]{Width: "44px", Pin: pin}, utility: utilExpand})
+	}
+	if pin == PinStart {
+		start = append(utility, start...)
+	} else {
+		middle = append(utility, middle...)
+	}
+
+	offsets := func(cols []gridCol[T]) {
+		var widths []string
+		for i := range cols {
+			switch len(widths) {
+			case 0:
+				cols[i].offset = "0px"
+			case 1:
+				cols[i].offset = widths[0]
+			default:
+				cols[i].offset = "calc(" + strings.Join(widths, " + ") + ")"
+			}
+			if w := cols[i].Width; w != "" {
+				widths = append(widths, w)
+			}
+		}
+	}
+	offsets(start)
+	if len(start) > 0 {
+		start[len(start)-1].edge = true
+	}
+	// End offsets are measured from the end edge: lay them out reversed.
+	for i, j := 0, len(end)-1; i < j; i, j = i+1, j-1 {
+		end[i], end[j] = end[j], end[i]
+	}
+	offsets(end)
+	if len(end) > 0 {
+		end[len(end)-1].edge = true
+	}
+	for i, j := 0, len(end)-1; i < j; i, j = i+1, j-1 {
+		end[i], end[j] = end[j], end[i]
+	}
+	all := append(append(start, middle...), end...)
+	for i := range all {
+		all[i].index = i
+	}
+	return all
+}
+
+// place applies to a header or data cell what its column asks for. The
+// offset of a pinned cell is measured in the browser (dom.Node.TrackPins);
+// the one computed from the declared widths is only the starting value.
+func (c gridCol[T]) place(cell *html.Element, cards bool) *html.Element {
+	inset := "var(--sopro-pin-" + strconv.Itoa(c.index) + ", " + c.offset + ")"
+	if c.End {
+		cell.Class("sopro-cell--end")
+	}
+	if c.utility != 0 {
+		cell.Class("sopro-cell--utility")
+	}
+	switch c.Pin {
+	case PinStart:
+		cell.Class("sopro-cell--pin").Style("inset-inline-start", inset).Attr("data-pin", "start")
+		if c.edge {
+			cell.Class("sopro-cell--pin-start")
+		}
+	case PinEnd:
+		cell.Class("sopro-cell--pin").Style("inset-inline-end", inset).Attr("data-pin", "end")
+		if c.edge {
+			cell.Class("sopro-cell--pin-end")
+		}
+	}
+	if cards {
+		cell.Attr("role", "cell")
+		if c.Title != "" {
+			cell.Attr("data-label", c.Title)
+		}
+	}
+	return cell
+}
+
+// Mount implements Component. The table is built again when the set of
+// visible columns changes; selection and expanded rows are kept.
+func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
+	wrap := html.Div(core.Switch(g.hidden, func(string) Component {
+		return core.Func(g.table)
+	})).Class("sopro-table-wrap", "sopro-datagrid-wrap").Class(g.classes...)
+	if g.cards {
+		// The card layout is a class, so that it can also be always on.
+		wrap.Class("sopro-datagrid--cards")
+		if g.cardsAlways {
+			wrap.Class("is-cards")
+		} else {
+			query := MediaBelow(MD)
+			narrow := reactive.NewSignal(dom.MatchMedia(query))
+			ctx.OnCleanup(dom.OnMediaChange(query, narrow.Set))
+			wrap.BindClass("is-cards", narrow)
+		}
+	}
+	return wrap.Mount(ctx)
+}
+
+func (g *GridEl[T, K]) table(ctx *core.Context) core.Component {
+	sc := ctx.Scope()
+	cols := g.layout()
+	role := func(el *html.Element, name string) *html.Element {
+		// Explicit roles keep the table semantics when the card layout
+		// changes the display of its elements.
+		if g.cards {
+			el.Attr("role", name)
+		}
+		return el
+	}
+
+	head := role(html.Tr(), "row")
+	for _, col := range cols {
+		th := col.place(html.Th().Attr("scope", "col"), false)
+		role(th, "columnheader")
+		if col.Width != "" {
+			th.Style("width", col.Width)
+		}
+		switch {
+		case col.utility == utilSelect:
+			head.Add(th.Add(g.selectAllBox(sc)))
+		case col.utility == utilExpand:
+			head.Add(th.Add(html.Span(html.Text(g.expand)).Class("sopro-sr-only")))
+		case col.Sort != "" && g.sort != nil:
+			head.Add(sortHeader(sc, th, col.Title, col.Sort, g.sort))
+		default:
+			head.Add(th.Add(html.Text(col.Title)))
+		}
+	}
+
+	table := role(html.Table(role(html.Thead(head), "rowgroup")), "table").Class("sopro-table", "sopro-datagrid")
+	for _, col := range cols {
+		if col.Pin != PinNone {
+			var self html.Ref
+			table.Ref(&self)
+			ctx.OnMount(func() {
+				if n, ok := self.Node(); ok {
+					ctx.OnCleanup(n.TrackPins())
+				}
+			})
+			break
+		}
+	}
+	table.Add(core.For(g.rows, g.key, func(row T) Component {
+		return g.row(row, cols, role)
+	}))
+	if g.empty != nil {
+		deps := []reactive.Source{g.rows}
+		if g.busy != nil {
+			deps = append(deps, g.busy)
+		}
+		isEmpty := reactive.NewComputed(sc, func() bool {
+			return len(g.rows.Get()) == 0 && (g.busy == nil || !g.busy.Get())
+		}, deps...)
+		table.Add(core.If(isEmpty, html.Tbody(
+			html.Tr(html.Td(g.empty).Attr("colspan", strconv.Itoa(len(cols))).Class("sopro-table-empty")),
+		), nil))
+	}
+	if g.caption != "" {
+		table.Attr("aria-label", g.caption)
+	}
+	if g.minWidth != "" {
+		table.Style("min-width", string(g.minWidth))
+	}
+	if g.busy != nil {
+		table.BindAttr("aria-busy", reactive.NewComputed(sc, func() string {
+			if g.busy.Get() {
+				return "true"
+			}
+			return "false"
+		}, g.busy))
+	}
+	return table
+}
+
+// row renders one row as its own <tbody>, which holds the row and, while
+// expanded, its detail row. A table may have many bodies, and one element
+// per item is what core.For needs.
+func (g *GridEl[T, K]) row(row T, cols []gridCol[T], role func(*html.Element, string) *html.Element) Component {
+	return core.Func(func(ctx *core.Context) core.Component {
+		sc := ctx.Scope()
+		key := g.key(row)
+		body := role(html.Tbody(), "rowgroup").Class("sopro-datagrid-row")
+		tr := role(html.Tr(), "row")
+
+		var open *reactive.Signal[bool]
+		if g.detail != nil {
+			if open = g.expanded[key]; open == nil {
+				open = reactive.NewSignal(false)
+				g.expanded[key] = open
+			}
+			body.BindClass("is-expanded", open)
+		}
+		for _, col := range cols {
+			td := col.place(html.Td(), g.cards)
+			switch col.utility {
+			case utilSelect:
+				selected := reactive.NewComputed(sc, func() bool { return g.selection.Has(key) }, g.selection)
+				body.BindClass("is-selected", selected)
+				td.Add(html.Input("checkbox").Class("sopro-checkbox").Attr("aria-label", g.selectRow(row)).
+					BindBoolProp("checked", selected).
+					On("change", func(e dom.Event) { g.selection.Set(e.Checked(), key) }))
+			case utilExpand:
+				button := IconButton(icons.ChevronRight()).Label(g.expand).Variant(Ghost).Size(Small).
+					Class("sopro-datagrid-expand").OnClick(func() { open.Set(!open.Get()) })
+				button.Element().BindAttr("aria-expanded", reactive.NewComputed(sc, func() string {
+					if open.Get() {
+						return "true"
+					}
+					return "false"
+				}, open))
+				td.Add(button)
+			default:
+				td.Add(col.Cell(row))
+			}
+			tr.Add(td)
+		}
+		body.Add(tr)
+		if g.detail != nil {
+			body.Add(core.If(open, core.Func(func(*core.Context) core.Component {
+				return role(html.Tr(
+					// The inner box stays in view, as wide as the visible part
+					// of the grid, while the row itself scrolls sideways.
+					role(html.Td(html.Div(g.detail(row)).Class("sopro-datagrid-detail-box")), "cell").
+						Attr("colspan", strconv.Itoa(len(cols))),
+				), "row").Class("sopro-datagrid-detail")
+			}), nil))
+		}
+		return body
+	})
+}
+
+// selectAllBox is the header checkbox: checked when every row on screen is
+// selected, indeterminate when only some are.
+func (g *GridEl[T, K]) selectAllBox(sc *reactive.Scope) Component {
+	count := func() (selected, total int) {
+		rows := g.rows.Get()
+		for _, r := range rows {
+			if g.selection.Has(g.key(r)) {
+				selected++
+			}
+		}
+		return selected, len(rows)
+	}
+	all := reactive.NewComputed(sc, func() bool {
+		n, total := count()
+		return total > 0 && n == total
+	}, g.rows, g.selection)
+	some := reactive.NewComputed(sc, func() bool {
+		n, total := count()
+		return n > 0 && n < total
+	}, g.rows, g.selection)
+	return html.Input("checkbox").Class("sopro-checkbox").Attr("aria-label", g.selectAll).
+		BindBoolProp("checked", all).BindBoolProp("indeterminate", some).
+		On("change", func(e dom.Event) {
+			keys := make([]K, 0, len(g.rows.Get()))
+			for _, r := range g.rows.Get() {
+				keys = append(keys, g.key(r))
+			}
+			g.selection.Set(e.Checked(), keys...)
+		})
+}

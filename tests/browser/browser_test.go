@@ -1,0 +1,245 @@
+//go:build browser
+
+// Package browser runs the examples in real browsers.
+//
+//	go test -tags browser ./tests/browser -v
+//
+// Environment:
+//
+//	SOPRO_BROWSERS     comma-separated: chrome (headless, default), safari
+//	SOPRO_COMPILERS    comma-separated: tinygo,go (default both)
+//	SOPRO_EXAMPLES     comma-separated: counter,hello,layout,admin,crud,site,reference (default all)
+//	SOPRO_BUILD_FLAGS  extra compiler flags, to try size-reducing variants
+//	SOPRO_RESULTS_DIR  when set, each run is written there as JSON
+//
+// Safari has no headless mode: the test opens a visible tab and leaves it open.
+package browser
+
+import (
+	"bytes"
+	"embed"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/soproui/sopro/examples/api"
+	launcher "github.com/soproui/sopro/internal/browser"
+	"github.com/soproui/sopro/internal/static"
+)
+
+//go:embed harness.js scenarios/*.js
+var scripts embed.FS
+
+type result struct {
+	OK        bool               `json:"ok"`
+	Error     string             `json:"error,omitempty"`
+	UserAgent string             `json:"userAgent"`
+	Metrics   map[string]float64 `json:"metrics"`
+}
+
+// packages maps the name of a scenario to the application it drives.
+var packages = map[string]string{
+	"counter": "./examples/counter", "hello": "./examples/hello", "layout": "./examples/layout",
+	"admin": "./examples/admin", "crud": "./examples/crud", "site": "./docs/site",
+	"reference": "./examples/reference",
+}
+
+func list(env, def string) []string {
+	v := os.Getenv(env)
+	if v == "" {
+		v = def
+	}
+	return strings.Split(v, ",")
+}
+
+func TestExamples(t *testing.T) {
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	harness, err := scripts.ReadFile("harness.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, example := range list("SOPRO_EXAMPLES", "counter,hello,layout,admin,crud,site,reference") {
+		if packages[example] == "" {
+			t.Fatalf("unknown example %q", example)
+		}
+		scenario, err := scripts.ReadFile("scenarios/" + example + ".js")
+		if err != nil {
+			t.Fatalf("no scenario for example %q: %v", example, err)
+		}
+		script := append(append(bytes.Clone(harness), '\n'), scenario...)
+		for _, compiler := range list("SOPRO_COMPILERS", "tinygo,go") {
+			dist := filepath.Join(t.TempDir(), example+"-"+compiler)
+			build := exec.Command("go", "run", "./cmd/sopro", "build",
+				"-compiler", compiler, "-o", dist, "-flags", os.Getenv("SOPRO_BUILD_FLAGS"), packages[example])
+			build.Dir = root
+			if out, err := build.CombinedOutput(); err != nil {
+				t.Fatalf("build %s with %s: %v\n%s", example, compiler, err, out)
+			}
+			for _, browser := range list("SOPRO_BROWSERS", "chrome") {
+				name := example + "-" + compiler + "-" + browser
+				t.Run(name, func(t *testing.T) {
+					res := runInBrowser(t, dist, script, browser, example == "reference")
+					if !res.OK {
+						t.Fatalf("browser reported failure: %s", res.Error)
+					}
+					t.Logf("%v", res.Metrics)
+					if dir := os.Getenv("SOPRO_RESULTS_DIR"); dir != "" {
+						data, _ := json.MarshalIndent(res, "", "  ")
+						if err := os.WriteFile(filepath.Join(dir, name+".json"), append(data, '\n'), 0o644); err != nil {
+							t.Fatal(err)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+// TestBasePath builds the tutor to be served under a path, serves it the
+// way GitHub Pages serves a project (files under the path, 404.html with
+// status 404 for anything else) and checks links, navigation and deep links.
+func TestBasePath(t *testing.T) {
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	harness, _ := scripts.ReadFile("harness.js")
+	scenario, err := scripts.ReadFile("scenarios/base.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := append(append(bytes.Clone(harness), '\n'), scenario...)
+	dist := filepath.Join(t.TempDir(), "site")
+	build := exec.Command("go", "run", "./cmd/sopro", "build", "-o", dist, "-base", "/sopro/", "-fallback", "404.html", "./docs/site")
+	build.Dir = root
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	notFound, err := os.ReadFile(filepath.Join(dist, "404.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := func(w http.ResponseWriter, r *http.Request) {
+		rel := strings.TrimPrefix(r.URL.Path, "/sopro")
+		if rel == "/" {
+			rel = "/index.html"
+		}
+		file := filepath.Join(dist, filepath.FromSlash(path.Clean("/"+rel)))
+		if info, err := os.Stat(file); rel == r.URL.Path || err != nil || info.IsDir() {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(http.StatusNotFound)
+			w.Write(notFound)
+			return
+		}
+		http.ServeFile(w, r, file)
+	}
+	for _, browser := range list("SOPRO_BROWSERS", "chrome") {
+		t.Run(browser, func(t *testing.T) {
+			results := make(chan result, 1)
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/":
+					w.Header().Set("Content-Type", "text/html; charset=utf-8")
+					io.WriteString(w, `<!doctype html><html lang="en"><title>base</title><body><script src="/__harness.js"></script></body></html>`)
+				case "/__harness.js":
+					w.Header().Set("Content-Type", "text/javascript")
+					w.Write(script)
+				case "/__result":
+					body, _ := io.ReadAll(r.Body)
+					var res result
+					if err := json.Unmarshal(body, &res); err != nil {
+						res = result{Error: "bad result payload: " + err.Error()}
+					}
+					select {
+					case results <- res:
+					default:
+					}
+				default:
+					pages(w, r)
+				}
+			}))
+			defer srv.Close()
+			stop, err := launcher.Start(browser, srv.URL+"/")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer stop()
+			select {
+			case res := <-results:
+				if !res.OK {
+					t.Fatalf("browser reported failure: %s", res.Error)
+				}
+			case <-time.After(120 * time.Second):
+				t.Fatalf("no result from %s within 120 s", browser)
+			}
+		})
+	}
+}
+
+func runInBrowser(t *testing.T, dist string, script []byte, browser string, secured bool) result {
+	t.Helper()
+	index, err := os.ReadFile(filepath.Join(dist, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	index = bytes.Replace(index, []byte("</body>"), []byte(`<script src="/__harness.js"></script></body>`), 1)
+
+	results := make(chan result, 1)
+	files := static.Handler(dist)
+	backend := api.New() // the example API, with fresh data for every run
+	if secured {
+		backend = api.NewSecured()
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			backend.ServeHTTP(w, r)
+			return
+		}
+		switch r.URL.Path {
+		case "/":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Write(index)
+		case "/__harness.js":
+			w.Header().Set("Content-Type", "text/javascript")
+			w.Write(script)
+		case "/__result":
+			body, _ := io.ReadAll(r.Body)
+			var res result
+			if err := json.Unmarshal(body, &res); err != nil {
+				res = result{Error: "bad result payload: " + err.Error()}
+			}
+			select {
+			case results <- res:
+			default: // keep the first report
+			}
+		default:
+			files.ServeHTTP(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	stop, err := launcher.Start(browser, srv.URL+"/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+
+	select {
+	case res := <-results:
+		return res
+	case <-time.After(120 * time.Second):
+		t.Fatalf("no result from %s within 120 s", browser)
+		return result{}
+	}
+}

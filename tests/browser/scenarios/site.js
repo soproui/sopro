@@ -1,0 +1,578 @@
+// The documentation site: every page renders, passes the accessibility
+// audit in each appearance, and its live examples work.
+const title = (doc = document) => q("page-title", doc).textContent;
+
+// A property of a playground, found by its label, in a frame.
+const knobOf = (doc, label) => [...doc.querySelectorAll(".doc-knobs select, .doc-knobs input")]
+  .find((el) => el.labels[0] && el.labels[0].textContent.trim() === label);
+const setKnob = (frame, label, value) => {
+  const el = knobOf(frame.contentDocument, label);
+  assert(el, `property "${label}"`);
+  el.value = value;
+  el.dispatchEvent(new frame.contentWindow.Event("change", { bubbles: true }));
+};
+const sourceOf = (doc, id) => q(id, doc).closest(".doc-play").parentElement.querySelector("pre").textContent;
+
+scenario(async () => {
+  const readyMs = await ready("page-title");
+  window.__marker = 1;
+  equal(title(), "Sopro UI", "first page");
+
+  // ---- Skip link: first focusable element, moves focus to the content ----
+  const skip = document.querySelector("a.sopro-skip-link");
+  assert(skip === document.querySelector("a[href], button, input, select, textarea, [tabindex]"),
+    "the skip link is the first focusable element");
+  skip.focus();
+  assert(skip.getBoundingClientRect().top >= 0, "the skip link is on screen when focused");
+  skip.click();
+  assert(document.activeElement === document.querySelector("main"), "the skip link focuses the main region");
+  equal(location.pathname + location.hash, "/", "the skip link leaves the URL alone");
+
+  // ---- Every page, in order, through the "next" links ----
+  const links = [...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href"));
+  assert(links.length >= 18, `the menu lists every page (${links.length})`);
+  const visited = [];
+  for (;;) {
+    visited.push(location.pathname);
+    equal(document.querySelectorAll("h1").length, 1, `one h1 at ${location.pathname}`);
+    const current = document.querySelector('a.sopro-nav-item[aria-current="page"]');
+    equal(current && current.getAttribute("href"), location.pathname, "menu item of the current page");
+    for (const pre of document.querySelectorAll("pre.doc-code")) {
+      assert(pre.textContent.trim().length > 20 && !pre.textContent.startsWith("\n"), "code block has content");
+    }
+    a11y(location.pathname);
+    const next = q("next");
+    if (!next) break;
+    next.click();
+    assert(document.activeElement === document.querySelector("main"), "a new page starts at the main region");
+  }
+  equal(visited.join(), links.join(), "the next links walk the menu in order");
+  equal(window.__marker, 1, "no reload while browsing");
+
+  // ---- Live examples ----
+  history.pushState(null, "", "/ui/feedback");
+  dispatchEvent(new PopStateEvent("popstate"));
+  equal(title(), "Toast and confirm", "route by URL");
+  q("toast-success").click();
+  const toast = document.querySelector(".sopro-toast");
+  assert(toast && toast.textContent.includes("Changes saved"), "toast example works");
+  a11y("toast showing");
+  toast.querySelector("button").click();
+
+  navLinkTo("/ui/overlays").click();
+  q("open-dialog").click();
+  const dialog = document.querySelector("dialog[open]");
+  assert(dialog && dialog.textContent.includes("Share report"), "dialog example works");
+  a11y("dialog open");
+  dialog.querySelector("button").click();
+
+  // Drawer: a dialog on the end edge, as tall as the viewport.
+  q("open-drawer").click();
+  const drawer = document.querySelector("dialog.sopro-drawer[open]");
+  assert(drawer, "drawer example opens");
+  await sleep(250); // the slide-in ends
+  const dr = drawer.getBoundingClientRect();
+  assert(Math.abs(dr.right - document.documentElement.clientWidth) < 2 && dr.top < 1 &&
+    Math.abs(dr.height - innerHeight) < 2, `drawer fills the end edge (${dr.left},${dr.top},${dr.width}x${dr.height})`);
+  assert(drawer.contains(document.activeElement), "focus moved into the drawer");
+  a11y("drawer open");
+  drawer.querySelector("button").click();
+  assert(!document.querySelector("dialog.sopro-drawer[open]"), "drawer closes");
+
+  // Popover: floats next to its button, inside the viewport, and closes on Escape.
+  const popButton = document.querySelector("[data-testid=demo] .sopro-popover-trigger");
+  popButton.scrollIntoView({ block: "center" });
+  popButton.click();
+  const pop = document.querySelector(".sopro-popover");
+  assert(pop, "popover opens");
+  const pr = pop.getBoundingClientRect(), br = popButton.getBoundingClientRect();
+  assert(pr.width > 0 && pr.left >= 0 && pr.right <= innerWidth && pr.top >= 0 && pr.bottom <= innerHeight,
+    `popover is inside the viewport (${pr.left},${pr.top},${pr.width}x${pr.height})`);
+  assert(pop.dataset.side === "bottom" ? Math.abs(pr.top - br.bottom - 6) < 2 : Math.abs(br.top - pr.bottom - 6) < 2,
+    `popover sits next to its button (side ${pop.dataset.side}, button bottom ${br.bottom}, panel top ${pr.top})`);
+  assert(pop.contains(document.activeElement), "focus moved into the popover");
+  a11y("popover open");
+  key(document.activeElement, "Escape");
+  assert(!document.querySelector(".sopro-popover") && document.activeElement === popButton, "Escape closes the popover and restores focus");
+
+  // Tooltip: shown on focus, described to assistive technology.
+  const tipHost = document.querySelector("[data-testid=demo] .sopro-tooltip-host");
+  const tipButton = tipHost.querySelector("button"), tip = tipHost.querySelector(".sopro-tooltip");
+  equal(tipButton.getAttribute("aria-describedby"), tip.id, "tooltip describes its control");
+  equal(getComputedStyle(tip).display, "none", "tooltip starts hidden");
+  tipButton.focus();
+  const tr = tip.getBoundingClientRect(), tb = tipButton.getBoundingClientRect();
+  assert(tr.width > 0 && (tr.bottom <= tb.top + 1 || tr.top >= tb.bottom - 1), `tooltip is shown beside its control (${tr.top}-${tr.bottom} vs ${tb.top}-${tb.bottom})`);
+  a11y("tooltip showing");
+  tipButton.blur();
+  equal(getComputedStyle(tip).display, "none", "tooltip hides on blur");
+
+  // Accordion: one section at a time.
+  navLinkTo("/ui/accordion").click();
+  const sections = [...document.querySelectorAll("[data-testid=demo] .sopro-accordion-trigger")];
+  equal(sections.map((b) => b.getAttribute("aria-expanded")).join(), "true,false,false", "accordion starts with the first section open");
+  sections[1].click();
+  equal(sections.map((b) => b.getAttribute("aria-expanded")).join(), "false,true,false", "opening a section closes the other");
+  assert(document.querySelector("[data-testid=demo] .sopro-accordion").textContent.includes("two working days"), "the opened section shows its content");
+  a11y("accordion");
+
+  // ---- Data grid ----
+  {
+    const f = await loadFrame(1000, "/ui/grid", "grid-demo");
+    const d = f.contentDocument, w = f.contentWindow;
+    const wrap = d.querySelector(".sopro-datagrid-wrap"), table = d.querySelector(".sopro-datagrid");
+    // The table is built again when the visible columns change, and an
+    // expanded row holds another one: always ask for the outer, live table.
+    const head = () => [...d.querySelector(".sopro-datagrid").querySelectorAll(":scope > thead th")];
+    const names = () => head().map((th) => th.textContent.trim()).join("|");
+    equal(names(), "|Show the last order|Customer|Plan|City|Contact|Orders|Actions", "grid columns: pins at the edges");
+    assert(wrap.scrollWidth > wrap.clientWidth + 100, `the grid scrolls sideways (${wrap.scrollWidth} in ${wrap.clientWidth})`);
+    const cell = (i) => table.querySelector("tbody tr").children[i].getBoundingClientRect();
+    const wr = () => wrap.getBoundingClientRect();
+    await sleep(150); // the columns settle (fonts, scrollbar) and the pins are measured again
+    const before = { name: cell(2).left, plan: cell(3).left };
+    assert(Math.abs(cell(2).left - cell(1).right) < 1, `pinned columns sit side by side before scrolling (${cell(1).right} vs ${cell(2).left})`);
+    wrap.scrollLeft = 200;
+    await sleep(50);
+    assert(Math.abs(cell(2).left - before.name) < 1, `the start-pinned column stays (${before.name} -> ${cell(2).left})`);
+    assert(Math.abs(cell(3).left - (before.plan - 200)) < 1, "the other columns scroll");
+    assert(Math.abs(cell(7).right - wr().right) < 2, `the end-pinned actions stay at the end edge (${cell(7).right} vs ${wr().right})`);
+    wrap.scrollLeft = 0;
+    a11y("data grid", d);
+
+    // Selection and the bulk bar.
+    const boxes = () => [...table.querySelectorAll("input[type=checkbox]")];
+    boxes()[1].click();
+    assert(boxes()[0].indeterminate && !boxes()[0].checked, "one row selected: the header checkbox is indeterminate");
+    assert(d.querySelector(".sopro-selection-bar").textContent.includes("1 selected"), "the bulk bar shows the count");
+    boxes()[0].click();
+    assert(boxes().every((b) => b.checked) && d.querySelector(".sopro-selection-bar").textContent.includes("4 selected"), "select all");
+    a11y("data grid with a selection", d);
+
+    // Expanding a row shows a nested grid.
+    const expand = table.querySelector(".sopro-datagrid-expand");
+    expand.click();
+    equal(expand.getAttribute("aria-expanded"), "true", "row expanded");
+    const nested = table.querySelector(".sopro-datagrid-detail .sopro-datagrid");
+    assert(nested && nested.textContent.includes("Anchor bolt"), "the detail holds a nested grid");
+    wrap.scrollLeft = 200;
+    await sleep(50);
+    const nr = nested.getBoundingClientRect();
+    assert(nr.left >= wr().left && nr.right <= wr().right + 1, `the detail stays in view while the grid scrolls (${nr.left}-${nr.right} in ${wr().left}-${wr().right})`);
+    wrap.scrollLeft = 0;
+    a11y("data grid with an expanded row", d);
+
+    // Hiding a column keeps the selection and the expansion.
+    d.querySelector(".sopro-popover-trigger").click();
+    const options = [...d.querySelectorAll(".sopro-column-chooser input")];
+    equal(options.length, 4, "the chooser lists the columns that can be hidden");
+    a11y("column chooser open", d);
+    options[1].click(); // City
+    equal(names(), "|Show the last order|Customer|Plan|Contact|Orders|Actions", "the column is hidden");
+    const again = d.querySelector(".sopro-datagrid");
+    assert([...again.querySelectorAll("tbody.sopro-datagrid-row > tr:first-child input")].every((b) => b.checked), "the selection survives");
+    assert(again.querySelector(".sopro-datagrid-detail"), "the expanded row survives");
+    key(d.activeElement, "Escape");
+    f.remove();
+
+    // On a phone each row is a card and nothing overflows.
+    const phone = await loadFrame(380, "/ui/grid", "grid-demo");
+    const pd = phone.contentDocument;
+    const card = pd.querySelector("tbody.sopro-datagrid-row"), cells = [...card.querySelectorAll("tr:first-child > td")];
+    const tops = cells.map((c) => Math.round(c.getBoundingClientRect().top));
+    assert(tops.every((t, i) => i === 0 || t > tops[i - 1]), `cells are stacked in a card (${tops})`);
+    equal(phone.contentWindow.getComputedStyle(cells[2], "::before").content, '"Customer"', "each cell is labelled with its column");
+    assert(pd.documentElement.scrollWidth <= 380, `no horizontal overflow on a phone (${pd.documentElement.scrollWidth})`);
+    a11y("data grid as cards", pd);
+    phone.remove();
+  }
+
+  // ---- Playground: properties rebuild the live component and its code ----
+  {
+    const f = await loadFrame(1100, "/ui/grid", "grid-demo");
+    const d = f.contentDocument, w = f.contentWindow;
+    const knob = (label) => [...d.querySelectorAll(".doc-knobs select, .doc-knobs input")]
+      .find((el) => el.labels[0] && el.labels[0].textContent.trim() === label);
+    const set = (label, value) => {
+      const el = knob(label);
+      el.value = value;
+      el.dispatchEvent(new w.Event("change", { bubbles: true }));
+    };
+    const wrap = () => q("grid-demo", d).querySelector(".sopro-datagrid-wrap");
+    const heads = () => [...wrap().querySelectorAll(".sopro-datagrid > thead th")].map((th) => th.textContent.trim()).join("|");
+    const source = () => d.querySelector(".doc-code-box pre").textContent;
+    assert(knob("Rows as cards") && knob("Row selection") && knob("Actions column"), "every property has a labelled control");
+    assert(source().includes("Cards()") && source().includes('Pin: ui.PinEnd, Width: "100px"'), "the code starts as the default grid");
+    assert(!wrap().classList.contains("is-cards"), "a wide viewport shows a table");
+
+    wrap().querySelector("tbody input[type=checkbox]").click();
+    set("Rows as cards", "Always");
+    assert(wrap().classList.contains("is-cards"), "cards at every width");
+    const cells = [...wrap().querySelectorAll("tbody.sopro-datagrid-row > tr:first-child > td")];
+    const tops = cells.map((c) => Math.round(c.getBoundingClientRect().top));
+    assert(tops.every((t, i) => i === 0 || t > tops[i - 1]), `the cells are stacked on a wide viewport (${tops})`);
+    assert(source().includes("CardsAlways()") && !source().includes("Cards()."), "the code follows the layout");
+    assert(wrap().querySelector("tbody input[type=checkbox]").checked, "the selection survives a change of property");
+    a11y("playground, grid as cards", d);
+
+    set("Rows as cards", "Never");
+    assert(!wrap().classList.contains("sopro-datagrid--cards") && !source().includes("Cards"), "no card layout");
+    set("Actions column", "Pinned at the start");
+    equal(heads(), "|Show the last order|Customer|Actions|Plan|City|Contact|Orders", "the actions move to the start");
+    assert(source().includes('Title: "Actions", Pin: ui.PinStart'), "the code pins the actions at the start");
+    set("Actions column", "None");
+    equal(heads(), "|Show the last order|Customer|Plan|City|Contact|Orders", "no actions column");
+    assert(!source().includes('"actions"'), "the code has no actions column");
+
+    knob("Row selection").click();
+    knob("Expandable rows").click();
+    equal(heads(), "Customer|Plan|City|Contact|Orders", "no utility columns");
+    assert(!source().includes("Selection(") && !source().includes("Detail("), "the code drops what was turned off");
+    knob("Sortable headers").click();
+    const sortButton = wrap().querySelector("thead th button");
+    assert(sortButton, "sortable headers are buttons");
+    const firstName = () => wrap().querySelector("tbody td").textContent;
+    sortButton.click();
+    sortButton.isConnected ? sortButton.click() : wrap().querySelector("thead th button").click();
+    equal(firstName(), "Duna Foods", "sorting by name, descending");
+    knob("With rows").click();
+    assert(wrap().querySelector(".sopro-table-empty").textContent.includes("No customers"), "the empty state");
+    a11y("playground, empty grid", d);
+
+    d.querySelector(".doc-copy").click();
+    await until(() => [...d.querySelectorAll(".sopro-toast")].some((t) => /cop/i.test(t.textContent)), "the result of copying");
+    f.remove();
+
+    // The same on the button page, with a typed property.
+    const b = await loadFrame(900, "/ui/button", "button-demo");
+    const bd = b.contentDocument;
+    const label = [...bd.querySelectorAll(".doc-knobs input")].find((el) => el.labels[0].textContent.trim() === "Label");
+    label.value = "Send";
+    label.dispatchEvent(new b.contentWindow.Event("input", { bubbles: true }));
+    equal(q("button-demo", bd).querySelector("button").textContent, "Send", "the label follows the property");
+    assert(bd.querySelector(".doc-code-box pre").textContent.startsWith('ui.Button("Send")'), "and so does the code");
+    b.remove();
+  }
+
+  // ---- The other playgrounds: one property each, checked by layout ----
+  {
+    let f = await loadFrame(1100, "/ui/overlays", "drawer-demo");
+    let d = f.contentDocument;
+    setKnob(f, "Edge", "Start");
+    setKnob(f, "Width", "320");
+    q("drawer-demo", d).querySelector("button").click();
+    const drawer = d.querySelector("dialog.sopro-drawer[open]");
+    await sleep(250);
+    const r = drawer.getBoundingClientRect();
+    assert(Math.abs(r.left) < 2 && Math.abs(r.width - 320) < 2, `the drawer comes from the start edge, 320px wide (${r.left}, ${r.width})`);
+    assert(sourceOf(d, "drawer-demo").includes("Start()") && sourceOf(d, "drawer-demo").includes("ui.Px(320)"), "the code of the drawer follows");
+    a11y("playground, drawer from the start", d);
+    drawer.querySelector("button").click();
+    setKnob(f, "Placement", "Top");
+    const trigger = q("float-demo", d).querySelector(".sopro-popover-trigger");
+    trigger.scrollIntoView({ block: "center" });
+    trigger.click();
+    const pop = d.querySelector(".sopro-popover");
+    assert(pop.getBoundingClientRect().bottom <= trigger.getBoundingClientRect().top + 1, "the popover opens above its button");
+    f.remove();
+
+    f = await loadFrame(1100, "/layout", "layout-demo");
+    d = f.contentDocument;
+    const items = () => [...q("layout-demo", d).querySelectorAll(".doc-swatch")].map((el) => el.getBoundingClientRect());
+    assert(items().every((r) => Math.abs(r.top - items()[0].top) < 1), "HBox: the items share a row");
+    setKnob(f, "Container", "VBox");
+    assert(items().every((r, i) => i === 0 || r.top >= items()[i - 1].bottom), "VBox: the items are stacked");
+    setKnob(f, "Container", "Grid");
+    setKnob(f, "Grid columns", "2");
+    assert(Math.abs(items()[0].top - items()[1].top) < 1 && items()[2].top > items()[0].top, "Grid: two columns");
+    equal(sourceOf(d, "layout-demo").split("\n")[0], "ui.Grid(items...).Columns(2).Gap(12)", "the code of the grid");
+    f.remove();
+
+    f = await loadFrame(1100, "/ui/admin", "shell-demo");
+    d = f.contentDocument;
+    const shell = () => q("shell-demo", d);
+    const left = (sel) => shell().querySelector(sel).getBoundingClientRect().left;
+    assert(left("aside") < left("header"), "the sidebar starts at the start");
+    setKnob(f, "Sidebar side", "End");
+    assert(left("aside") > left("header"), "the sidebar moves to the end");
+    assert(sourceOf(d, "shell-demo").includes(".Right()"), "the code of the shell follows");
+    knobOf(d, "Collapsed to icons").click();
+    assert(shell().querySelector("aside").getBoundingClientRect().width < 80, "the sidebar collapses to icons");
+    setKnob(f, "Navigation", "App bar");
+    assert(!shell().querySelector("aside") && shell().querySelector("header nav"), "the navigation moves to the app bar");
+    a11y("playground, shell with the navigation in the bar", d);
+    f.remove();
+
+    f = await loadFrame(900, "/ui/inputs", "input-demo");
+    d = f.contentDocument;
+    knobOf(d, "Show an error").click();
+    knobOf(d, "Required").click();
+    const input = q("input-demo", d).querySelector("input");
+    assert(input.getAttribute("aria-invalid") === "true" && input.getAttribute("aria-required") === "true", "the control shows the error and is required");
+    setKnob(f, "Control", "Switch");
+    equal(q("input-demo", d).querySelector("input").getAttribute("role"), "switch", "the control changes kind");
+    a11y("playground, a switch with an error", d);
+    f.remove();
+  }
+
+  // ---- The menu filter and the cards of the first page ----
+  {
+    const items = () => [...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href"));
+    type(q("filter"), "GRID");
+    equal(items().join(), "/ui/grid", "the filter ignores case");
+    type(q("filter"), "zzz");
+    assert(q("no-match") && items().length === 0, "nothing matches");
+    type(q("filter"), "");
+    equal(items().join(), links.join(), "the whole menu again");
+    navLinkTo("/").click();
+    const cards = [...q("contents").querySelectorAll("a.doc-card")];
+    equal(cards.map((a) => a.getAttribute("href")).join(), links.slice(1).join(), "one card per page");
+    cards.find((a) => a.getAttribute("href") === "/ui/tree").click();
+    equal(title(), "Tree", "a card opens its page");
+    equal(window.__marker, 1, "without reloading");
+  }
+
+  // ---- Tutorial: the task list works as its steps say ----
+  {
+    navLinkTo("/tutorial").click();
+    equal(title(), "Tutorial: a task list", "the tutorial");
+    q("tutorial-counter").querySelector("button").click();
+    equal(q("tutorial-counter").querySelector("span").textContent, "1", "step 2: the counter");
+    const app = q("tutorial-app"), rows = () => [...app.querySelectorAll(".doc-task")];
+    equal(q("tutorial-left").textContent, "1 task left", "step 5: the derived value");
+    app.querySelector("form").requestSubmit();
+    assert(document.activeElement === q("task-title") && app.querySelector(".sopro-field-error").textContent !== "",
+      "step 4: an empty task is rejected and the field takes focus");
+    a11y("tutorial, form with an error");
+    type(q("task-title"), "Ship it");
+    app.querySelector("form").requestSubmit();
+    equal(rows().length, 3, "the task is added");
+    equal(q("task-title").value, "", "the field is ready for the next task");
+    equal(q("tutorial-left").textContent, "2 tasks left", "the count follows");
+    const others = rows().slice(0, 2);
+    rows()[2].querySelector("button").click();
+    assert(rows()[2].querySelector(".doc-done").textContent === "Ship it", "the task is marked where it was");
+    assert(rows()[0] === others[0] && rows()[1] === others[1], "the other rows are not built again");
+    equal(q("tutorial-left").textContent, "1 task left", "done tasks are not counted");
+    rows()[0].querySelector('button[aria-label^="Remove"]').click();
+    equal(rows().length, 2, "a task is removed");
+    equal(q("tutorial-list").querySelectorAll(".doc-task").length, 2, "the list of step 3 has its own tasks");
+  }
+
+  // ---- Recipes: each screen does what it describes ----
+  {
+    const pick = (el, value) => { el.value = value; el.dispatchEvent(new Event("change", { bubbles: true })); };
+    const error = (el) => el.closest(".sopro-field").querySelector(".sopro-field-error").textContent;
+
+    navLinkTo("/recipes/registry").click();
+    const people = () => [...q("registry").querySelectorAll("tbody.sopro-datagrid-row")];
+    equal(people().length, 3, "registry: the seeded rows");
+    q("person-new").click();
+    let drawer = document.querySelector("dialog.sopro-drawer[open]");
+    assert(drawer && q("person-name").value === "", "registry: an empty form in the drawer");
+    drawer.querySelector("form").requestSubmit();
+    assert(error(q("person-name")) !== "" && document.activeElement === q("person-name"), "registry: the form validates");
+    type(q("person-name"), "Davi Rocha");
+    type(q("person-email"), "ana@example.com");
+    drawer.querySelector("form").requestSubmit();
+    equal(error(q("person-email")), "This e-mail is already in use", "registry: a validator that looks at the other rows");
+    a11y("recipe, registry form with an error");
+    type(q("person-email"), "davi@example.com");
+    drawer.querySelector("form").requestSubmit();
+    assert(!document.querySelector("dialog.sopro-drawer[open]"), "registry: saving closes the drawer");
+    equal(people().length, 4, "registry: the customer is added");
+    document.querySelector('button[aria-label="Edit Ana Lima"]').click();
+    equal(q("person-name").value, "Ana Lima", "registry: editing fills the form with the record");
+    type(q("person-name"), "Ana Souza");
+    document.querySelector("dialog.sopro-drawer[open] form").requestSubmit();
+    assert(people()[0].textContent.includes("Ana Souza") && people().length === 4, "registry: the row is updated in place");
+    document.querySelector('button[aria-label="Delete Bruno Costa"]').click();
+    const confirm = document.querySelector("dialog[open]");
+    assert(confirm.textContent.includes("Bruno Costa will be removed"), "registry: the confirmation names the customer");
+    [...confirm.querySelectorAll("button")].find((b) => b.textContent === "Delete").click();
+    equal(people().length, 3, "registry: the customer is deleted");
+
+    navLinkTo("/recipes/master-detail").click();
+    const md = q("master-detail");
+    assert(md.textContent.includes("No invoice selected"), "master-detail: nothing selected at first");
+    md.querySelector('button[aria-label="Show INV-1002"]').click();
+    assert(md.querySelector("caption, [aria-label]") && md.textContent.includes("Brisa Logistics") &&
+      md.querySelectorAll(".sopro-card tbody.sopro-datagrid-row").length === 2, "master-detail: the lines of the chosen invoice");
+    a11y("recipe, master and detail");
+
+    navLinkTo("/recipes/query").click();
+    const shown = () => q("query-count").textContent;
+    equal(shown(), "6 shown", "query: every shipment");
+    type(q("query-search"), "LIS");
+    equal(shown(), "2 shown", "query: the search filters");
+    type(q("query-search"), "");
+    pick(q("query-status"), "pending");
+    equal(shown(), "4 shown", "query: the status filters");
+    assert(!q("query-send"), "query: no bulk bar without a selection");
+    q("query").querySelector("thead input[type=checkbox]").click();
+    assert(document.querySelector(".sopro-selection-bar").textContent.includes("4 selected"), "query: select all that is shown");
+    a11y("recipe, query with a selection");
+    q("query-send").click();
+    equal(shown(), "0 shown", "query: the rows left the filter");
+    assert(q("query").querySelector(".sopro-table-empty"), "query: the empty state");
+    pick(q("query-status"), "sent");
+    equal(shown(), "6 shown", "query: every shipment was sent");
+
+    navLinkTo("/recipes/fields").click();
+    equal(q("fields-total").textContent, "Total: $25.00", "fields: the total is calculated");
+    pick(q("fields-country"), "br");
+    equal(q("fields-city").value, "", "fields: a new country clears the city");
+    equal([...q("fields-city").options].map((o) => o.textContent).join(), "Choose,Recife,São Paulo", "fields: and brings its cities");
+    assert(!q("fields-tax"), "fields: no tax number for a person");
+    q("fields-company").click();
+    assert(q("fields-tax"), "fields: the tax number appears for a company");
+    q("fields").querySelector("form").requestSubmit();
+    assert(error(q("fields-city")) !== "" && error(q("fields-tax")) !== "", "fields: both are demanded");
+    a11y("recipe, dependent fields with errors");
+    q("fields-company").click();
+    pick(q("fields-city"), "rec");
+    q("fields").querySelector("form").requestSubmit();
+    assert([...document.querySelectorAll(".sopro-toast")].some((t) => t.textContent.includes("$25.00")), "fields: the order is accepted without the hidden field");
+  }
+
+  // ---- Pickers ----
+  {
+    const f = await loadFrame(1000, "/ui/pickers", "city-value");
+    const d = f.contentDocument, w = f.contentWindow;
+    const press = (el, name) => el.dispatchEvent(new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+    const type = (el, text) => { el.value = text; el.dispatchEvent(new w.Event("input", { bubbles: true })); };
+    const inside = (r) => r.width > 0 && r.left >= 0 && r.right <= w.innerWidth + 1 && r.top >= 0 && r.bottom <= w.innerHeight + 1;
+    a11y("pickers", d);
+
+    // Combobox: filter, pick with the keyboard.
+    const combo = d.querySelector("[data-testid=demo] input[role=combobox]");
+    equal(combo.value, "Porto", "the combobox shows the label of its value");
+    combo.scrollIntoView({ block: "center" });
+    combo.focus();
+    type(combo, "lu");
+    const list = d.getElementById(combo.getAttribute("aria-controls"));
+    const lr = list.getBoundingClientRect(), cr = combo.getBoundingClientRect();
+    assert(inside(lr) && Math.abs(lr.width - cr.width) < 2 && Math.abs(lr.left - cr.left) < 2,
+      `the list is as wide as the control and next to it (${lr.left},${lr.top},${lr.width} vs ${cr.left},${cr.bottom},${cr.width})`);
+    equal([...list.querySelectorAll("[role=option]")].map((o) => o.textContent).join(), "Luanda", "typing filters the options");
+    equal(combo.getAttribute("aria-activedescendant"), list.querySelector("[role=option]").id, "the first option is active");
+    a11y("combobox open", d);
+    press(combo, "Enter");
+    equal(combo.value, "Luanda", "Enter picks the active option");
+    equal(q("city-value", d).textContent, "Field value: lua", "the field holds the value of the option");
+    equal(w.getComputedStyle(list).display, "none", "the list closes");
+
+    // Multi-select: chips.
+    const multi = d.querySelectorAll("[data-testid=demo] input[role=combobox]")[1];
+    multi.focus();
+    press(multi, "ArrowDown");
+    press(multi, "ArrowDown");
+    press(multi, "Enter");
+    const chips = () => [...d.querySelectorAll(".sopro-chip")].map((c) => c.textContent.trim()).join();
+    equal(chips(), "Lisbon,Porto", "the multi-select adds a chip");
+    a11y("multi-select open", d);
+    press(multi, "Escape");
+    d.querySelector(".sopro-chip-remove").click();
+    equal(chips(), "Porto", "a chip can be removed");
+
+    // Date picker: open, move with the keyboard, pick.
+    const date = d.querySelector("[data-testid=demo] .sopro-date-input");
+    equal(date.value, "21/03/2026", "the date is shown in the locale's format");
+    d.querySelector("[data-testid=demo] .sopro-date .sopro-popover-trigger").click();
+    const cal = d.querySelector(".sopro-calendar");
+    assert(cal && inside(cal.getBoundingClientRect()), "the calendar opens inside the viewport");
+    equal(cal.querySelector(".sopro-calendar-title").textContent, "Março 2026", "the calendar opens on the month of the value");
+    equal(d.activeElement.getAttribute("aria-label"), "21 Março 2026", "focus starts on the selected day");
+    a11y("calendar open", d);
+    press(d.activeElement, "ArrowDown");
+    press(d.activeElement, "ArrowDown");
+    equal(d.activeElement.getAttribute("aria-label"), "4 Abril 2026", "the arrows cross into the next month");
+    d.activeElement.click();
+    equal(date.value, "04/04/2026", "the picked date is written");
+    equal(q("due-value", d).textContent, "Field value: 2026-04-04", "the field holds the ISO date");
+    assert(!d.querySelector(".sopro-calendar") && d.activeElement === date, "the calendar closes and focus returns");
+
+    // Currency: formatted on blur.
+    const price = d.querySelector("[data-testid=demo] .sopro-input--currency");
+    equal(price.value, "1.234,50", "currency is formatted");
+    price.focus();
+    type(price, "80");
+    price.blur();
+    equal(price.value, "80,00", "the amount is formatted on blur");
+    f.remove();
+
+    const narrow = await loadFrame(380, "/ui/pickers", "city-value");
+    assert(narrow.contentDocument.documentElement.scrollWidth <= 380, "pickers do not overflow a phone");
+    narrow.contentDocument.querySelector("[data-testid=demo] .sopro-date .sopro-popover-trigger").click();
+    const pr = narrow.contentDocument.querySelector(".sopro-calendar").getBoundingClientRect();
+    assert(pr.left >= 0 && pr.right <= 380, `the calendar fits a phone (${pr.left}-${pr.right})`);
+    narrow.remove();
+  }
+
+  // ---- Tree ----
+  {
+    const f = await loadFrame(1000, "/ui/tree", "tree-value");
+    const d = f.contentDocument, w = f.contentWindow;
+    const press = (name) => d.activeElement.dispatchEvent(new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+    const label = () => d.activeElement.querySelector(".sopro-tree-label").textContent;
+    a11y("tree", d);
+    const tabStops = [...d.querySelectorAll("[role=treeitem]")].filter((i) => i.tabIndex === 0);
+    equal(tabStops.length, 1, "the tree is one tab stop");
+    tabStops[0].focus();
+    equal(label(), "Invoices", "the tab stop is the selected item");
+    press("ArrowDown");
+    press("ArrowRight");
+    equal(d.activeElement.getAttribute("aria-expanded"), "true", "the right arrow expands");
+    press("ArrowRight");
+    equal(label(), "2025", "the right arrow goes to the first child");
+    const indent = (el) => w.parseFloat(w.getComputedStyle(el.querySelector(".sopro-tree-row")).paddingInlineStart);
+    assert(indent(d.activeElement) > indent(d.querySelector("[role=treeitem]")) + 30, "deeper levels are indented");
+    press("Enter");
+    equal(q("tree-value", d).textContent, "Selected: 2025", "Enter selects");
+    a11y("tree expanded", d);
+    f.remove();
+  }
+
+  // ---- Appearances: each ready-made theme, light and dark ----
+  navLinkTo("/theming").click();
+  for (const scheme of ["light", "dark"]) {
+    for (const theme of ["default", "contrast", "square", "rounded", "dense"]) {
+      q("theme-" + theme).click();
+      await sleep(300); // color transitions settle
+      a11y(`theme ${theme}, ${scheme}`);
+    }
+    if (scheme === "light") {
+      q("scheme").click();
+      equal(document.documentElement.getAttribute("data-sopro-scheme"), "dark", "dark scheme");
+      await sleep(300);
+    }
+  }
+  const style = getComputedStyle(document.documentElement);
+  q("theme-contrast").click();
+  equal(style.getPropertyValue("--sopro-foreground").trim(), "#ffffff", "high contrast in the dark scheme");
+  q("theme-square").click();
+  equal(getComputedStyle(q("theme-square")).borderTopLeftRadius, "0px", "square theme");
+  q("theme-default").click();
+  equal(style.getPropertyValue("--sopro-radius-md").trim(), "8px", "default theme restored");
+  a11y("form page prerequisites");
+
+  // ---- Deep link and unknown page ----
+  let frame = await loadFrame(1000, "/ui/table", "page-title");
+  equal(title(frame.contentDocument), "Table", "deep link");
+  equal(frame.contentDocument.querySelectorAll(".sopro-table tbody tr").length, 3, "table example rows");
+  a11y("deep link", frame.contentDocument);
+  frame.remove();
+  frame = await loadFrame(380, "/forms", "page-title");
+  a11y("narrow viewport", frame.contentDocument);
+  assert(frame.contentDocument.documentElement.scrollWidth <= 380, "no horizontal overflow on a phone");
+  frame.remove();
+  frame = await loadFrame(1000, "/nope", "page-title");
+  equal(title(frame.contentDocument), "Page not found", "unknown page");
+  frame.remove();
+
+  return { readyMs, pages: visited.length, a11yRuns: a11yStats.runs, textsChecked: a11yStats.texts };
+});
+
+function navLinkTo(href) {
+  return [...document.querySelectorAll("a.sopro-nav-item")].find((a) => a.getAttribute("href") === href);
+}

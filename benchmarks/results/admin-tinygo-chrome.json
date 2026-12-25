@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "metrics": {
+    "cycleMs": 7.7,
+    "cycles": 30,
+    "readyMs": 104.90000009536743
+  }
+}

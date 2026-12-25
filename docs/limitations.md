@@ -1,0 +1,61 @@
+# Known limitations of v0.1
+
+This is the list to read before deciding to build something with Sopro. The milestone reports in this directory describe each limitation where it was found; they are history and are not updated. This page is.
+
+## Stability
+
+- **No API is stable.** Names, signatures and behavior may change in any release before v1.0. There is no deprecation period.
+- **No security review.** The framework renders data as text and has no way to set HTML from a value, and that is tested. Nothing else has been reviewed by anyone but its author.
+- It has not been used in a production application.
+
+## What was not verified
+
+- **Firefox** was never run. Popover top layer, `inert`, container query units (`cqw`), `:dir()` and `ResizeObserver` are used; all are in current versions of the three engines according to compatibility tables, which is not a test.
+- **Screen readers** were never used. The components are built on native elements and pass an automated structural audit; the manual script in [accessibility.md](accessibility.md) has not been executed.
+- **Real key presses and real devices.** Keyboard behavior is tested with synthetic events, phones with 380px frames on a desktop browser. No touch, no virtual keyboard, no IME.
+- **Linux and Windows.** Everything was developed and measured on one machine (macOS, arm64). The toolchain script has Linux entries that had not been executed when this was written; Windows is not supported by the script.
+- **Older browsers.** Only the current Chrome and Safari were run. There is no list of minimum versions.
+- `cmd/sopro` has no unit tests; `sopro dev` was tested by hand.
+
+## Engine
+
+- **The stack of a callback is limited.** TinyGo runs event handlers on a goroutine with a fixed stack; `sopro build` sets it to 256 KB ([ADR 0006](adr/0006-reference-application-session-and-callback-stack.md)). A deep enough tree mounted inside one handler can overflow it, and the failure is silent: the page stops responding, with no message. The relation between nesting depth and stack use was not established.
+- **In WebAssembly `int` has 32 bits.** `NumberInput` holds an `int`; `CurrencyInput` holds an `int64` for that reason.
+- Effects declare their dependencies explicitly; a forgotten dependency is a stale screen, and nothing detects it.
+- Lists are keyed and move the fewest nodes, but are not virtualized: creating 1,000 rows at once takes about three frames. Page long lists.
+- JSON codecs are written by hand; there is no generator.
+- `fmt`, `encoding/json`, reflection and the Unicode case tables are kept out of the framework to keep the binary small. An application that imports them pays for them (tens of kilobytes).
+
+## Components
+
+- `DataGrid`: no column filters, resizing, reordering, inline editing, grouping, virtualization or export. In card layout the header row is hidden, and with it sorting and the select-all checkbox. The card layout on a phone is switched by a media query evaluated in Go, so it follows the viewport, not the width of the grid's container.
+- `Table` and `DataGrid` are separate components with overlapping features.
+- `DatePicker` picks one date: no range, no time. `Tree` does not load children on demand and has no type-ahead.
+- `Combobox` filters ignoring the case of unaccented letters only; use `Search` when accents matter.
+- `Dropdown` opens below its button and does not flip when there is no room.
+- `Pagination` has previous and next only.
+- No charts, file upload, rich text, calendar, stepper or command palette.
+- Built-in texts are English defaults replaceable per instance; there is no locale provider. Dates have two built-in formats.
+- Right-to-left layouts use logical CSS properties but were never looked at.
+- Spacing is not a token: gaps and paddings are pixel values scaled by `density`.
+
+## Application layer
+
+- The router has no nested routes and no scroll restoration.
+- Under a base path (`sopro build -base`), links made with the router and the admin kit carry the base; an `<a>` written by hand needs `dom.Href`. Requests are not touched: an application that calls `/api/…` calls the root of the site.
+- On GitHub Pages a deep link is answered with status 404 and the fallback page, which then shows the right screen. People see no difference; crawlers and link checkers do.
+- `Resource` has no cache, retry or optimistic update.
+- In the examples, list screens read their filters from the URL when they are mounted; changing only the query string while on the same screen does not apply them again.
+
+## Tooling
+
+- `sopro dev` reloads the whole page; state is lost.
+- `sopro audit` compares the support script with the toolchains installed on the machine running it; with neither installed it can only say that it could not compare.
+- Outside a checkout the pinned Binaryen is not installed for you; TinyGo then uses whatever `wasm-opt` it finds, and sizes differ slightly from the published ones.
+- The tutor has no full-text search and no API reference generated from the source. Its code samples are written by hand beside the live examples (in a playground, beside the function that builds the component) and can drift from them.
+- Benchmarks cover the engine, not the widgets, and no other framework was measured.
+- Safari tests and benchmarks open visible tabs and leave them open.
+
+## The example API
+
+`examples/api` exists for demonstrations and tests: one account with a fixed, public password, data in memory, no password hashing, attempt limiting or session expiry, and endpoints that exist only for tests. Do not deploy it.

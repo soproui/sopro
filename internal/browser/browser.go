@@ -1,0 +1,76 @@
+// Package browser starts a real browser on a URL, for the browser tests and
+// the benchmarks. It is engineering tooling, not part of built applications.
+package browser
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+)
+
+// chromeCandidates are tried in order after $SOPRO_CHROME.
+var chromeCandidates = []string{
+	"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+	"google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
+}
+
+// FindChrome returns the Chrome or Chromium binary to use.
+func FindChrome() (string, error) {
+	if p := os.Getenv("SOPRO_CHROME"); p != "" {
+		return p, nil
+	}
+	for _, c := range chromeCandidates {
+		if strings.Contains(c, "/") {
+			if _, err := os.Stat(c); err == nil {
+				return c, nil
+			}
+		} else if p, err := exec.LookPath(c); err == nil {
+			return p, nil
+		}
+	}
+	return "", errors.New("Chrome not found: install it or set SOPRO_CHROME")
+}
+
+// Start opens url in the named browser, "chrome" (headless, with a
+// throw-away profile) or "safari" (a visible tab, which stays open), and
+// returns a function that stops what can be stopped.
+//
+// $SOPRO_CHROME_FLAGS adds flags to Chrome, such as --no-sandbox in a
+// container.
+func Start(name, url string) (stop func(), err error) {
+	switch name {
+	case "chrome":
+		bin, err := FindChrome()
+		if err != nil {
+			return nil, err
+		}
+		// Chrome may still be writing to its profile when it is killed, so
+		// the directory is removed here and not by a test's TempDir.
+		profile, err := os.MkdirTemp("", "sopro-chrome-")
+		if err != nil {
+			return nil, err
+		}
+		args := []string{"--headless=new", "--no-first-run", "--no-default-browser-check",
+			"--disable-extensions", "--window-size=1280,900", "--user-data-dir=" + profile}
+		args = append(args, strings.Fields(os.Getenv("SOPRO_CHROME_FLAGS"))...)
+		cmd := exec.Command(bin, append(args, url)...)
+		if err := cmd.Start(); err != nil {
+			os.RemoveAll(profile)
+			return nil, fmt.Errorf("start chrome: %w", err)
+		}
+		return func() {
+			cmd.Process.Kill()
+			cmd.Wait()
+			os.RemoveAll(profile)
+		}, nil
+	case "safari":
+		cmd := exec.Command("open", "-a", "Safari", url)
+		if err := cmd.Run(); err != nil {
+			return nil, fmt.Errorf("open safari: %w", err)
+		}
+		return func() {}, nil
+	}
+	return nil, fmt.Errorf("unknown browser %q (want chrome or safari)", name)
+}
