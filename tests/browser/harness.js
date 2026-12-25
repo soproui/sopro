@@ -62,6 +62,7 @@ const loadFrame = async (width, url, readyId) => {
   frame.src = url;
   document.body.append(frame);
   await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  sendFocusEvents(frame.contentWindow);
   await ready(readyId, frame.contentDocument);
   return frame;
 };
@@ -76,6 +77,35 @@ const until = async (fn, msg) => {
     await sleep(20);
   }
 };
+
+// A headless Firefox never has an active window: focus() and blur() change
+// document.activeElement, but no focus event is sent and :focus matches
+// nothing. sendFocusEvents makes the two methods send the events the
+// browser withholds, so that what the application does on focus and blur
+// is still exercised; focusIsReal guards the few checks of what :focus
+// looks like, which cannot be made there.
+const focusIsReal = () => document.hasFocus();
+const sendFocusEvents = (win) => {
+  if (win.document.hasFocus() || win.__focusEvents) return;
+  win.__focusEvents = true;
+  const proto = win.HTMLElement.prototype, focus = proto.focus, blur = proto.blur;
+  const send = (el, type, bubbles, relatedTarget) => el.dispatchEvent(new win.FocusEvent(type, { bubbles, relatedTarget }));
+  const leave = (el, to) => { send(el, "blur", false, to); send(el, "focusout", true, to); };
+  proto.focus = function (...args) {
+    const doc = win.document, from = doc.activeElement;
+    focus.apply(this, args);
+    if (doc.activeElement !== this || from === this) return;
+    if (from && from !== doc.body) leave(from, this);
+    send(this, "focus", false, from);
+    send(this, "focusin", true, from);
+  };
+  proto.blur = function () {
+    const had = win.document.activeElement === this;
+    blur.call(this);
+    if (had) leave(this, null);
+  };
+};
+sendFocusEvents(window);
 
 // Types into an input as a user would: sets the value and fires "input".
 const type = (el, value) => {
@@ -300,6 +330,14 @@ const a11y = (label, doc = document) => {
   a11yStats.runs++;
   const problems = a11yProblems(doc);
   assert(problems.length === 0, `accessibility at "${label}":\n  ` + problems.join("\n  "));
+};
+
+// The same after a change of colors: transitions are given up to three
+// seconds to end. A fixed wait is not enough in Safari, which pauses
+// transitions of a window that is not being painted while timers go on.
+const a11ySettled = async (label, doc = document) => {
+  for (const start = performance.now(); performance.now() - start < 3000 && a11yProblems(doc).length > 0;) await sleep(50);
+  a11y(label, doc);
 };
 
 // Proves the audit can fail: a fragment with one violation of each kind

@@ -154,6 +154,28 @@ func (e Event) Key() string { return e.v.Get("key").String() }
 // Value returns the current value of the event target (inputs, selects).
 func (e Event) Value() string { return e.v.Get("target").Get("value").String() }
 
+// InputType returns what an "input" event did to the text, such as
+// "insertText" or "deleteContentBackward"; empty when the browser does not
+// say.
+func (e Event) InputType() string {
+	if t := e.v.Get("inputType"); t.Type() == js.TypeString {
+		return t.String()
+	}
+	return ""
+}
+
+// Caret returns the position of the text cursor in an input, in UTF-16
+// units, or -1 when the control has none (a checkbox, an e-mail input).
+func (n Node) Caret() int {
+	if p := n.v.Get("selectionStart"); p.Type() == js.TypeNumber {
+		return p.Int()
+	}
+	return -1
+}
+
+// SetCaret moves the text cursor of an input to pos.
+func (n Node) SetCaret(pos int) { n.v.Call("setSelectionRange", pos, pos) }
+
 // Checked returns the checked state of the event target (checkbox, radio).
 func (e Event) Checked() bool { return e.v.Get("target").Get("checked").Bool() }
 

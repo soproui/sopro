@@ -157,3 +157,39 @@ func TestCurrencySymbolIsAPrefix(t *testing.T) {
 		t.Fatalf("Prefix must replace the symbol, got %q", got)
 	}
 }
+
+func TestMaskedInput(t *testing.T) {
+	form := ui.NewForm()
+	cep := ui.NewMask("00000-000")
+	f := ui.NewField(form, "cep", "01310100", ui.MaskComplete(cep, "Incomplete"))
+	n := render(t, ui.Input(f).Label("Postal code").Mask(cep))
+	in := first(t, n, "sopro-input")
+	if in.Prop("value") != "01310-100" || in.Attr("inputmode") != "numeric" {
+		t.Fatalf("value %q, inputmode %q", in.Prop("value"), in.Attr("inputmode"))
+	}
+	// The user selects everything and types: the field gets the digits, the
+	// control the formatted text and the cursor after what was typed.
+	in.SetProp("value", "123456")
+	in.SetCaret(6)
+	in.Dispatch("input", dom.Event{TargetValue: "123456", Input: "insertText"})
+	if f.Get() != "123456" || in.Prop("value") != "12345-6" || in.Caret() != 7 {
+		t.Fatalf("field %q, shown %q, caret %d", f.Get(), in.Prop("value"), in.Caret())
+	}
+	// Backspace right after the hyphen removes the digit before it.
+	in.SetProp("value", "123456")
+	in.SetCaret(5)
+	in.Dispatch("input", dom.Event{TargetValue: "123456", Input: "deleteContentBackward"})
+	if f.Get() != "12346" || in.Prop("value") != "12346" {
+		t.Fatalf("after backspace: field %q, shown %q", f.Get(), in.Prop("value"))
+	}
+	// A value set by the program is formatted.
+	f.Set("99999000")
+	if in.Prop("value") != "99999-000" {
+		t.Fatalf("after Set: %q", in.Prop("value"))
+	}
+	f.Set("123")
+	f.Touch()
+	if first(t, n, "sopro-field-error").Text() != "Incomplete" {
+		t.Fatal("an incomplete value must fail MaskComplete")
+	}
+}

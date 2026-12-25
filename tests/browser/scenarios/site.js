@@ -23,7 +23,10 @@ scenario(async () => {
   assert(skip === document.querySelector("a[href], button, input, select, textarea, [tabindex]"),
     "the skip link is the first focusable element");
   skip.focus();
-  assert(skip.getBoundingClientRect().top >= 0, "the skip link is on screen when focused");
+  // A headless Firefox never has an active window, and :focus matches
+  // nothing in a window that is not active: what focus looks like is not
+  // checked there.
+  if (focusIsReal()) assert(skip.getBoundingClientRect().top >= 0, "the skip link is on screen when focused");
   skip.click();
   assert(document.activeElement === document.querySelector("main"), "the skip link focuses the main region");
   equal(location.pathname + location.hash, "/", "the skip link leaves the URL alone");
@@ -377,8 +380,10 @@ scenario(async () => {
     demo().querySelector(".sopro-input-clear").click();
     d.activeElement.blur();
     await until(() => box(fieldLabel()).top > box(fieldInput()).top && box(fieldLabel()).bottom < box(fieldInput()).bottom, "floating, empty: inside the control");
-    fieldInput().focus();
-    await until(onEdge, "floating, with focus: back on the edge");
+    if (focusIsReal()) {
+      fieldInput().focus();
+      await until(onEdge, "floating, with focus: back on the edge");
+    }
     equal(fieldLabel().htmlFor, fieldInput().id, "still the control's label");
     a11y("playground, floating label", d);
 
@@ -397,6 +402,62 @@ scenario(async () => {
     d = f.contentDocument;
     setKnob(f, "Label position", "Beside");
     assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "no sideways scroll on a phone");
+    f.remove();
+
+    // Masks: the control shows the formatted text, the field keeps the rest.
+    f = await loadFrame(900, "/ui/inputs", "mask-demo");
+    d = f.contentDocument;
+    const masked = () => q("mask-demo", d).querySelector("input.sopro-input");
+    const held = () => q("mask-demo", d).querySelector(".sopro-muted").textContent;
+    // What a user does: the browser changes the text and the cursor, then says how.
+    const edit = (text, caret, inputType) => {
+      const el = masked();
+      el.focus();
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, text);
+      el.setSelectionRange(caret, caret);
+      el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType }));
+    };
+    // The event and not blur(): a window that is not active sends none.
+    const leave = () => masked().dispatchEvent(new FocusEvent("blur"));
+    equal(masked().inputMode, "numeric", "a mask of digits asks for the numeric keyboard");
+    edit("013101", 6, "insertText");
+    equal(masked().value, "01310-1", "CEP: the hyphen comes with the sixth digit");
+    equal(masked().selectionStart, 7, "and the cursor stays after what was typed");
+    assert(held().includes('"013101"'), "the field holds the digits only: " + held());
+    edit("01310-", 6, "deleteContentBackward");
+    equal(masked().value, "01310", "deleting the last digit takes the hyphen with it");
+    edit("01310-100", 9, "insertFromPaste");
+    edit("01310100", 5, "deleteContentBackward");
+    equal(masked().value, "01311-00", "backspace after the hyphen deletes the digit before it");
+    equal(masked().selectionStart, 4, "with the cursor where the digit was");
+    leave();
+    await until(() => q("mask-demo", d).querySelector(".sopro-field-error").textContent === "Incomplete", "an incomplete mask is an error");
+
+    setKnob(f, "Mask", "CPF");
+    edit("52998224725", 11, "insertFromPaste");
+    equal(masked().value, "529.982.247-25", "CPF: pasted digits are formatted");
+    leave();
+    equal(q("mask-demo", d).querySelector(".sopro-field-error").textContent, "", "a CPF with correct check digits passes");
+    edit("529.982.247-26", 14, "insertText");
+    leave();
+    await until(() => q("mask-demo", d).querySelector(".sopro-field-error").textContent === "This is not a valid CPF", "wrong check digits are refused");
+
+    setKnob(f, "Mask", "CPF or CNPJ");
+    edit("52998224725", 11, "insertFromPaste");
+    equal(masked().value, "529.982.247-25", "eleven digits are a CPF");
+    edit("529.982.247-251", 15, "insertText");
+    equal(masked().value, "52.998.224/7251", "one more and it is a CNPJ");
+    edit("12abc34501de35", 14, "insertFromPaste");
+    equal(masked().value, "12.ABC.345/01DE-35", "letters make it a CNPJ, in upper case");
+    leave();
+    equal(q("mask-demo", d).querySelector(".sopro-field-error").textContent, "", "and its check digits are verified");
+
+    setKnob(f, "Mask", "Phone");
+    edit("1133334444", 10, "insertFromPaste");
+    equal(masked().value, "(11) 3333-4444", "ten digits: a landline");
+    edit("(11) 3333-44445", 15, "insertText");
+    equal(masked().value, "(11) 33334-4445", "eleven: a mobile");
+    a11y("playground, a masked input", d);
     f.remove();
   }
 
@@ -624,7 +685,7 @@ scenario(async () => {
     for (const theme of ["default", "contrast", "square", "rounded", "dense"]) {
       q("theme-" + theme).click();
       await sleep(300); // color transitions settle
-      a11y(`theme ${theme}, ${scheme}`);
+      await a11ySettled(`theme ${theme}, ${scheme}`);
     }
     if (scheme === "light") {
       q("scheme").click();

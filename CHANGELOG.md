@@ -13,6 +13,10 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `ui.Locale`: one place for the texts of the components, the format of dates and numbers and the currency symbol, set with `ui.SetLocale`. `locale/ptbr` is Brazilian Portuguese. `Locale.FormatDate`, `ParseDate`, `FormatNumber` and `FormatAmount` format values for display.
 - `ui.Fold` and `ui.ContainsFold`: searching that ignores case and accents. `Combobox`, `MultiSelect` and type-ahead in menus use them.
 - Form controls: `LabelPosition` (`LabelAbove`, `LabelBeside`, `LabelFloating`, `LabelInset`) and `ui.WithFields` to set it for a whole form; `Prefix` and `Suffix` on `Input`, `TextArea`, `NumberInput` and `CurrencyInput`; `Clearable`, `Counter`, `ReadOnly` and `Loading`.
+- Masks: `ui.NewMask` describes the shape of a text with digits, letters and literals, and `Input(f).Mask(m)` formats it while it is typed, pasted or deleted, keeping the cursor in place. The field holds the text without the literals. `ui.MaskComplete` validates it; `Mask.Format`, `Strip` and `Complete` apply the same rules outside a control.
+- `locale/ptbr`: masks `CPF`, `CNPJ` (letters and digits), `CPFOrCNPJ`, `CEP` and `Phone`, and `ValidCPF`, `ValidCNPJ`, `CheckCPF`, `CheckCNPJ`, `CheckCPFOrCNPJ`, which verify check digits.
+- `dom.Node.Caret`, `SetCaret` and `dom.Event.InputType`.
+- The browser tests run in Firefox (`SOPRO_BROWSERS=firefox`, headless), locally and in CI. One check was written for what Chrome and Safari do and was corrected: a request aborted before it is sent never reaches the server in Firefox.
 - `tests/conventions` and `TestSmallStack`: guards for the stack fix below.
 
 ### Changed

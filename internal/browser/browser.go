@@ -33,8 +33,22 @@ func FindChrome() (string, error) {
 	return "", errors.New("Chrome not found: install it or set SOPRO_CHROME")
 }
 
-// Start opens url in the named browser, "chrome" (headless, with a
-// throw-away profile) or "safari" (a visible tab, which stays open), and
+// FindFirefox returns the Firefox binary to use: $SOPRO_FIREFOX, the
+// application on macOS, or "firefox" in the PATH.
+func FindFirefox() (string, error) {
+	if p := os.Getenv("SOPRO_FIREFOX"); p != "" {
+		return p, nil
+	}
+	for _, c := range []string{"/Applications/Firefox.app/Contents/MacOS/firefox", "firefox"} {
+		if p, err := exec.LookPath(c); err == nil {
+			return p, nil
+		}
+	}
+	return "", errors.New("Firefox not found: install it or set SOPRO_FIREFOX")
+}
+
+// Start opens url in the named browser, "chrome" or "firefox" (headless,
+// with a throw-away profile) or "safari" (a visible tab, which stays open), and
 // returns a function that stops what can be stopped.
 //
 // $SOPRO_CHROME_FLAGS adds flags to Chrome, such as --no-sandbox in a
@@ -65,6 +79,30 @@ func Start(name, url string) (stop func(), err error) {
 			cmd.Wait()
 			os.RemoveAll(profile)
 		}, nil
+	case "firefox":
+		bin, err := FindFirefox()
+		if err != nil {
+			return nil, err
+		}
+		profile, err := os.MkdirTemp("", "sopro-firefox-")
+		if err != nil {
+			return nil, err
+		}
+		// -no-remote keeps this instance apart from a Firefox the user has open.
+		args := []string{"-no-remote", "-profile", profile, "-width", "1280", "-height", "900"}
+		if os.Getenv("SOPRO_FIREFOX_WINDOW") == "" {
+			args = append(args, "-headless")
+		}
+		cmd := exec.Command(bin, append(args, url)...)
+		if err := cmd.Start(); err != nil {
+			os.RemoveAll(profile)
+			return nil, fmt.Errorf("start firefox: %w", err)
+		}
+		return func() {
+			cmd.Process.Kill()
+			cmd.Wait()
+			os.RemoveAll(profile)
+		}, nil
 	case "safari":
 		cmd := exec.Command("open", "-a", "Safari", url)
 		if err := cmd.Run(); err != nil {
@@ -72,5 +110,5 @@ func Start(name, url string) (stop func(), err error) {
 		}
 		return func() {}, nil
 	}
-	return nil, fmt.Errorf("unknown browser %q (want chrome or safari)", name)
+	return nil, fmt.Errorf("unknown browser %q (want chrome, firefox or safari)", name)
 }

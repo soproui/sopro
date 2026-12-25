@@ -45,6 +45,15 @@ type Control struct {
 	clearable  bool
 	clearLabel string
 	limit      int
+	mask       *maskHooks
+}
+
+// maskHooks is what a control needs from a mask. They are function values
+// set by Control.Mask so that an application that never calls it does not
+// ship the mask engine.
+type maskHooks struct {
+	bind   func(el *html.Element, control *html.Ref, f *Field[string])
+	format func(raw string) string
 }
 
 func newControl(kind controlKind) *Control {
@@ -114,6 +123,28 @@ func (c *Control) ClearLabel(text string) *Control { c.clearLabel = text; return
 // Counter limits an Input or TextArea to max characters and shows how many
 // were typed, as "12/200", under the control.
 func (c *Control) Counter(max int) *Control { c.limit = max; return c }
+
+// Mask formats the text of an Input as it is typed. The field holds the
+// text without the literals of the mask; validate it with MaskComplete.
+// A mask made only of digits asks a phone for the numeric keyboard.
+func (c *Control) Mask(m Mask) *Control {
+	c.mask = &maskHooks{format: m.Format, bind: func(el *html.Element, control *html.Ref, f *Field[string]) {
+		el.On("input", func(e dom.Event) {
+			n, _ := control.Node()
+			text := e.Value()
+			raw, shown, pos := m.edit(text, n.Caret(), f.Get(), e.InputType())
+			if shown != text {
+				n.SetProp("value", shown)
+				n.SetCaret(pos)
+			}
+			f.Set(raw)
+		})
+	}}
+	if m.numeric() && !c.hasAttr("inputmode") {
+		c.Attr("inputmode", "numeric")
+	}
+	return c
+}
 
 // Mount implements Component.
 //
@@ -212,9 +243,12 @@ func (c *Control) mountText(ctx *core.Context) dom.Node {
 		default:
 			el = html.Input(c.typ).Class("sopro-input")
 		}
-		p.decorate(el).ID(p.id).Ref(&control).
-			On(event, func(e dom.Event) { f.Set(e.Value()) }).
-			On("blur", func(dom.Event) { f.Touch() })
+		p.decorate(el).ID(p.id).Ref(&control).On("blur", func(dom.Event) { f.Touch() })
+		if m := c.mask; m != nil && c.kind == kindInput {
+			m.bind(el, &control, f)
+		} else {
+			el.On(event, func(e dom.Event) { f.Set(e.Value()) })
+		}
 		if !typed {
 			return el
 		}
@@ -253,9 +287,17 @@ func (c *Control) mountText(ctx *core.Context) dom.Node {
 	ctx.OnMount(func() {
 		n, _ := control.Node()
 		f.node = n
+		m := c.mask
+		if c.kind != kindInput {
+			m = nil
+		}
 		reactive.NewEffect(sc, func() {
-			if n.Prop("value") != f.Get() {
-				n.SetProp("value", f.Get())
+			v := f.Get()
+			if m != nil {
+				v = m.format(v)
+			}
+			if n.Prop("value") != v {
+				n.SetProp("value", v)
 			}
 		}, f)
 	})

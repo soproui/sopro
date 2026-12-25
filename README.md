@@ -91,7 +91,7 @@ go run ./examples/api/serve -secured -dist dist/reference   # sign in with ana@e
 
 ```sh
 go test ./...                                    # native, on the in-memory DOM
-go test -tags browser ./tests/browser -v         # Chrome headless; SOPRO_BROWSERS=chrome,safari for both
+go test -tags browser ./tests/browser -v         # Chrome headless; SOPRO_BROWSERS=chrome,firefox,safari for all three
 ./scripts/check-budgets.sh                       # size budgets and output audit
 go run ./cmd/sopro bench                         # engine benchmarks in a real browser
 ```

@@ -680,3 +680,61 @@ func fieldPlayground() ui.Component {
 		prose("A floating label needs the control to be empty to sit inside it, so a control with a prefix, a `Select` and a control that already has a value show it on the edge. In `LabelFloating` the placeholder appears only while the control has focus."),
 	)
 }
+
+func maskPlayground() ui.Component {
+	k := newKnobs()
+	which := k.pick("Mask", "Postal code (CEP)", "CPF", "CNPJ", "CPF or CNPJ", "Phone", "Custom: AAA-0*00")
+	type preset struct {
+		label, source, check, hint string
+		mask                       ui.Mask
+		valid                      func(string) string
+	}
+	presets := map[string]preset{
+		"Postal code (CEP)": {"CEP", "ptbr.CEP()", "", "01310-100", ptbr.CEP(), nil},
+		"CPF":               {"CPF", "ptbr.CPF()", `ptbr.CheckCPF("This is not a valid CPF")`, "529.982.247-25", ptbr.CPF(), ptbr.CheckCPF("This is not a valid CPF")},
+		"CNPJ":              {"CNPJ", "ptbr.CNPJ()", `ptbr.CheckCNPJ("This is not a valid CNPJ")`, "12.ABC.345/01DE-35", ptbr.CNPJ(), ptbr.CheckCNPJ("This is not a valid CNPJ")},
+		"CPF or CNPJ":       {"CPF or CNPJ", "ptbr.CPFOrCNPJ()", `ptbr.CheckCPFOrCNPJ("This is not a valid document")`, "", ptbr.CPFOrCNPJ(), ptbr.CheckCPFOrCNPJ("This is not a valid document")},
+		"Phone":             {"Phone", "ptbr.Phone()", "", "(11) 93333-4444", ptbr.Phone(), nil},
+		"Custom: AAA-0*00":  {"Plate", `ui.NewMask("AAA-0*00").Upper()`, "", "ABC-1D23", ui.NewMask("AAA-0*00").Upper(), nil},
+	}
+	return section("Playground: masks",
+		playground("mask-demo", k,
+			func() string { return which.Get() },
+			func(name string) ui.Component {
+				p := presets[name]
+				form := ui.NewForm()
+				checks := []func(string) string{ui.MaskComplete(p.mask, "Incomplete")}
+				if p.valid != nil {
+					checks = append(checks, p.valid)
+				}
+				f := ui.NewField(form, "masked", "", checks...)
+				input := ui.Input(f).Label(p.label).Mask(p.mask)
+				if p.hint != "" {
+					input.Placeholder(p.hint)
+				}
+				return ui.VBox(
+					input,
+					ui.TextFunc(f, func(v string) string { return "The field holds " + strconv.Quote(v) }).Muted(),
+				).Gap(12).MaxWidth(ui.Px(320))
+			},
+			func(name string) string {
+				p := presets[name]
+				return lines(
+					"mask := "+p.source,
+					`doc := ui.NewField(form, "doc", "",`,
+					"	"+`ui.MaskComplete(mask, "Incomplete"),`+when(p.check != "", "\n\t"+p.check+","),
+					")",
+					`ui.Input(doc).Label("`+p.label+`").Mask(mask)`,
+				)
+			}),
+		props("Masks",
+			prop{"ui.NewMask(patterns...)", "`0` is a digit, `A` a letter, `*` either; `\\` makes the next character a literal and everything else is a literal already. With several patterns the first one that the text fits is used, so a phone number grows from eight to nine digits by itself."},
+			prop{"Mask.Upper()", "Letters are converted to upper case as they are typed."},
+			prop{"Input(f).Mask(m)", "Formats while the user types, pastes or deletes, and keeps the cursor where the user left it. The field holds the text without the literals. A mask made only of digits asks a phone for the numeric keyboard."},
+			prop{"ui.MaskComplete(m, message)", "A validator: empty passes, a partly filled mask does not."},
+			prop{"Mask.Format(raw), Strip(text), Complete(raw)", "The same rules outside a control: to show a stored value in a table, or to clean one that came from elsewhere."},
+			prop{"locale/ptbr", "`CPF()`, `CNPJ()` (letters and digits, the format in force since July 2026), `CPFOrCNPJ()`, `CEP()` and `Phone()`; `ValidCPF`, `ValidCNPJ` and the validators `CheckCPF`, `CheckCNPJ` and `CheckCPFOrCNPJ` verify the check digits."},
+		),
+		prose("The mask decides what can be typed, not whether the value exists: a CPF with correct check digits may still belong to nobody. Letters are the 26 of ASCII."),
+	)
+}

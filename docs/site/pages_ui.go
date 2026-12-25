@@ -339,6 +339,7 @@ func inputsPage() ui.Component {
 		"Input, text area, select, radio group, checkbox and switch. Each one is bound to a typed field and carries its label, help and error.",
 		inputsPlayground(),
 		fieldPlayground(),
+		maskPlayground(),
 		section("All of them",
 			example(
 				ui.VBox(

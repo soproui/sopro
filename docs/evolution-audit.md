@@ -177,7 +177,7 @@ Not measured yet: CPU and network throttling, a modest device, a cold start agai
 1. **Size grows with the catalog.** The tutor uses every component and transfers 246 KB of WebAssembly; the reference application 203 KB. TinyGo removes unused functions, but one component with many options keeps the code of all of them. Splitting options into separate constructors or packages is what keeps an application that uses a plain grid from paying for inline editing. Each new family must come with its own size probe in `benchmarks/sizes`.
 2. **One binary per application.** WebAssembly built by TinyGo cannot load code on demand. "Lazy loading" of modules is not available; optional packages help only at build time. This must be said plainly in the specification.
 3. **The callback stack** (4.3) was the failure that would be hardest for a user to diagnose. Its cause was found and removed (ADR 0007); the margin is now about five times what the deepest page needs.
-4. **Unverified browsers and assistive technology.** Every new component adds to a debt that has not started to be paid: Firefox and one screen reader should enter the routine before the catalog doubles.
+4. **Unverified assistive technology.** Firefox entered the routine with step 4: every scenario runs in it, headless, locally and in CI. No screen reader has been used yet, and every new component adds to that debt.
 5. **Scope.** The requested list has about 200 components. Built at the quality bar of this project (tests in two browsers, documentation with a playground, size probe), that is many months of work. The order in section 7 puts first what the reference application and a real back office need.
 
 ## 7. Proposed order of work
@@ -189,7 +189,7 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 1. Benchmarks first: done, section 3.1. They are the baseline for every engine change below.
 2. Locale provider: done. `ui.Locale` and `ui.SetLocale`, `locale/ptbr`, formatting helpers, `ui.Fold`.
 3. Input: done. Prefix, suffix, clear button, read-only, loading, counter and label positions (above, beside, floating, inset), with `ui.WithFields` for a whole form. `Input`, `TextArea` and `Select` now share the field shell of the other controls.
-4. Masks as a small engine plus presets: generic patterns in `ui`, CPF, CNPJ, CEP and phone in an optional `locale/ptbr` package.
+4. Masks: done. `ui.NewMask` with alternatives and `Input.Mask`; CPF, CNPJ (alphanumeric), CEP and phone with check digits in `locale/ptbr`. Date, time and number masks come with their own controls (steps 7 and `NumberInput`).
 5. `Fieldset` and `FormSection`; `CheckboxGroup`; `InputGroup`.
 6. Form engine: asynchronous validation with cancellation, cross-field rules, field arrays, unsaved-changes guard.
 7. Calendar core, then `DatePicker` on top of it with range, month, year, disabled dates and presets; `TimePicker` and `DateTimePicker` after.
@@ -212,7 +212,7 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 
 **Phase 4 — consolidation**
 
-18. Firefox and a screen reader in the routine; the remaining items of `docs/backlog.md`; the reference application rebuilt on the new components.
+18. A screen reader in the routine (Firefox is in since step 4); the remaining items of `docs/backlog.md`; the reference application rebuilt on the new components.
 
 Specialized modules (PDF viewer, spreadsheet, rich text, maps, code editor) are not planned. Each needs its own feasibility study, and several cannot be done well without a library the project forbids.
 

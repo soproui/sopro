@@ -56,3 +56,8 @@ jobs:
           SOPRO_BROWSERS: chrome
           SOPRO_CHROME_FLAGS: --no-sandbox --disable-gpu --disable-dev-shm-usage
         run: go test -tags browser ./tests/browser -count=1 -timeout 25m -v
+
+      - name: Browser tests (Firefox headless, TinyGo and Go)
+        env:
+          SOPRO_BROWSERS: firefox
+        run: go test -tags browser ./tests/browser -count=1 -timeout 25m -v

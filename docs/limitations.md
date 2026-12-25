@@ -10,7 +10,7 @@ This is the list to read before deciding to build something with Sopro. The mile
 
 ## What was not verified
 
-- **Firefox** was never run. Popover top layer, `inert`, container query units (`cqw`), `:dir()` and `ResizeObserver` are used; all are in current versions of the three engines according to compatibility tables, which is not a test.
+- **Firefox** runs every browser scenario, headless. A headless Firefox never has an active window, so it sends no focus events and `:focus` matches nothing: the test harness sends the events itself, and what a focused control looks like (the skip link, the floating label) is checked in Chrome and Safari only. Nobody has used the components in Firefox by hand.
 - **Screen readers** were never used. The components are built on native elements and pass an automated structural audit; the manual script in [accessibility.md](accessibility.md) has not been executed.
 - **Real key presses and real devices.** Keyboard behavior is tested with synthetic events, phones with 380px frames on a desktop browser. No touch, no virtual keyboard, no IME.
 - **Linux and Windows.** Everything was developed and measured on one machine (macOS, arm64). The toolchain script has Linux entries that had not been executed when this was written; Windows is not supported by the script.

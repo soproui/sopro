@@ -4,6 +4,7 @@ package dom
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -372,7 +373,8 @@ type Event struct {
 	Shift            bool
 	TargetValue      string
 	TargetChecked    bool
-	DefaultPrevented *bool // set to true by PreventDefault when non-nil
+	Input            string // what InputType returns
+	DefaultPrevented *bool  // set to true by PreventDefault when non-nil
 
 	target  *fakeNode
 	stopped *bool
@@ -409,6 +411,21 @@ func (e Event) Key() string { return e.KeyName }
 
 // Value returns the current value of the event target.
 func (e Event) Value() string { return e.TargetValue }
+
+// InputType returns what an "input" event did to the text.
+func (e Event) InputType() string { return e.Input }
+
+// Caret returns the position of the text cursor: what SetCaret or the
+// property "selectionStart" last set, or -1.
+func (n Node) Caret() int {
+	if v, err := strconv.Atoi(n.p.props["selectionStart"]); err == nil {
+		return v
+	}
+	return -1
+}
+
+// SetCaret moves the text cursor of an input to pos.
+func (n Node) SetCaret(pos int) { n.SetProp("selectionStart", strconv.Itoa(pos)) }
 
 // Checked returns the checked state of the event target.
 func (e Event) Checked() bool { return e.TargetChecked }

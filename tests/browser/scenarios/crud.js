@@ -110,7 +110,7 @@ scenario(async () => {
 
   // ---- A superseded request is canceled and cannot overwrite a newer one ----
   await control("delays_ms=700,50");
-  before = (await stats()).canceled;
+  before = await stats();
   pager(1).click(); // page 3, slow
   pager(1).click(); // page 4, fast
   await until(() => status() === "Page 4 of 6", "page 4");
@@ -119,7 +119,11 @@ scenario(async () => {
   await sleep(900); // the slow answer would have arrived by now
   equal(status(), "Page 4 of 6", "page after the slow request was due");
   equal(names().join(), pageFour.join(), "rows after the slow request was due");
-  equal((await stats()).canceled - before, 1, "requests the server saw being canceled");
+  // Chrome and Safari send the first request and close it; Firefox does not
+  // send a request that is aborted in the task that made it.
+  const after = await stats();
+  assert((after.requests - before.requests) - (after.canceled - before.canceled) === 1,
+    `the superseded request was canceled or never sent (${after.canceled - before.canceled} canceled, ${after.requests - before.requests} requests)`);
   equal(diag().fetches, 0, "requests in flight after cancellation");
 
   // ---- Error with retry; the previous data stays ----

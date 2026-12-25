@@ -6,10 +6,9 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 
 ## First: what v0.1 left unverified
 
-- Run the suite in Firefox and add it to CI.
 - Execute the manual screen reader script of [accessibility.md](accessibility.md) with VoiceOver and NVDA, and fix what it finds.
 - Test with real key presses (WebDriver actions) instead of synthetic events.
-- Establish how nesting depth relates to stack use, and make an overflow fail loudly.
+- Make a stack overflow fail loudly. Its cause in deep pages was removed (ADR 0007), but a recursion without limit still stops the program without a message.
 - Unit tests for `cmd/sopro`; an automated test of `sopro dev`.
 
 ## Foundation
