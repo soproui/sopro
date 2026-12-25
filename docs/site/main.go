@@ -56,6 +56,7 @@ var contents = []group{
 		{"/ui/button", "Button", "Variants, sizes, icons and state.", buttonPage},
 		{"/ui/display", "Display", "Card, badge, avatar, alert, progress and skeleton.", displayPage},
 		{"/ui/overlays", "Overlays", "Dialog, drawer, popover, tooltip and menu.", overlaysPage},
+		{"/ui/menus", "Menus", "Menu bar, context menu and menus inside menus.", menusPage},
 		{"/ui/tabs", "Tabs", "Panels switched by a row of tabs.", tabsPage},
 		{"/ui/accordion", "Accordion", "Sections that open and close.", accordionPage},
 		{"/ui/inputs", "Form controls", "Input, select, checkbox, radio and switch.", inputsPage},

@@ -29,6 +29,7 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 - Layout: `SplitPane` with more than two panes, a pane that collapses and sizes in percent; shadows at the edges of a `ScrollArea`; move the paddings and gaps of the components to the spacing scale.
 - Virtual rows: rows of different heights, virtual columns, loading pages while scrolling, keeping focus in a row that leaves the view, keyboard navigation between rows.
 - `Tree` with lazy children and type-ahead.
+- Menus: checked and radio items, a menu that turns to the other side when it has no room, a context menu for each row of a grid.
 - File upload, charts, stepper, command palette, calendar.
 - Page numbers and a page-size selector in `Pagination`.
 

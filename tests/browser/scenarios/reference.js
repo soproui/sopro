@@ -472,7 +472,13 @@ scenario(async () => {
   await page("Customers");
   navLink("/reports").click();
   await page("Reports");
-  await until(async () => true, "");
+  // The server notices a little after the browser gives up: wait for it,
+  // and then a moment more, so that a second cancellation would show.
+  let canceled = 0;
+  for (const start = performance.now(); canceled < 1 && performance.now() - start < 5000;) {
+    await sleep(50);
+    canceled = (await stats()).canceled - before;
+  }
   await sleep(100);
   equal((await stats()).canceled - before, 1, "requests the server saw being canceled");
   await control("delay_ms=0");

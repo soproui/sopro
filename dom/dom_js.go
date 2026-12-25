@@ -431,6 +431,10 @@ func OnMediaChange(query string, handler func(matches bool)) (off func()) {
 	})
 }
 
+// Touch reports whether a pointer event came from a finger on a touch
+// screen, and not from a mouse or a pen.
+func (e Event) Touch() bool { return e.v.Get("pointerType").String() == "touch" }
+
 // AltKey reports whether Alt was held during a keyboard or mouse event.
 func (e Event) AltKey() bool { return e.v.Get("altKey").Bool() }
 

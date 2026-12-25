@@ -1187,6 +1187,151 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- Menus: a bar, a menu at a point and menus inside menus ----
+  {
+    let f = await loadFrame(1000, "/ui/menus", "menubar-demo");
+    let d = f.contentDocument, w = f.contentWindow;
+    const key = (name, init = {}) => {
+      const e = new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init });
+      d.activeElement.dispatchEvent(e);
+      return e;
+    };
+    const focusText = () => d.activeElement.textContent.trim();
+    const box = (el) => el.getBoundingClientRect();
+
+    // The bar.
+    const demo = q("menubar-demo", d);
+    const bar = demo.querySelector("[role=menubar]");
+    const titles = [...bar.querySelectorAll(".sopro-menubar-item")];
+    const menus = (root = demo) => [...root.querySelectorAll("[role=menu]")];
+    equal(titles.map((t) => t.textContent).join(","), "File,Edit,View", "the titles of the bar");
+    equal(titles.map((t) => t.tabIndex).join(","), "0,-1,-1", "the bar is one stop of Tab");
+    a11y("a menu bar, closed", d);
+    titles[0].focus();
+    key("ArrowRight");
+    assert(d.activeElement === titles[1] && menus().length === 0, "the arrows move between the titles while every menu is closed");
+    equal(titles.map((t) => t.tabIndex).join(","), "-1,0,-1", "and Tab stops where they left");
+    key("ArrowLeft");
+    key("ArrowDown");
+    equal(menus().length, 1, "the down arrow opens a menu");
+    equal(focusText(), "NewCtrl+N", "at its first item");
+    equal(titles[0].getAttribute("aria-expanded"), "true", "and says so");
+    assert(Math.abs(box(menus()[0]).top - box(titles[0]).bottom) < 8 && Math.abs(box(menus()[0]).left - box(titles[0]).left) < 2, "the menu is under its title");
+    a11y("a menu bar with a menu open", d);
+    key("ArrowDown"); key("ArrowDown");
+    assert(focusText().startsWith("Export"), "the arrows go down the items: " + focusText());
+    key("ArrowRight");
+    equal(focusText(), "PDF", "on an item that opens a menu, the arrow opens it");
+    equal(menus().length, 2, "beside the first");
+    const sub = menus()[1], parent = d.activeElement.closest(".sopro-submenu");
+    assert(box(sub).left >= box(parent).right - 2 && Math.abs(box(sub).top - box(parent).top) < 12, "the menu inside is beside its item");
+    a11y("a menu inside a menu", d);
+    key("ArrowLeft");
+    assert(focusText().startsWith("Export") && menus().length === 1, "the opposite arrow closes it");
+    key("ArrowRight"); key("ArrowRight");
+    assert(menus().length === 1 && focusText() === "UndoCtrl+Z", "from an item that opens nothing, the arrow goes to the next menu: " + focusText());
+    key("ArrowDown");
+    d.activeElement.click();
+    equal(q("menubar-chosen", d).textContent, "Chosen: Redo", "an item runs");
+    assert(menus().length === 0 && d.activeElement === titles[1], "and the menu closes, with the focus on its title");
+    titles[0].click();
+    equal(menus().length, 1, "a click opens a menu");
+    titles[2].dispatchEvent(new w.MouseEvent("mouseenter"));
+    assert(menus().length === 1 && titles[2].getAttribute("aria-expanded") === "true", "with one open, the pointer over another title opens that one");
+    d.body.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true }));
+    equal(menus().length, 0, "a press outside closes it");
+    titles[0].click();
+    key("Escape");
+    assert(menus().length === 0 && d.activeElement === titles[0], "Escape closes the menu and gives the focus to its title");
+
+    // The menu at a point.
+    const ctx = q("context-demo", d);
+    const cards = [...ctx.querySelectorAll(".sopro-context > :first-child")];
+    const cmenu = () => ctx.querySelector(".sopro-context-menu");
+    const secondary = (el, x, y) => {
+      const e = new w.MouseEvent("contextmenu", { clientX: x, clientY: y, bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e;
+    };
+    cards[0].scrollIntoView({ block: "center" });
+    cards[0].focus();
+    let at = box(cards[0]);
+    let e = secondary(cards[0], Math.round(at.left) + 10, Math.round(at.top) + 10);
+    assert(e.defaultPrevented, "the browser's own menu is not shown");
+    assert(cmenu(), "the secondary button opens the menu");
+    equal(cmenu().getAttribute("aria-label"), "Actions for report.pdf", "which has a name");
+    assert(Math.abs(box(cmenu()).left - (Math.round(at.left) + 10)) <= 1 && Math.abs(box(cmenu()).top - (Math.round(at.top) + 10)) <= 1, "at the point");
+    equal(focusText(), "Open", "with the focus on its first item");
+    a11y("a context menu", d);
+    key("ArrowDown"); key("ArrowDown"); key("ArrowDown"); key("ArrowDown");
+    equal(focusText(), "Open", "the arrows go over the items and around, not over the separator");
+    key("Escape");
+    assert(!cmenu() && d.activeElement === cards[0], "Escape closes it and gives the focus back");
+    // Near the corner of the window it opens to the other side of the point.
+    e = secondary(cards[1], w.innerWidth - 4, w.innerHeight - 4);
+    let m = box(cmenu());
+    assert(m.right <= w.innerWidth && m.bottom <= w.innerHeight, `near the corner the menu stays in the window: ${m.right}x${m.bottom} in ${w.innerWidth}x${w.innerHeight}`);
+    assert(Math.abs(m.right - (w.innerWidth - 4)) <= 1 && Math.abs(m.bottom - (w.innerHeight - 4)) <= 1, "on the other side of the point");
+    equal(cmenu().getAttribute("aria-label"), "Actions for budget.xlsx", "it is the menu of what was clicked");
+    [...cmenu().querySelectorAll("[role=menuitem]")].find((i) => i.textContent.startsWith("Rename")).click();
+    equal(q("context-chosen", d).textContent, "Chosen: Rename budget.xlsx", "an item runs");
+    assert(!cmenu(), "and the menu closes");
+    // The keyboard.
+    cards[2].focus();
+    at = box(cards[2]);
+    e = key("F10", { shiftKey: true });
+    assert(e.defaultPrevented && cmenu(), "Shift+F10 opens the menu of what has the focus");
+    assert(Math.abs(box(cmenu()).left - at.left) <= 1.5 && Math.abs(box(cmenu()).top - at.bottom) <= 1.5, "under it");
+    d.body.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true }));
+    assert(!cmenu(), "a press outside closes it");
+    cards[2].focus();
+    key("ContextMenu");
+    assert(cmenu(), "the menu key opens it too");
+    key("Escape");
+
+    // Menus inside the menu of a dropdown.
+    const drop = q("submenu-demo", d);
+    drop.querySelector(".sopro-dropdown-trigger").click();
+    const item = await until(() => drop.querySelector(".sopro-submenu-trigger"), "the dropdown opens");
+    item.parentNode.dispatchEvent(new w.MouseEvent("mouseenter"));
+    equal(menus(drop).length, 2, "the pointer over the item opens its menu");
+    equal(focusText(), "Copy link", "without taking the focus");
+    item.parentNode.dispatchEvent(new w.MouseEvent("mouseleave"));
+    equal(menus(drop).length, 1, "and closes it when it leaves");
+    item.click();
+    assert(menus(drop).length === 2 && focusText() === "Email", "a click opens it and leaves the first menu open");
+    key("Escape");
+    assert(menus(drop).length === 1 && d.activeElement === item, "Escape closes the menu inside only");
+    item.click();
+    key("ArrowDown");
+    d.activeElement.click();
+    equal(q("submenu-chosen", d).textContent, "Chosen: Send by chat", "an item of the menu inside runs");
+    equal(menus(drop).length, 0, "and every menu closes");
+    f.remove();
+
+    // From right to left the menu inside opens to the left.
+    f = await loadFrame(1000, "/ui/menus", "menubar-demo");
+    d = f.contentDocument; w = f.contentWindow;
+    d.documentElement.dir = "rtl";
+    const rbar = q("menubar-demo", d);
+    const first = rbar.querySelector(".sopro-menubar-item");
+    first.focus();
+    key("ArrowLeft");
+    equal(focusText(), "Edit", "from right to left, the left arrow goes to the next title");
+    key("ArrowRight"); key("ArrowDown"); key("ArrowDown"); key("ArrowDown"); key("ArrowLeft");
+    equal(focusText(), "PDF", "and opens the menu inside");
+    const rsub = [...rbar.querySelectorAll("[role=menu]")][1];
+    assert(box(rsub).right <= box(d.activeElement.closest(".sopro-submenu")).left + 2, "which is on the left of its item");
+    f.remove();
+
+    // On a phone nothing makes the page scroll sideways.
+    f = await loadFrame(380, "/ui/menus", "menubar-demo");
+    d = f.contentDocument;
+    q("menubar-demo", d).querySelector(".sopro-menubar-item").click();
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "menus: no sideways scroll on a phone");
+    f.remove();
+  }
+
   // ---- Tabs ----
   {
     let f = await loadFrame(1000, "/ui/tabs", "tabs-demo");

@@ -454,6 +454,7 @@ type Event struct {
 	KeyName          string
 	Shift            bool
 	Alt              bool
+	Finger           bool // what Touch returns
 	TargetValue      string
 	TargetChecked    bool
 	Input            string // what InputType returns
@@ -477,6 +478,9 @@ func (e Event) StopPropagation() {
 		*e.stopped = true
 	}
 }
+
+// Touch reports whether the event is said to come from a finger.
+func (e Event) Touch() bool { return e.Finger }
 
 // AltKey reports whether Alt was held during the event.
 func (e Event) AltKey() bool { return e.Alt }
