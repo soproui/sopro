@@ -576,6 +576,20 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
   font: inherit;
   transition: border-color var(--sopro-duration);
 }
+.sopro-select { appearance: none; padding-inline-end: calc(var(--sopro-control-padding) + 1.2em); }
+.sopro-select-wrap { position: relative; display: block; min-width: 0; }
+.sopro-select-wrap::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: calc(var(--sopro-control-padding) + 0.15em);
+  top: 50%;
+  width: 0.42em;
+  height: 0.42em;
+  border: solid var(--sopro-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
 .sopro-input::placeholder { color: var(--sopro-muted); opacity: 1; }
 .sopro-input:hover { border-color: color-mix(in srgb, var(--sopro-border) 60%, var(--sopro-foreground)); }
 .sopro-input:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -655,6 +669,66 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
   padding: 0;
   border: 0;
 }
+
+.sopro-radio-group--inline, .sopro-field--inline > .sopro-radio-group {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+
+/* ---- Fieldset and form section ---- */
+/* @when sopro-fieldset sopro-form-section */
+.sopro-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-md);
+}
+.sopro-fieldset-legend {
+  padding: 0 6px;
+  margin-inline-start: -6px;
+  font-weight: var(--sopro-font-weight-bold);
+}
+.sopro-fieldset > .sopro-help { margin: 0 0 12px; }
+.sopro-fieldset:disabled > .sopro-fieldset-legend { color: var(--sopro-muted); }
+.sopro-fieldset-body { display: grid; gap: 14px; min-width: 0; }
+.sopro-fieldset-body > * { min-width: 0; }
+@media (min-width: 640px) {
+  .sopro-fieldset-body--columns { grid-template-columns: repeat(var(--sopro-columns), minmax(0, 1fr)); align-items: start; }
+}
+.sopro-form-section { display: grid; gap: 16px; min-width: 0; }
+.sopro-form-section + .sopro-form-section {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: var(--sopro-border-width) solid var(--sopro-border);
+}
+.sopro-form-section-head { display: grid; gap: 4px; align-content: start; }
+.sopro-form-section-title { margin: 0; font-size: 1.1em; font-weight: var(--sopro-font-weight-bold); }
+@media (min-width: 768px) {
+  .sopro-form-section--aside { grid-template-columns: minmax(12em, 1fr) minmax(0, 2fr); gap: 16px 32px; }
+}
+
+/* ---- Controls joined in a row ---- */
+/* @when sopro-control-row */
+.sopro-control-row { display: flex; min-width: 0; }
+.sopro-control-row--grid { display: grid; }
+.sopro-control-row > * { min-width: 0; }
+.sopro-control-row > .sopro-field { flex: 1 1 0; }
+.sopro-control-row > .sopro-btn { flex: none; }
+.sopro-control-row > :not(:first-child) { margin-inline-start: calc(-1 * var(--sopro-border-width)); }
+.sopro-control-row > :not(:first-child) .sopro-input,
+.sopro-control-row > .sopro-btn:not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.sopro-control-row > :not(:last-child) .sopro-input,
+.sopro-control-row > .sopro-btn:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+/* The focused control shows all of its outline over its neighbors. */
+.sopro-control-row .sopro-input:focus, .sopro-control-row > .sopro-btn:focus-visible { position: relative; z-index: 1; }
 
 /* ---- Table ---- */
 /* @when sopro-table */

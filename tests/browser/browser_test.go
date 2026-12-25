@@ -28,6 +28,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -213,6 +214,7 @@ func runInBrowser(t *testing.T, dist string, script []byte, browser string, secu
 	index = bytes.Replace(index, []byte("</body>"), []byte(`<script src="/__harness.js"></script></body>`), 1)
 
 	results := make(chan result, 1)
+	var started atomic.Bool
 	files := static.Handler(dist)
 	backend := api.New() // the example API, with fresh data for every run
 	if secured {
@@ -230,6 +232,13 @@ func runInBrowser(t *testing.T, dist string, script []byte, browser string, secu
 		case "/__harness.js":
 			w.Header().Set("Content-Type", "text/javascript")
 			w.Write(script)
+		case "/__start":
+			if started.CompareAndSwap(false, true) {
+				io.WriteString(w, "run")
+			} else {
+				t.Logf("%s loaded the page again; that load does not run the scenario", browser)
+				io.WriteString(w, "skip")
+			}
 		case "/__result":
 			body, _ := io.ReadAll(r.Body)
 			var res result

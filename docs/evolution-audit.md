@@ -190,7 +190,7 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 2. Locale provider: done. `ui.Locale` and `ui.SetLocale`, `locale/ptbr`, formatting helpers, `ui.Fold`.
 3. Input: done. Prefix, suffix, clear button, read-only, loading, counter and label positions (above, beside, floating, inset), with `ui.WithFields` for a whole form. `Input`, `TextArea` and `Select` now share the field shell of the other controls.
 4. Masks: done. `ui.NewMask` with alternatives and `Input.Mask`; CPF, CNPJ (alphanumeric), CEP and phone with check digits in `locale/ptbr`. Date, time and number masks come with their own controls (steps 7 and `NumberInput`).
-5. `Fieldset` and `FormSection`; `CheckboxGroup`; `InputGroup`.
+5. Grouping: done. `Fieldset`, `FormSection`, `CheckboxGroup` and `InputGroup`.
 6. Form engine: asynchronous validation with cancellation, cross-field rules, field arrays, unsaved-changes guard.
 7. Calendar core, then `DatePicker` on top of it with range, month, year, disabled dates and presets; `TimePicker` and `DateTimePicker` after.
 8. Tabs: positions, styles, closable, overflow, mount strategies.

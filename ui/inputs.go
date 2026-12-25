@@ -176,9 +176,17 @@ func (b *fieldBase[S]) frame(ctx *core.Context, shown reactive.Value[string], bu
 		plain := decorate
 		decorate = func(el *html.Element) *html.Element { return plain(el).Attr("placeholder", " ") }
 	}
+	// A control without a label is named by its aria-label, as inside an
+	// InputGroup: no empty <label> is left behind.
+	var label core.Component
+	labelID := ""
+	if b.label != "" {
+		labelID = id + "-label"
+		label = html.Label(b.labelParts()...).Attr("for", id).ID(id + "-label").Class("sopro-label")
+	}
 	root := html.Div(
-		html.Label(b.labelParts()...).Attr("for", id).ID(id+"-label").Class("sopro-label"),
-		build(fieldFrame{id: id, labelID: id + "-label", decorate: decorate}),
+		label,
+		build(fieldFrame{id: id, labelID: labelID, decorate: decorate}),
 		help,
 		counter,
 		html.P(html.TextOf(shown)).ID(id+"-error").Class("sopro-field-error").Attr("aria-live", "polite"),
@@ -261,7 +269,7 @@ func (a *adorn[S]) wrap(el *html.Element, clear Component) core.Component {
 // attach ties a field to its mounted control, for focus on validation, and
 // to the control's disabled state.
 func attach[T any](ctx *core.Context, f *Field[T], control *html.Ref, disabled reactive.Value[bool]) {
-	f.disabled = disabled
+	f.disabled = withinFieldset(ctx, disabled)
 	ctx.OnMount(func() { f.node, _ = control.Node() })
 	ctx.OnCleanup(func() { f.node, f.disabled = dom.Node{}, nil })
 }

@@ -136,9 +136,15 @@ const meanMicros = (n, fn) => {
 };
 
 // scenario runs an async test body and reports its metrics, or its failure.
+//
+// A browser may load the page more than once (Firefox on Linux was seen to
+// do it, with both copies running at the same time against one server), so
+// the server says which load runs the scenario: the first to ask.
 const scenario = (body) =>
-  body()
-    .then((metrics) => post({ ok: true, userAgent: navigator.userAgent, metrics }))
+  fetch("/__start", { method: "POST" })
+    .then((r) => r.text(), () => "")
+    .then((answer) => answer === "skip" ? null : body()
+      .then((metrics) => post({ ok: true, userAgent: navigator.userAgent, metrics })))
     .catch(fail);
 
 // ---- Accessibility audit ----

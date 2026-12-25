@@ -124,6 +124,10 @@ func (c *Control) ClearLabel(text string) *Control { c.clearLabel = text; return
 // were typed, as "12/200", under the control.
 func (c *Control) Counter(max int) *Control { c.limit = max; return c }
 
+// Inline lays the options of a RadioGroup in a row that wraps, instead of
+// one per line.
+func (c *Control) Inline() *Control { return c.Class("sopro-field--inline") }
+
 // Mask formats the text of an Input as it is typed. The field holds the
 // text without the literals of the mask; validate it with MaskComplete.
 // A mask made only of digits asks a phone for the numeric keyboard.
@@ -250,7 +254,9 @@ func (c *Control) mountText(ctx *core.Context) dom.Node {
 			el.On(event, func(e dom.Event) { f.Set(e.Value()) })
 		}
 		if !typed {
-			return el
+			// The arrow is drawn by the wrapper: a <select> with its
+			// native appearance ignores the radius of the theme in Safari.
+			return html.Span(el).Class("sopro-select-wrap")
 		}
 		var clear Component
 		if c.clearable {
@@ -280,7 +286,7 @@ func (c *Control) mountText(ctx *core.Context) dom.Node {
 		}
 		return c.wrap(el, clear)
 	})
-	f.disabled = c.disabled
+	f.disabled = withinFieldset(ctx, c.disabled)
 	// The value is applied once the element has its children, so that a
 	// <select> already has the option to select. Writing an unchanged
 	// value is skipped: it would move the caret while the user types.

@@ -459,6 +459,67 @@ scenario(async () => {
     equal(masked().value, "(11) 33334-4445", "eleven: a mobile");
     a11y("playground, a masked input", d);
     f.remove();
+
+    // Form structure: fieldset, section, checkbox group, joined controls.
+    f = await loadFrame(1000, "/ui/form-structure", "group-demo");
+    d = f.contentDocument;
+    const g = () => q("group-demo", d);
+    const press = (text) => [...g().querySelectorAll("button")].find((b) => b.textContent === text).click();
+    const verdict = () => g().querySelector(".sopro-muted").textContent;
+    const set = () => g().querySelector("fieldset.sopro-fieldset");
+    equal(set().querySelector("legend").textContent, "Contact", "the fieldset has its caption");
+    equal(d.getElementById(set().getAttribute("aria-describedby")).textContent, "How we reach you about an order.", "and is described by its help");
+    const row = () => g().querySelector(".sopro-control-row");
+    const parts = () => [row().querySelector("select"), row().querySelector("input"), row().querySelector("button")];
+    const rects = parts().map((el) => el.getBoundingClientRect());
+    assert(rects.every((r, i) => i === 0 || Math.abs(r.left - rects[i - 1].right) <= 1.5), "joined controls touch: " + rects.map((r) => r.left + "-" + r.right).join(" "));
+    assert(rects.every((r) => Math.abs(r.top - rects[0].top) < 1 && Math.abs(r.height - rects[0].height) < 1), "at the same height");
+    const corners = parts().map((el) => ["Left", "Right"].map((side) => parseFloat(getComputedStyle(el)["borderTop" + side + "Radius"]) > 0 ? "round" : "square").join("-"));
+    equal(corners.join(), "round-square,square-square,square-round", "only the outer corners of the row are round");
+    const joined = row().parentElement;
+    equal(joined.getAttribute("role"), "group", "the row is a group");
+    equal(d.getElementById(joined.getAttribute("aria-labelledby")).textContent, "Phone", "named by its label");
+    equal(joined.querySelectorAll("label").length, 0, "the controls inside have no label element of their own");
+
+    const boxes = () => [...g().querySelectorAll("input.sopro-checkbox")];
+    equal(boxes().map((b) => b.checked).join(), "true,true,false", "the boxes follow the field");
+    assert(Math.abs(boxes()[0].getBoundingClientRect().top - boxes()[2].getBoundingClientRect().top) < 1, "inline: the options are in a row");
+    boxes()[0].click();
+    boxes()[1].click();
+    press("Validate");
+    equal(verdict(), "invalid", "nothing checked and no name: invalid");
+    equal([...g().querySelectorAll(".sopro-field-error")].map((e) => e.textContent).filter(Boolean).join("|"),
+      "Enter a name|Pick at least one day", "each control shows its error");
+    equal(boxes()[0].getAttribute("aria-invalid"), "true", "the boxes are marked invalid");
+    a11y("form structure, a fieldset with errors", d);
+
+    knobOf(d, "Options in a row").click();
+    assert(boxes()[2].getBoundingClientRect().top > boxes()[0].getBoundingClientRect().bottom - 1, "not inline: one option per line");
+    knobOf(d, "Disabled (Fieldset)").click();
+    assert(set().disabled && g().querySelector("input.sopro-input").matches(":disabled") && boxes()[0].matches(":disabled"),
+      "a disabled fieldset disables what is inside");
+    press("Validate");
+    equal(verdict(), "valid", "and its fields are left out of validation");
+    a11y("form structure, a disabled fieldset", d);
+    knobOf(d, "Disabled (Fieldset)").click();
+    setKnob(f, "Columns", "2");
+    const fields = () => [...g().querySelector(".sopro-fieldset-body").children].map((el) => el.getBoundingClientRect());
+    assert(Math.abs(fields()[0].top - fields()[1].top) < 1 && fields()[1].left > fields()[0].right, "two columns");
+
+    setKnob(f, "Container", "FormSection");
+    const sec = () => g().querySelector("section.sopro-form-section");
+    equal(d.getElementById(sec().getAttribute("aria-labelledby")).textContent, "Contact", "a section named by its heading");
+    equal(d.getElementById(sec().getAttribute("aria-labelledby")).tagName, "H2", "which is a heading");
+    knobOf(d, "Aside (FormSection)").click();
+    const head = () => sec().querySelector(".sopro-form-section-head").getBoundingClientRect();
+    assert(head().right <= sec().querySelector(".sopro-fieldset-body").getBoundingClientRect().left, "aside: the heading is beside the controls");
+    a11y("form structure, a section", d);
+    f.remove();
+
+    f = await loadFrame(380, "/ui/form-structure", "group-demo");
+    d = f.contentDocument;
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "form structure: no sideways scroll on a phone");
+    f.remove();
   }
 
   // ---- The menu filter and the cards of the first page ----

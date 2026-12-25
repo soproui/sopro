@@ -17,12 +17,15 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `locale/ptbr`: masks `CPF`, `CNPJ` (letters and digits), `CPFOrCNPJ`, `CEP` and `Phone`, and `ValidCPF`, `ValidCNPJ`, `CheckCPF`, `CheckCNPJ`, `CheckCPFOrCNPJ`, which verify check digits.
 - `dom.Node.Caret`, `SetCaret` and `dom.Event.InputType`.
 - The browser tests run in Firefox (`SOPRO_BROWSERS=firefox`, headless), locally and in CI. One check was written for what Chrome and Safari do and was corrected: a request aborted before it is sent never reaches the server in Firefox.
+- `ui.Fieldset` (a caption for a set of controls; `Disabled` disables them and leaves their fields out of validation), `ui.FormSection` (a part of a long form with a heading, optionally beside its controls), `ui.CheckboxGroup` (checkboxes bound to a list field) and `ui.InputGroup` (controls joined in one row under one label). `RadioGroup` and `CheckboxGroup` have `Inline`.
 - `tests/conventions` and `TestSmallStack`: guards for the stack fix below.
 
 ### Changed
 
 - `ui.DateEN` and `ui.DatePT` are gone. The date picker follows the application's locale; use `ui.English.Date` and `ptbr.Locale.Date` where a `DateLocale` is needed.
 - `CurrencyInput` takes its separators and symbol from the locale; `Format` and `Symbol` override them.
+- `Select` draws its own arrow and is wrapped in `.sopro-select-wrap`. With its native appearance Safari gave it corners of 5px whatever the theme said.
+- A control without `Label` no longer renders an empty `<label>`; name it with `Attr("aria-label", ...)`.
 - `Input`, `TextArea` and `Select` are built on the same field shell as the other controls: the label has an id and the control is wrapped in `.sopro-input-wrap` or `.sopro-input-group` when it has tools or adornments. The currency symbol of `CurrencyInput` is now a prefix.
 
 ### Fixed
