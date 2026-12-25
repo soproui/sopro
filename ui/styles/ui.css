@@ -778,6 +778,37 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-sort-place { min-width: 1ch; color: var(--sopro-muted); font-size: 0.8em; font-variant-numeric: tabular-nums; }
 .sopro-sort-place:empty { display: none; }
 
+/* ---- A value edited where it is shown ---- */
+/* @when sopro-editcell */
+.sopro-editcell { display: block; min-width: 0; }
+/* The text of the value lines up with the text of the other cells. */
+.sopro-editcell-value, .sopro-editcell-input { width: calc(100% + 14px); margin: 0 -7px; }
+.sopro-editcell-value {
+  display: block;
+  min-height: calc(var(--sopro-control-height) - 8px);
+  padding: 2px 6px;
+  border: var(--sopro-border-width) dashed transparent;
+  border-radius: var(--sopro-radius-sm, 4px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+.sopro-editcell-value:hover { border-color: var(--sopro-border); }
+.sopro-editcell-value:focus-visible { outline: 2px solid var(--sopro-primary); outline-offset: -2px; }
+.sopro-editcell-input {
+  min-width: 0;
+  height: calc(var(--sopro-control-height) - 8px);
+  padding-inline: 6px;
+}
+.sopro-editcell.is-end .sopro-editcell-value, .sopro-editcell.is-end .sopro-editcell-input { text-align: end; }
+.sopro-editcell-error { display: block; margin-top: 2px; color: var(--sopro-danger); font-size: 0.85em; white-space: normal; }
+.sopro-editcell-error:empty { display: none; }
+
 /* ---- Number, currency and grouped inputs ---- */
 /* @when sopro-input-group */
 .sopro-input-group { display: flex; align-items: stretch; }

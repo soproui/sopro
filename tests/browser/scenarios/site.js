@@ -1116,6 +1116,68 @@ scenario(async () => {
     put(long.querySelector(".sopro-filter"), "cedar");
     await until(() => lfoot.textContent.startsWith("2857 entries"), "twenty thousand rows are filtered as one types: " + lfoot.textContent);
     assert(lrows().length < 30 && lrows().every((r) => cells(r)[1].startsWith("Cedar")), "and only the rows in view exist");
+
+    // Cells edited in place, and the rows exported as CSV.
+    const edit = q("editing-demo", d);
+    const efoot = edit.querySelector("tfoot");
+    const ecell = (label) => edit.querySelector(`.sopro-editcell-value[aria-label^="${label}:"]`);
+    const efield = () => edit.querySelector(".sopro-editcell-input");
+    const press = (el, key) => el.dispatchEvent(new w.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    assert(efoot.textContent.includes("12 entries") && efoot.textContent.includes("3642"), "the total before any edit: " + efoot.textContent);
+    ecell("Amount of entry 2").click();
+    let field = await until(efield, "a click opens a field in the cell");
+    equal(field.type, "number", "of the type asked for");
+    equal(field.value, "137", "with the value of the cell");
+    assert(d.activeElement === field, "which takes the focus");
+    assert(!ecell("Amount of entry 2"), "in the place of the value");
+    field.value = "-5";
+    press(field, "Enter");
+    await until(() => field.parentNode.querySelector(".sopro-editcell-error").textContent === "A whole number, zero or more", "a value that is not accepted says why");
+    equal(field.getAttribute("aria-invalid"), "true", "and marks the field");
+    assert(efield() === field && efoot.textContent.includes("3642"), "and nothing is stored");
+    a11y("a cell being edited, with a refused value", d);
+    field.value = "1137";
+    press(field, "Enter");
+    await until(() => ecell("Amount of entry 2") && ecell("Amount of entry 2").textContent === "1137", "Enter stores the value");
+    assert(!efield(), "and closes the field");
+    assert(d.activeElement === ecell("Amount of entry 2"), "the focus goes back to the cell, in the row that was drawn again");
+    assert(efoot.textContent.includes("4642"), "and the total follows: " + efoot.textContent);
+
+    press(ecell("Account of entry 1"), "F2");
+    field = await until(efield, "F2 opens the field too");
+    field.value = "Changed";
+    press(field, "Escape");
+    await until(() => !efield(), "Escape closes the field");
+    equal(ecell("Account of entry 1").textContent, "Amber Supplies 1", "and gives up what was typed");
+
+    ecell("City of entry 3").click();
+    field = await until(efield, "a cell with options opens a select");
+    equal(field.tagName, "SELECT", "a select");
+    equal(field.value, "Recife", "at the value of the cell");
+    field.value = "Porto";
+    field.dispatchEvent(new w.FocusEvent("blur"));
+    await until(() => ecell("City of entry 3") && ecell("City of entry 3").textContent === "Porto", "leaving the field stores the value");
+    put(edit.querySelector("select.sopro-filter"), "Porto", "change");
+    await until(() => efoot.textContent.includes("4 entries"), "the filters see the new value: " + efoot.textContent);
+    a11y("a grid with cells that are edited", d);
+
+    // The file is taken before the browser saves it.
+    const saved = {};
+    const createURL = w.URL.createObjectURL, clickLink = w.HTMLAnchorElement.prototype.click;
+    w.URL.createObjectURL = (blob) => { saved.blob = blob; return "blob:sopro-test"; };
+    w.HTMLAnchorElement.prototype.click = function () { saved.name = this.download; };
+    [...edit.querySelectorAll("button")].find((b) => b.textContent === "Export CSV").click();
+    w.URL.createObjectURL = createURL;
+    w.HTMLAnchorElement.prototype.click = clickLink;
+    equal(saved.name, "ledger.csv", "the name of the exported file");
+    equal(saved.blob.type, "text/csv;charset=utf-8", "its type");
+    const bytes = new Uint8Array(await saved.blob.arrayBuffer());
+    assert(bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF, "it starts with a byte order mark");
+    const lines = new TextDecoder().decode(bytes).split("\r\n");
+    equal(lines[0], "Entry,Account,City,Amount", "the titles");
+    equal(lines.length, 6, "every row that passes the filters, and a last line break");
+    assert(lines.includes("2,Birch & Sons 2,Porto,1137") && lines.includes("3,Cedar Logistics 3,Porto,174"), "with what was edited: " + lines.join(" | "));
+    equal(q("editing-exported", d).textContent, "Exported 4 rows to ledger.csv", "what the page says");
     f.remove();
 
     // On a phone the grid scrolls sideways inside its box, not the page.

@@ -161,5 +161,6 @@ ui.ReorderColumns(grid, nil) // and moved
 ui.VirtualRows(grid, 40, ui.Px(360))`),
 			prose("A grid with virtual rows takes `Filtered()` instead of `Rows()`: there are no pages, the titles and the filters stay at the top and the totals at the bottom while the rows scroll. Twenty thousand rows are filtered and sorted as you type."),
 		),
+		editingSection(),
 	)
 }

@@ -691,3 +691,30 @@ func CopyText(text string, done func(ok bool)) {
 	liveCallbacks += 2
 	clipboard.Call("writeText", text).Call("then", onOK, onError)
 }
+
+// Download gives the user content as a file with the given name and MIME
+// type, through the browser's own downloads. Browsers allow it in response
+// to a user's action.
+func Download(name, mime, content string) {
+	global := js.Global()
+	parts := global.Get("Array").New()
+	// A byte order mark at the start of a Go string is dropped on its way
+	// to JavaScript, so it is put back from this side.
+	if len(content) >= 3 && content[:3] == "\xEF\xBB\xBF" {
+		parts.Call("push", global.Get("String").Call("fromCharCode", 0xFEFF))
+		content = content[3:]
+	}
+	parts.Call("push", content)
+	options := global.Get("Object").New()
+	options.Set("type", mime)
+	url := global.Get("URL").Call("createObjectURL", global.Get("Blob").New(parts, options))
+	link := document.Call("createElement", "a")
+	link.Set("href", url)
+	link.Set("download", name)
+	document.Get("body").Call("appendChild", link)
+	link.Call("click")
+	link.Call("remove")
+	// The browser reads the content after the click, so the address is
+	// given back a while later.
+	SetTimeout(30000, func() { global.Get("URL").Call("revokeObjectURL", url) })
+}

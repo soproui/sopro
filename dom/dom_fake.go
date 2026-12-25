@@ -660,6 +660,7 @@ func Reset() {
 	liveCallbacks -= len(mediaListeners)
 	clear(mediaListeners)
 	clear(storage)
+	downloads = nil
 	for _, t := range timers {
 		if !t.done {
 			liveCallbacks--
@@ -878,3 +879,16 @@ func Href(path string) string {
 	}
 	return base + path
 }
+
+// File is what was given to Download.
+type File struct{ Name, MIME, Content string }
+
+var downloads []File
+
+// Download keeps the file where Downloads returns it.
+func Download(name, mime, content string) {
+	downloads = append(downloads, File{name, mime, content})
+}
+
+// Downloads returns the files given to Download since the last Reset.
+func Downloads() []File { return downloads }
