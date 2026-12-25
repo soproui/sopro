@@ -207,7 +207,7 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
     - 12c, editing and export: done. `EditCell` is a component for the cell of a column, not a feature of the grid, and `CSV` a function over the rows, so neither adds a byte to an application that does not use them (the reference application did not change). The browser test found that a byte order mark at the start of a Go string is dropped on its way to JavaScript; `dom.Download` puts it back. Not done: editing of a whole row, moving between cells with the arrows, XLSX.
 13. Navigation, in three parts.
     - 13a, menus: done. `ContextMenu`, `MenuBar` with `Menu`, `SubMenu`, `MenuSeparator` and `MenuItemKeys`. They are new components beside `Dropdown`, which was left as it was so that an application with only a dropdown does not grow; `SubMenu` handles its own keys and stops them, which is what lets it work inside the three kinds of menu without them knowing. Tried with a real mouse and keyboard in Chrome; the long press was not tried on a touch screen.
-    - 13b: stepper, command palette and global shortcuts.
+    - 13b, stepper, palette and shortcuts: done. `Stepper`, `CommandPalette`, `Shortcut` and `ShortcutLabel`. The stepper leaves the Back and Next buttons, and the check of each step, to the application. The palette is a native `<dialog>` with a combobox over a listbox. Two texts were added to `Locale`, which every application carries.
     - 13c: `WorkspaceTabs` in the admin kit.
 14. Overlays: drawer on four sides, bottom sheet, floating window.
 15. Client: timeout, upload with progress, download; `FileUpload`.

@@ -32,6 +32,11 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - CSV: `ui.CSV(rows, columns...)` and `ui.CSVWith(separator, ...)` build the text (RFC 4180), and `ui.DownloadCSV(name, csv)` gives it to the user as a UTF-8 file. `dom.Download(name, mime, content)` gives any text as a file.
 - Menus: `ui.ContextMenu(label, target, items...)` opens a menu of the application at the point of a click with the secondary button, under what has the focus with Shift+F10 or the menu key, and after a long press on a touch screen. `ui.MenuBar(menus...)`, with one `ui.Menu(label, items...)` for each title, is a bar of menus with the keyboard of a desktop application. `ui.SubMenu(label, items...)` is an item that opens a menu beside it, `ui.MenuSeparator()` a line between groups and `ui.MenuItemKeys(label, keys)` an item that shows its shortcut; the three work in a `Dropdown` too, which did not change.
 - `dom.Event.Touch` reports whether a pointer event came from a finger.
+- `ui.Stepper(current, steps...)` shows the steps of a task, numbered and in order, with the content of the current one. The application moves it by a signal; the steps before the current one are marked as completed, `Step.Invalid` marks one with something to correct, and `Free` and `Vertical` change how it is walked and laid out.
+- `ui.CommandPalette(open, label, commands...)` is a dialog where the user types to find a command, by its label, group or keywords, whatever the case and the accents, and runs it with Enter.
+- `ui.Shortcut(keys, fn)` is a component that shows nothing and calls `fn` when the keys are pressed anywhere while it is mounted; `mod` is Command on Apple devices and Ctrl on the others. `ui.ShortcutLabel(keys)` writes the keys as the user reads them on the device.
+- `dom.Event.CtrlKey`, `MetaKey` and `Editable`, and `dom.Apple`.
+- Locale: `StepDone` and `StepInvalid`.
 - `dom.Node.Overflow`, `ScrollPage`, `OnResize`, `Extent`, `Box`, `RTL`, `ScrollTop` and `SetScrollTop`, and `dom.Event.Point` and `AltKey`.
 - `tests/conventions` and `TestSmallStack`: guards for the stack fix below.
 

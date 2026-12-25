@@ -1332,6 +1332,149 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- Stepper ----
+  {
+    let f = await loadFrame(1000, "/ui/stepper", "stepper-demo");
+    let d = f.contentDocument, w = f.contentWindow;
+    const demo = q("stepper-demo", d);
+    const steps = () => [...demo.querySelectorAll(".sopro-step")];
+    const buttons = () => [...demo.querySelectorAll(".sopro-step-button")];
+    const marks = () => [...demo.querySelectorAll(".sopro-step-mark")].map((m) => m.textContent).join(" ");
+    const panel = () => demo.querySelector(".sopro-step-panel");
+    const act = (text) => [...demo.querySelectorAll("button.sopro-btn")].find((b) => b.textContent === text);
+    const fill = (text) => { const i = panel().querySelector("input"); i.value = text; i.dispatchEvent(new w.Event("input", { bubbles: true })); };
+    equal(demo.querySelector("ol").getAttribute("aria-label"), "Sign up", "the steps are a named list");
+    equal(marks(), "1 2 3", "numbered");
+    equal(buttons()[0].getAttribute("aria-current"), "step", "the first is the current one");
+    assert(!buttons()[0].disabled && buttons()[1].disabled && buttons()[2].disabled, "the steps not reached yet cannot be clicked");
+    assert(act("Back").disabled, "there is nowhere to go back to");
+    const line = steps().map((s) => Math.round(s.getBoundingClientRect().top));
+    assert(line[0] === line[1] && line[1] === line[2], "the steps are in a row: " + line);
+    a11y("a stepper at its first step", d);
+    act("Next").click();
+    equal(buttons()[0].getAttribute("aria-current"), "step", "the application does not go on with a step that is not right");
+    fill("Ana");
+    act("Next").click();
+    await until(() => buttons()[1].getAttribute("aria-current") === "step", "the second step");
+    equal(marks(), "✓ 2 3", "the step before is completed");
+    assert(steps()[0].querySelector(".sopro-sr-only").textContent.includes("completed"), "and says so to who does not see the mark");
+    equal(panel().getAttribute("aria-label"), "Address", "the panel has the name of its step");
+    act("Next").click();
+    await until(() => marks() === "✓ ! 3", "a step with something to correct is marked: " + marks());
+    a11y("a stepper with a step to correct", d);
+    fill("Recife");
+    act("Next").click();
+    await until(() => buttons()[2].getAttribute("aria-current") === "step", "the last step");
+    equal(marks(), "✓ ✓ 3", "what was corrected is completed");
+    equal(panel().textContent, "Name: AnaCity: Recife", "what was typed is kept by the application");
+    equal(act("Send") && act("Send").textContent, "Send", "the last step sends");
+    buttons()[0].click();
+    await until(() => panel().querySelector("input") && panel().querySelector("input").value === "Ana", "a click goes back to a step already visited, with its value");
+    assert(!buttons()[2].disabled, "and the ones visited stay within reach");
+    buttons()[2].click();
+    act("Send").click();
+    equal(q("stepper-done", d).textContent, "Sent: Ana, Recife", "the task ends");
+
+    // Any order, in a column.
+    const free = q("stepper-free", d);
+    const fbuttons = [...free.querySelectorAll(".sopro-step-button")];
+    assert(fbuttons.every((b) => !b.disabled), "a free stepper lets every step be clicked");
+    const tops = [...free.querySelectorAll(".sopro-step")].map((s) => s.getBoundingClientRect().top);
+    assert(tops[0] < tops[1] && tops[1] < tops[2], "its steps are in a column");
+    const fpanel = free.querySelector(".sopro-step-panel");
+    assert(fpanel.getBoundingClientRect().left > fbuttons[0].getBoundingClientRect().right, "beside the content");
+    fbuttons[2].click();
+    await until(() => fpanel.textContent === "Who has access.", "a click goes to any step");
+    f.remove();
+
+    // In a narrow place only the current step shows its text.
+    f = await loadFrame(380, "/ui/stepper", "stepper-demo");
+    d = f.contentDocument;
+    const narrow = [...q("stepper-demo", d).querySelectorAll(".sopro-step-text")].map((t) => t.getBoundingClientRect().width > 0);
+    equal(narrow.join(","), "true,false,false", "on a phone only the current step shows its title");
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "stepper: no sideways scroll on a phone");
+    a11y("a stepper on a phone", d);
+    f.remove();
+  }
+
+  // ---- Command palette and shortcuts ----
+  {
+    let f = await loadFrame(1000, "/ui/palette", "palette-demo");
+    let d = f.contentDocument, w = f.contentWindow;
+    const apple = /^(Mac|iP)/.test(w.navigator.platform);
+    const mod = apple ? { metaKey: true } : { ctrlKey: true };
+    const key = (el, name, init = {}) => {
+      const e = new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init });
+      el.dispatchEvent(e);
+      return e;
+    };
+    const dialog = () => d.querySelector("dialog.sopro-palette");
+    const input = () => dialog().querySelector(".sopro-palette-input");
+    const options = () => [...dialog().querySelectorAll("[role=option]")];
+    const labels = () => options().map((o) => o.querySelector(".sopro-palette-label").textContent);
+    const chosen = () => { const o = options().find((x) => x.getAttribute("aria-selected") === "true"); return o ? o.querySelector(".sopro-palette-label").textContent : ""; };
+    const typeIn = (text) => { input().value = text; input().dispatchEvent(new w.Event("input", { bubbles: true })); };
+    assert(!dialog().open, "the palette starts closed");
+
+    // The shortcut opens it, and the browser's own action is canceled.
+    const opener = [...q("palette-demo", d).querySelectorAll("button")].find((b) => b.textContent.includes("Open the palette"));
+    opener.focus();
+    const e = key(d.body, "k", mod);
+    assert(e.defaultPrevented, "the keys of a shortcut are not left to the browser");
+    await until(() => dialog().open, "mod+K opens the palette");
+    assert(d.activeElement === input(), "its field has the focus");
+    equal(labels().length, 7, "every command is listed");
+    equal(labels().slice(0, 2).join("|"), "New customer|Import customers", "those of a group together");
+    equal(chosen(), "New customer", "the first one is chosen");
+    equal(input().getAttribute("aria-activedescendant"), options()[0].id, "and announced from the field");
+    a11y("the command palette, open", d);
+    key(input(), "ArrowDown");
+    equal(chosen(), "Import customers", "the arrows move over the results");
+    typeIn("cust imp");
+    equal(labels().join("|"), "Import customers", "every word typed has to be found");
+    typeIn("SALES");
+    equal(labels().join("|"), "Go to orders", "keywords count, whatever the case");
+    typeIn("zzz");
+    assert(labels().length === 0 && dialog().textContent.includes("No results"), "nothing found says so");
+    a11y("the command palette with nothing found", d);
+    typeIn("go");
+    key(input(), "ArrowDown");
+    key(input(), "Enter");
+    await until(() => !dialog().open, "Enter closes the palette");
+    equal(q("palette-ran", d).textContent, "Ran: Go to reports", "and runs the chosen command");
+    opener.click();
+    await until(() => dialog().open && labels().length === 7 && input().value === "", "the button opens it too, empty again");
+    options()[6].click();
+    await until(() => !dialog().open, "a click closes the palette");
+    equal(q("palette-ran", d).textContent, "Ran: Sign out", "and runs the command");
+
+    // Shortcuts.
+    const heard = () => q("shortcut-heard", d).textContent;
+    key(d.body, "g");
+    equal(heard(), "Heard G", "a key alone is heard");
+    key(d.body, "?", { shiftKey: true });
+    equal(heard(), "Heard ?", "a key that Shift writes");
+    const field = q("shortcut-demo", d).querySelector("input");
+    field.focus();
+    const typed = key(field, "g");
+    assert(heard() === "Heard ?" && !typed.defaultPrevented, "what is typed in a field is text, not a shortcut");
+    key(field, "F2");
+    equal(heard(), "Heard F2", "a function key is heard from a field");
+    key(field, "e", { ...mod, shiftKey: true });
+    assert(heard().startsWith("Heard ") && heard() !== "Heard F2", "and so is a shortcut with Ctrl or Command: " + heard());
+    key(d.body, "k", apple ? { ctrlKey: true } : { metaKey: true });
+    assert(!dialog().open, "mod is one key on each kind of device, not both");
+    f.remove();
+
+    f = await loadFrame(380, "/ui/palette", "palette-demo");
+    d = f.contentDocument;
+    [...q("palette-demo", d).querySelectorAll("button")].find((b) => b.textContent.includes("Open the palette")).click();
+    await until(() => d.querySelector("dialog.sopro-palette").open, "the palette opens on a phone");
+    const pb = d.querySelector("dialog.sopro-palette").getBoundingClientRect();
+    assert(pb.left >= 0 && pb.right <= d.documentElement.clientWidth, "and fits its screen");
+    f.remove();
+  }
+
   // ---- Tabs ----
   {
     let f = await loadFrame(1000, "/ui/tabs", "tabs-demo");

@@ -454,6 +454,7 @@ type Event struct {
 	KeyName          string
 	Shift            bool
 	Alt              bool
+	Ctrl, Meta       bool
 	Finger           bool // what Touch returns
 	TargetValue      string
 	TargetChecked    bool
@@ -481,6 +482,26 @@ func (e Event) StopPropagation() {
 
 // Touch reports whether the event is said to come from a finger.
 func (e Event) Touch() bool { return e.Finger }
+
+// CtrlKey reports whether the event is said to carry Ctrl.
+func (e Event) CtrlKey() bool { return e.Ctrl }
+
+// MetaKey reports whether the event is said to carry Command.
+func (e Event) MetaKey() bool { return e.Meta }
+
+// Editable reports whether the event happened on a field, a text area or a
+// select.
+func (e Event) Editable() bool {
+	return e.target != nil && (e.target.tag == "input" || e.target.tag == "textarea" || e.target.tag == "select")
+}
+
+var apple bool
+
+// Apple reports what SetApple said.
+func Apple() bool { return apple }
+
+// SetApple says whether the device is an Apple one from now on.
+func SetApple(on bool) { apple = on }
 
 // AltKey reports whether Alt was held during the event.
 func (e Event) AltKey() bool { return e.Alt }
@@ -665,6 +686,7 @@ func Reset() {
 	clear(mediaListeners)
 	clear(storage)
 	downloads = nil
+	apple = false
 	for _, t := range timers {
 		if !t.done {
 			liveCallbacks--

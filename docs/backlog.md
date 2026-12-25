@@ -30,7 +30,8 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 - Virtual rows: rows of different heights, virtual columns, loading pages while scrolling, keeping focus in a row that leaves the view, keyboard navigation between rows.
 - `Tree` with lazy children and type-ahead.
 - Menus: checked and radio items, a menu that turns to the other side when it has no room, a context menu for each row of a grid.
-- File upload, charts, stepper, command palette, calendar.
+- Stepper with optional steps and a wizard that checks each step; a command palette with commands loaded as the user types, recent commands and a second level; shortcuts made of a sequence of keys, and a list of the shortcuts of a page.
+- File upload, charts.
 - Page numbers and a page-size selector in `Pagination`.
 
 ## Application layer

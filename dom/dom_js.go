@@ -435,6 +435,31 @@ func OnMediaChange(query string, handler func(matches bool)) (off func()) {
 // screen, and not from a mouse or a pen.
 func (e Event) Touch() bool { return e.v.Get("pointerType").String() == "touch" }
 
+// CtrlKey reports whether Ctrl was held during a keyboard or mouse event.
+func (e Event) CtrlKey() bool { return e.v.Get("ctrlKey").Bool() }
+
+// MetaKey reports whether the Command key of an Apple keyboard, or the
+// Windows key, was held during a keyboard or mouse event.
+func (e Event) MetaKey() bool { return e.v.Get("metaKey").Bool() }
+
+// Editable reports whether the event happened where the user types text:
+// a field, a text area, a select or an element with contenteditable.
+func (e Event) Editable() bool {
+	target := e.v.Get("target")
+	switch target.Get("tagName").String() {
+	case "INPUT", "TEXTAREA", "SELECT":
+		return true
+	}
+	return target.Get("isContentEditable").Truthy()
+}
+
+// Apple reports whether the device is a Mac, an iPhone or an iPad, where
+// the shortcuts of applications use Command instead of Ctrl.
+func Apple() bool {
+	platform := js.Global().Get("navigator").Get("platform").String()
+	return len(platform) >= 3 && (platform[:3] == "Mac" || platform[:2] == "iP")
+}
+
 // AltKey reports whether Alt was held during a keyboard or mouse event.
 func (e Event) AltKey() bool { return e.v.Get("altKey").Bool() }
 

@@ -43,6 +43,8 @@ type Locale struct {
 	// Pagination.
 	Pagination, PreviousPage, NextPage string
 	PageOf                             func(page, pages int) string
+	// Stepper: what is read after the title of a step.
+	StepDone, StepInvalid string
 	// DataGrid.
 	SelectAllRows, SelectRow, ShowDetails string
 	// Admin kit landmarks.
@@ -69,6 +71,7 @@ var English = Locale{
 	PageOf: func(page, pages int) string {
 		return "Page " + strconv.Itoa(page) + " of " + strconv.Itoa(pages)
 	},
+	StepDone: "completed", StepInvalid: "needs attention",
 	SelectAllRows: "Select all rows", SelectRow: "Select row", ShowDetails: "Show details",
 	MainNavigation: "Main", Breadcrumb: "Breadcrumb", Sidebar: "Sidebar",
 	Notifications: func(unread int) string {

@@ -58,6 +58,8 @@ var contents = []group{
 		{"/ui/overlays", "Overlays", "Dialog, drawer, popover, tooltip and menu.", overlaysPage},
 		{"/ui/menus", "Menus", "Menu bar, context menu and menus inside menus.", menusPage},
 		{"/ui/tabs", "Tabs", "Panels switched by a row of tabs.", tabsPage},
+		{"/ui/stepper", "Stepper", "The steps of a task, in order.", stepperPage},
+		{"/ui/palette", "Command palette", "A palette of commands and shortcuts heard anywhere.", palettePage},
 		{"/ui/accordion", "Accordion", "Sections that open and close.", accordionPage},
 		{"/ui/inputs", "Form controls", "Input, select, checkbox, radio and switch.", inputsPage},
 		{"/ui/pickers", "Pickers and numbers", "Combobox, multi-select, date, number and currency.", pickersPage},

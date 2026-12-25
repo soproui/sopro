@@ -427,6 +427,86 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-menubar-item:hover, .sopro-menubar-item[aria-expanded="true"] { background: var(--sopro-subtle); }
 .sopro-menubar-item:focus-visible { outline: 2px solid var(--sopro-primary); outline-offset: -2px; }
 
+/* ---- Stepper ---- */
+/* @when sopro-stepper */
+.sopro-stepper { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sopro-steps { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.sopro-step { display: flex; flex: 1 1 0; align-items: center; gap: 8px; min-width: 0; }
+/* The line from a step to the next. */
+.sopro-step:not(:last-child)::after { content: ""; flex: 1 1 16px; min-width: 16px; height: 2px; border-radius: 1px; background: var(--sopro-border); }
+.sopro-step.is-done:not(:last-child)::after { background: var(--sopro-primary); }
+.sopro-step-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--sopro-radius-md);
+  background: none;
+  color: var(--sopro-foreground);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sopro-step-button:disabled { color: var(--sopro-muted); cursor: default; }
+.sopro-step-button:not(:disabled):hover { background: var(--sopro-subtle); }
+.sopro-step-button:focus-visible { outline: 2px solid var(--sopro-primary); outline-offset: 1px; }
+.sopro-step-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--sopro-border);
+  border-radius: 50%;
+  font-size: 0.85em;
+  font-weight: var(--sopro-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.sopro-step.is-current .sopro-step-mark { border-color: var(--sopro-primary); color: var(--sopro-primary); }
+.sopro-step.is-done .sopro-step-mark { border-color: var(--sopro-primary); background: var(--sopro-primary); color: var(--sopro-primary-foreground, #fff); }
+.sopro-step.is-invalid .sopro-step-mark { border-color: var(--sopro-danger); background: none; color: var(--sopro-danger); }
+.sopro-step-text { display: flex; flex-direction: column; min-width: 0; }
+.sopro-step-title { overflow: hidden; font-weight: var(--sopro-font-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
+.sopro-step-description { overflow: hidden; color: var(--sopro-muted); font-size: 0.85em; text-overflow: ellipsis; white-space: nowrap; }
+.sopro-step-panel { min-width: 0; }
+.sopro-stepper .sopro-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sopro-stepper--vertical { flex-direction: row; gap: 24px; }
+.sopro-stepper--vertical > .sopro-steps { flex: none; flex-direction: column; gap: 0; max-width: 40%; }
+.sopro-stepper--vertical .sopro-step { flex: none; flex-direction: column; align-items: flex-start; gap: 0; }
+.sopro-stepper--vertical .sopro-step:not(:last-child)::after { flex: none; width: 2px; min-width: 0; height: 20px; margin-inline-start: 19px; }
+.sopro-stepper--vertical > .sopro-step-panel { flex: 1 1 auto; }
+/* In a narrow place only the current step shows its text. */
+@container (max-width: 520px) {
+  .sopro-stepper:not(.sopro-stepper--vertical) .sopro-step:not(.is-current) .sopro-step-text { display: none; }
+  .sopro-stepper:not(.sopro-stepper--vertical) .sopro-step:not(.is-current) { flex: 0 1 auto; }
+}
+@media (max-width: 520px) {
+  .sopro-stepper:not(.sopro-stepper--vertical) .sopro-step:not(.is-current) .sopro-step-text { display: none; }
+  .sopro-stepper:not(.sopro-stepper--vertical) .sopro-step:not(.is-current) { flex: 0 1 auto; }
+  .sopro-stepper--vertical { flex-direction: column; }
+  .sopro-stepper--vertical > .sopro-steps { max-width: none; }
+}
+
+/* ---- Command palette ---- */
+/* @when sopro-palette */
+.sopro-dialog.sopro-palette { width: min(560px, calc(100vw - 32px)); margin-top: min(18vh, 140px); overflow: hidden; }
+.sopro-palette-box { display: flex; flex-direction: column; max-height: min(60vh, 480px); }
+.sopro-palette-input { flex: none; width: 100%; height: calc(var(--sopro-control-height) + 10px); padding-inline: 16px; border: 0; border-bottom: var(--sopro-border-width) solid var(--sopro-border); border-radius: 0; background: none; font-size: 1.05em; }
+.sopro-palette-input:focus, .sopro-palette-input:focus-visible { outline: none; box-shadow: none; border-color: var(--sopro-border); }
+.sopro-palette-results { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px; }
+.sopro-palette-list:empty { display: none; }
+.sopro-palette-group-title { padding: 8px 10px 4px; color: var(--sopro-muted); font-size: 0.8em; font-weight: var(--sopro-font-weight-medium); }
+.sopro-palette-option { display: flex; align-items: center; gap: 0.6em; min-height: var(--sopro-control-height); padding: 0 10px; border-radius: var(--sopro-radius-sm); cursor: pointer; }
+.sopro-palette-option:hover { background: var(--sopro-subtle); }
+.sopro-palette-option[aria-selected="true"] { background: var(--sopro-subtle); box-shadow: inset 2px 0 0 var(--sopro-primary); }
+[dir="rtl"] .sopro-palette-option[aria-selected="true"] { box-shadow: inset -2px 0 0 var(--sopro-primary); }
+.sopro-palette-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sopro-palette-keys { flex: none; color: var(--sopro-muted); font-size: 0.85em; }
+.sopro-palette-empty { padding: 18px 10px; color: var(--sopro-muted); text-align: center; }
+
 /* ---- Dialog ---- */
 /* @when sopro-dialog */
 .sopro-dialog {
