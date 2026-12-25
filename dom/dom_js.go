@@ -442,6 +442,18 @@ func OnPopState(handler func()) (off func()) {
 	return Node{js.Global()}.On("popstate", func(Event) { handler() })
 }
 
+// OnBeforeUnload calls ask when the page is about to be closed, reloaded or
+// taken to another site. While ask returns true the browser asks the user
+// to confirm, in its own words: no page can set that text.
+func OnBeforeUnload(ask func() bool) (off func()) {
+	return Node{js.Global()}.On("beforeunload", func(e Event) {
+		if ask() {
+			e.PreventDefault()
+			e.v.Set("returnValue", "") // what older engines look at
+		}
+	})
+}
+
 // SetTimeout calls fn once after ms milliseconds, unless the returned
 // function is called first.
 func SetTimeout(ms int, fn func()) (cancel func()) {

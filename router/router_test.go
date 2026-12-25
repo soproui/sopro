@@ -202,3 +202,49 @@ func TestLinkUnderABasePath(t *testing.T) {
 		}
 	}
 }
+
+func TestBlock(t *testing.T) {
+	r, text := setup(t, "/customers/new")
+	dirty := true
+	var proceed func()
+	asked := ""
+	remove := r.Block(func(to router.Location, p func()) bool {
+		if !dirty {
+			return false
+		}
+		asked, proceed = to.Path, p
+		return true
+	})
+
+	r.Navigate("/customers")
+	if text() != "new" || dom.URL() != "/customers/new" || asked != "/customers" {
+		t.Fatalf("a held navigation changes nothing: %q %q, asked %q", text(), dom.URL(), asked)
+	}
+	proceed()
+	proceed() // only once
+	if text() != "list" || dom.URL() != "/customers" {
+		t.Fatalf("proceed completes it: %q %q", text(), dom.URL())
+	}
+
+	// The back button: the browser moves first, and the address is put back.
+	dom.Back()
+	if text() != "list" || dom.URL() != "/customers" || asked != "/customers/new" {
+		t.Fatalf("back while blocked: %q %q, asked %q", text(), dom.URL(), asked)
+	}
+	proceed()
+	if text() != "new" || dom.URL() != "/customers/new" {
+		t.Fatalf("back, confirmed: %q %q", text(), dom.URL())
+	}
+
+	dirty = false
+	r.Navigate("/")
+	if text() != "home" {
+		t.Fatal("nothing to lose: the navigation goes")
+	}
+	dirty = true
+	remove()
+	r.Navigate("/customers")
+	if text() != "list" {
+		t.Fatal("a removed blocker is not asked")
+	}
+}

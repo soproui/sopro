@@ -19,6 +19,8 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - The browser tests run in Firefox (`SOPRO_BROWSERS=firefox`, headless), locally and in CI. One check was written for what Chrome and Safari do and was corrected: a request aborted before it is sent never reaches the server in Firefox.
 - `ui.Fieldset` (a caption for a set of controls; `Disabled` disables them and leaves their fields out of validation), `ui.FormSection` (a part of a long form with a heading, optionally beside its controls), `ui.CheckboxGroup` (checkboxes bound to a list field) and `ui.InputGroup` (controls joined in one row under one label). `RadioGroup` and `CheckboxGroup` have `Inline`.
 - `sopro.Version`, the version of the source, and `sopro build -revision <text>`, which the page carries in `<meta name="sopro-revision">`. The tutor shows both under its logo, and the published one is built with the commit.
+- Forms: `Field.CheckAsync` (a validation that takes time, asked after the typing stops and abandoned when the value changes; `Submit` waits for it) with `Field.Checking`; `Field.Rule` (a validation that reads other fields and follows them); `ui.NewFieldList` (rows of fields that are added, removed and moved, named by position as `items.2.price`); `ui.LeaveGuard` (the browser asks before closing a tab with unsaved changes); `Field.Name`.
+- `Router.Block`: a navigation can be held, for instance to ask about unsaved changes, and completed later. `dom.OnBeforeUnload`.
 - `tests/conventions` and `TestSmallStack`: guards for the stack fix below.
 
 ### Changed

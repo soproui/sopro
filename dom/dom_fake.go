@@ -478,6 +478,22 @@ func OnPopState(handler func()) (off func()) {
 	return Node{window}.On("popstate", func(Event) { handler() })
 }
 
+// OnBeforeUnload calls ask when the page is about to be left; see Unload.
+func OnBeforeUnload(ask func() bool) (off func()) {
+	return Node{window}.On("beforeunload", func(e Event) {
+		if ask() {
+			e.PreventDefault()
+		}
+	})
+}
+
+// Unload does what closing the tab does and reports whether the browser
+// would have asked the user to confirm.
+func Unload() (asked bool) {
+	Node{window}.Dispatch("beforeunload", Event{DefaultPrevented: &asked})
+	return asked
+}
+
 // SetTimeout calls fn once after ms milliseconds of fake time; see Advance.
 func SetTimeout(ms int, fn func()) (cancel func()) {
 	t := &timer{at: now + ms, fn: fn}

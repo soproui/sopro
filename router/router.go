@@ -144,6 +144,11 @@ func (r *RouteDef) names() []string {
 type Router struct {
 	routes   []RouteDef
 	guards   []func(to Location) string
+	blockers []*func(to Location, proceed func()) bool
+	// Set by the first Block, so that an application without one does not
+	// ship the holding of navigations.
+	hold     func(to Location, replace bool) bool
+	pop      func()
 	location *reactive.Signal[Location]
 	path     *reactive.Computed[string]
 	key      *reactive.Computed[string]
@@ -166,7 +171,13 @@ func New(routes ...RouteDef) *Router {
 		}
 		return route.pattern + "\x00" + strings.Join(values, "\x00")
 	}, r.location)
-	r.off = dom.OnPopState(r.sync)
+	r.off = dom.OnPopState(func() {
+		if r.pop != nil {
+			r.pop()
+		} else {
+			r.sync()
+		}
+	})
 	r.sync()
 	return r
 }
@@ -204,12 +215,91 @@ func (r *Router) go_(url string, replace bool) {
 	if to == r.location.Get() && !redirected {
 		return
 	}
+	if r.hold != nil && r.hold(to, replace) {
+		return
+	}
+	r.commit(to, replace)
+}
+
+func (r *Router) commit(to Location, replace bool) {
 	if replace {
 		dom.ReplaceState(to.String())
 	} else {
 		dom.PushState(to.String())
 	}
 	r.location.Set(to)
+}
+
+// Block adds a function asked before the application leaves the current
+// location, by a link, Navigate or the back button. It returns false to let
+// the navigation go, or true to hold it; proceed then completes it, now or
+// later, for instance from the button of a dialog that asks about unsaved
+// changes:
+//
+//	remove := r.Block(func(to router.Location, proceed func()) bool {
+//	    if !form.Dirty().Get() {
+//	        return false
+//	    }
+//	    leave = proceed
+//	    asking.Set(true) // a ConfirmDialog whose confirmation calls leave
+//	    return true
+//	})
+//
+// Call remove when the page that added it goes away (ctx.OnCleanup). A
+// navigation held after the back button is completed as a new history
+// entry: the browser had already moved, and the address is put back.
+// Closing the tab is not a navigation of the router; see ui.LeaveGuard.
+func (r *Router) Block(fn func(to Location, proceed func()) (hold bool)) (remove func()) {
+	entry := &fn
+	r.blockers = append(r.blockers, entry)
+	r.pop = r.popped
+	r.hold = func(to Location, replace bool) bool {
+		return r.held(to, func() { r.commit(to, replace) })
+	}
+	return func() {
+		for i, b := range r.blockers {
+			if b == entry {
+				r.blockers = append(r.blockers[:i:i], r.blockers[i+1:]...)
+				return
+			}
+		}
+	}
+}
+
+// held asks the blockers about a navigation to to.
+func (r *Router) held(to Location, proceed func()) bool {
+	for _, b := range r.blockers {
+		done := false
+		once := func() {
+			if !done {
+				done = true
+				proceed()
+			}
+		}
+		if (*b)(to, once) {
+			return true
+		}
+	}
+	return false
+}
+
+// popped handles the back and forward buttons.
+func (r *Router) popped() {
+	if len(r.blockers) > 0 {
+		from := r.location.Get()
+		shown := Location{Parse(dom.Path()).Path, dom.Search()}
+		if to, _ := r.resolve(shown); to != from {
+			// The browser has already moved: put the address back, and
+			// go there again if the navigation is let through.
+			dom.PushState(from.String())
+			if r.held(to, func() { r.commit(to, false) }) {
+				return
+			}
+			r.commit(to, false)
+			return
+		}
+	}
+	r.sync()
 }
 
 // sync adopts the URL the browser is showing.

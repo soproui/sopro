@@ -120,7 +120,7 @@ Not measured yet: CPU and network throttling, a modest device, a cold start agai
 ### 4.5 Forms
 
 - Typed fields, synchronous validators, server errors mapped by field name, dirty state, submission state, duplicate-submission guard, focus on the first invalid field, removal of a field.
-- Missing: asynchronous validation, validation across fields as a first-class notion (it can be written by hand with an effect), field arrays, a warning before leaving with unsaved changes, read-only state, masks, prefixes and suffixes, a clear button, a character counter, floating and inset labels.
+- Asynchronous validation, rules between fields, field arrays and the warning before leaving with unsaved changes were added in step 6. Still missing: a schema that describes a whole form, and steps (a wizard) as a first-class notion.
 - `Fieldset` exists only inside `RadioGroup`. There is no general one.
 
 ### 4.6 Internationalization
@@ -191,7 +191,7 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 3. Input: done. Prefix, suffix, clear button, read-only, loading, counter and label positions (above, beside, floating, inset), with `ui.WithFields` for a whole form. `Input`, `TextArea` and `Select` now share the field shell of the other controls.
 4. Masks: done. `ui.NewMask` with alternatives and `Input.Mask`; CPF, CNPJ (alphanumeric), CEP and phone with check digits in `locale/ptbr`. Date, time and number masks come with their own controls (steps 7 and `NumberInput`).
 5. Grouping: done. `Fieldset`, `FormSection`, `CheckboxGroup` and `InputGroup`.
-6. Form engine: asynchronous validation with cancellation, cross-field rules, field arrays, unsaved-changes guard.
+6. Form engine: done. `CheckAsync` with cancellation, `Rule` between fields, `FieldList`, `LeaveGuard` and `Router.Block`.
 7. Calendar core, then `DatePicker` on top of it with range, month, year, disabled dates and presets; `TimePicker` and `DateTimePicker` after.
 8. Tabs: positions, styles, closable, overflow, mount strategies.
 9. Layout: `Stack`, `Center`, `AspectRatio`, `ScrollArea`, `SplitPane`; spacing tokens and density presets.

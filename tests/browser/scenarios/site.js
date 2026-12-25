@@ -516,6 +516,74 @@ scenario(async () => {
     a11y("form structure, a section", d);
     f.remove();
 
+    // Forms: checks that take time, rules between fields, rows that repeat.
+    f = await loadFrame(900, "/forms", "async-demo");
+    d = f.contentDocument;
+    {
+      const acc = q("async-demo", d), [userIn, passIn, confIn] = acc.querySelectorAll("input");
+      const errs = () => [...acc.querySelectorAll(".sopro-field-error")].map((e) => e.textContent);
+      const leave = (el) => el.dispatchEvent(new FocusEvent("blur"));
+      type(userIn, "ana");
+      assert(!acc.querySelector(".sopro-spinner"), "the question waits for the typing to stop");
+      await until(() => acc.querySelector(".sopro-spinner"), "the question is asked");
+      equal(userIn.getAttribute("aria-busy"), "true", "the control says it is busy");
+      leave(userIn);
+      await until(() => errs()[0] === "This name is taken", "the answer is shown");
+      assert(!acc.querySelector(".sopro-spinner") && userIn.getAttribute("aria-invalid") === "true", "and the control is invalid, no longer busy");
+
+      type(passIn, "12345678");
+      type(confIn, "12345678");
+      leave(confIn);
+      equal(errs()[2], "", "the passwords are the same");
+      type(passIn, "123456789");
+      equal(errs()[2], "The passwords are different", "the rule follows the other field");
+      type(confIn, "123456789");
+      equal(errs()[2], "", "and clears when they match again");
+
+      type(userIn, "bia");
+      acc.querySelector("form").requestSubmit(); // before the question was even asked
+      assert(acc.querySelector('button[type="submit"]').disabled && !acc.textContent.includes("created"), "the submission waits for the answer");
+      await until(() => acc.textContent.includes("Account bia created"), "and goes when the name is accepted");
+      type(userIn, "admin");
+      acc.querySelector("form").requestSubmit();
+      await until(() => errs()[0] === "This name is taken", "a refused name stops the submission");
+      assert(!acc.textContent.includes("Account admin created"), "nothing is sent");
+      equal(d.activeElement, userIn, "focus goes to the refused field");
+      a11y("forms, a check that takes time", d);
+
+      const lst = q("list-demo", d), rows = () => [...lst.querySelectorAll(".sopro-control-row")];
+      const press = (text) => [...lst.querySelectorAll("button")].find((b) => b.textContent.includes(text)).click();
+      const product = (i) => rows()[i].querySelector('input[aria-label="Product"]');
+      const closing = () => {
+        const ev = new f.contentWindow.Event("beforeunload", { cancelable: true });
+        f.contentWindow.dispatchEvent(ev);
+        return ev.defaultPrevented;
+      };
+      equal(rows().length, 1, "the list starts with one row");
+      assert(lst.textContent.includes("Nothing to save.") && !closing(), "pristine: the tab closes without a question");
+      press("Add an item");
+      equal(rows().length, 2, "a row is added");
+      assert(lst.textContent.includes("There are changes not saved.") && closing(), "dirty: the browser is asked to confirm closing");
+      lst.querySelector("form").requestSubmit();
+      equal([...lst.querySelectorAll(".sopro-control-row .sopro-field-error")].filter((e) => e.textContent === "Name the product").length, 2, "the fields of every row are validated");
+      type(product(0), "pen");
+      type(product(1), "ink");
+      rows()[0].querySelector('button[aria-label="Remove the item"]').click();
+      equal(rows().length, 1, "a row is removed");
+      equal(product(0).value, "ink", "the one that stays keeps its value");
+      rows()[0].querySelector('button[aria-label="Remove the item"]').click();
+      lst.querySelector("form").requestSubmit();
+      equal(lst.querySelector('[role="alert"].sopro-field-error').textContent, "Add at least one item", "the list has its own message");
+      press("Reset");
+      equal(rows().length, 1, "Reset brings back the initial row");
+      assert(lst.textContent.includes("Nothing to save."), "and the form is pristine");
+      type(product(0), "pen");
+      lst.querySelector("form").requestSubmit();
+      await until(() => lst.textContent.includes("1 item(s) saved") && lst.textContent.includes("Nothing to save."), "saving makes the rows the initial ones");
+      a11y("forms, rows that repeat", d);
+    }
+    f.remove();
+
     f = await loadFrame(380, "/ui/form-structure", "group-demo");
     d = f.contentDocument;
     assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "form structure: no sideways scroll on a phone");

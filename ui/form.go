@@ -18,6 +18,15 @@ type Form struct {
 	submitting *reactive.Signal[bool]
 	dirty      *reactive.Signal[bool]
 	err        *reactive.Signal[string]
+
+	// rowPrefix is set while a FieldList builds a row: the fields created
+	// then take their names from it.
+	rowPrefix *string
+	// What asynchronous checks need. settle is set by the first CheckAsync,
+	// so that a form without one does not ship the waiting.
+	async    []asyncCheck
+	settle   func(send func(done func(error)))
+	onSettle func()
 }
 
 type formField interface {
@@ -97,13 +106,21 @@ func (f *Form) remove(fld formField) {
 			break
 		}
 	}
+	for i, a := range f.async {
+		if a.owner == fld {
+			a.stop()
+			f.async = append(f.async[:i:i], f.async[i+1:]...)
+			break
+		}
+	}
 	f.recalc()
 }
 
 // Reset puts every field back to its initial value and clears the errors.
 func (f *Form) Reset() {
 	reactive.Batch(func() {
-		for _, fld := range f.fields {
+		// A copy: a FieldList puts its initial rows back while resetting.
+		for _, fld := range append([]formField(nil), f.fields...) {
 			fld.reset()
 		}
 		f.err.Set("")
@@ -119,7 +136,8 @@ func (f *Form) Reset() {
 //	})
 //
 // While the request is in flight Submitting is true and further submissions
-// are ignored. A nil outcome makes the values that were sent the new initial
+// are ignored. Fields with CheckAsync are waited for first, and send is not
+// called when one of them refuses its value. A nil outcome makes the values that were sent the new initial
 // ones; a field edited while the request was in flight stays dirty.
 // An error is shown: when it has a method FieldErrors() map[string]string,
 // as client.StatusError does, each message goes to the field with that
@@ -133,6 +151,14 @@ func (f *Form) Submit(send func(done func(error))) {
 		return
 	}
 	f.submitting.Set(true)
+	if f.settle != nil {
+		f.settle(send)
+		return
+	}
+	f.send(send)
+}
+
+func (f *Form) send(send func(done func(error))) {
 	// What is being sent, so that an edit made during the request is not
 	// mistaken for saved.
 	commits := make([]func(), len(f.fields))
@@ -247,6 +273,10 @@ type Field[T any] struct {
 	validators []func(T) string
 	touched    bool
 	server     string
+	prefix     *string // of the row of a FieldList, when the field is in one
+	asyncMsg   string  // the answer of CheckAsync for the current value
+	onChange   func()  // set by CheckAsync
+	checking   *reactive.Signal[bool]
 	shown      *reactive.Signal[string] // the message on screen
 	node       dom.Node                 // the mounted control, for focus
 	disabled   reactive.Value[bool]     // of the mounted control, if any
@@ -271,6 +301,7 @@ func NewFieldFunc[T any](form *Form, name string, initial T, equal func(a, b T) 
 		initial:    initial,
 		validators: validators,
 		shown:      reactive.NewSignal(""),
+		prefix:     form.rowPrefix,
 	}
 	form.fields = append(form.fields, f)
 	return f
@@ -313,6 +344,9 @@ func (f *Field[T]) Set(v T) {
 	reactive.Batch(func() {
 		f.value.Set(v)
 		f.server = ""
+		if f.onChange != nil {
+			f.onChange()
+		}
 		f.refresh()
 		f.form.recalc()
 	})
@@ -340,6 +374,14 @@ func (f *Field[T]) message() string {
 	if f.server != "" {
 		return f.server
 	}
+	if msg := f.syncMessage(); msg != "" {
+		return msg
+	}
+	return f.asyncMsg
+}
+
+// syncMessage is the message of the validators that answer at once.
+func (f *Field[T]) syncMessage() string {
 	v := f.value.Get()
 	for _, validate := range f.validators {
 		if msg := validate(v); msg != "" {
@@ -364,9 +406,20 @@ func (f *Field[T]) refresh() {
 // control does not need it.
 func (f *Field[T]) Remove() { f.form.remove(f) }
 
-func (f *Field[T]) fieldName() string { return f.name }
-func (f *Field[T]) isDirty() bool     { return !f.equal(f.value.Get(), f.initial) }
-func (f *Field[T]) hasError() bool    { return f.shown.Get() != "" }
+func (f *Field[T]) fieldName() string {
+	if f.prefix != nil {
+		return *f.prefix + f.name
+	}
+	return f.name
+}
+
+// Name returns the name of the field as the server sees it: the one given
+// to NewField, after the position of its row when it is in a FieldList
+// ("items.2.price").
+func (f *Field[T]) Name() string { return f.fieldName() }
+
+func (f *Field[T]) isDirty() bool  { return !f.equal(f.value.Get(), f.initial) }
+func (f *Field[T]) hasError() bool { return f.shown.Get() != "" }
 
 func (f *Field[T]) snapshot() func() {
 	sent := f.value.Get()
@@ -392,6 +445,9 @@ func (f *Field[T]) setServerError(msg string) {
 func (f *Field[T]) reset() {
 	f.touched, f.server = false, ""
 	f.value.Set(f.initial)
+	if f.onChange != nil {
+		f.onChange()
+	}
 	f.refresh()
 }
 

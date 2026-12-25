@@ -278,8 +278,7 @@ func (c Customer) EncodeJSON(e *json.Encoder) {
 func formsPage() ui.Component {
 	form := ui.NewForm()
 	email := ui.NewField(form, "email", "", ui.Required[string]("Enter an e-mail address"), ui.Email("This does not look like an e-mail address"))
-	return page("Forms",
-		"Form state is created once and shown by controls. Validation messages, focus and server errors are handled for you.",
+	body := []ui.Component{
 		section("A field, a control, a submit",
 			example(
 				form.View(func(done func(error)) {
@@ -312,7 +311,10 @@ form.View(func(done func(error)) {
 			),
 			prose("The checks in the interface are a convenience. The server must validate again."),
 		),
-	)
+	}
+	return page("Forms",
+		"Form state is created once and shown by controls. Validation messages, focus and server errors are handled for you.",
+		append(body, formEngineSections()...)...)
 }
 
 func accessibility() ui.Component {
