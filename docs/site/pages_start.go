@@ -60,7 +60,7 @@ func gettingStarted() ui.Component {
 		section("Create an application",
 			prose("Install the command line and let it create the application:"),
 			code(`
-go install github.com/soproui/sopro/cmd/sopro@v0.1.0
+go install github.com/soproui/sopro/cmd/sopro@v0.2.0
 
 sopro new hello
 cd hello

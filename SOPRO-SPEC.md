@@ -2,7 +2,7 @@
 
 **Version:** 0.3 — after the experimental release v0.1.0  
 **Date:** 25/12/2026  
-**Status:** research project; v0.1.0 released, experimental, no stable API  
+**Status:** research project; v0.2.0 released, experimental, no stable API  
 **Proposed license:** MIT  
 **Working name:** Sopro UI — availability of trademark, domain and repository not yet verified.  
 **Tagline:** Write Go. Ship less.

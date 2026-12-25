@@ -2,7 +2,9 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
-## Unreleased
+## v0.2.0 — 2026-12-25
+
+The catalog for administrative applications grows: forms, dates, tabs, layout, long lists, a data grid with filters, totals, columns the user arranges and cells edited in place, menus, a stepper, a command palette and workspace tabs. Phase 2 of [the plan](docs/evolution-audit.md) is not finished: overlays on every side and file upload come next.
 
 ### Added
 
