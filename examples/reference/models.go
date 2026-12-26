@@ -232,6 +232,41 @@ func (i *Inbox) DecodeJSON(d *json.Decoder) {
 	})
 }
 
+// Document is a file kept by /files; its content is asked for apart.
+type Document struct {
+	ID, Size int
+	Name     string
+}
+
+func (f *Document) DecodeJSON(d *json.Decoder) {
+	d.Object(func(key string) {
+		switch key {
+		case "id":
+			f.ID = d.Int()
+		case "name":
+			f.Name = d.String()
+		case "size":
+			f.Size = d.Int()
+		default:
+			d.Skip()
+		}
+	})
+}
+
+// Documents is what /files returns.
+type Documents struct{ Items []Document }
+
+func (l *Documents) DecodeJSON(d *json.Decoder) {
+	d.Object(func(key string) {
+		switch key {
+		case "items":
+			l.Items = json.SliceOf[Document](d)
+		default:
+			d.Skip()
+		}
+	})
+}
+
 // Summary is what /dashboard returns.
 type Summary struct {
 	Customers, ActiveCustomers, Orders, OpenOrders, RevenueCents int

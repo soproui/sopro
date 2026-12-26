@@ -94,6 +94,7 @@ func sideMenu() *admin.NavMenuEl {
 		admin.NavItem("Customers", "/customers").Icon(icons.Users()),
 		admin.NavItem("Orders", "/orders").Icon(icons.Wallet()),
 		admin.NavItem("Reports", "/reports").Icon(icons.Chart()),
+		admin.NavItem("Files", "/files").Icon(icons.File()),
 		admin.NavGroup("Account",
 			admin.NavItem("Profile", "/profile"),
 			admin.NavItem("Notifications", "/notifications"),
@@ -108,6 +109,7 @@ func topMenu() ui.Component {
 		admin.NavItem("Customers", "/customers").Icon(icons.Users()),
 		admin.NavItem("Orders", "/orders").Icon(icons.Wallet()),
 		admin.NavItem("Reports", "/reports").Icon(icons.Chart()),
+		admin.NavItem("Files", "/files").Icon(icons.File()),
 	).Horizontal().Current(app.Path()).OnNavigate(navigate)
 }
 
@@ -156,7 +158,7 @@ func footer() ui.Component {
 }
 
 var sections = map[string]string{
-	"customers": "Customers", "orders": "Orders", "reports": "Reports",
+	"customers": "Customers", "orders": "Orders", "reports": "Reports", "files": "Files",
 	"notifications": "Notifications", "profile": "Profile", "preferences": "Preferences",
 }
 

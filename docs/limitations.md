@@ -53,7 +53,9 @@ This is the list to read before deciding to build something with Sopro. The mile
 - Searching ignores case and accents for Latin letters up to U+017F (`ui.Fold`); other scripts are compared exactly.
 - `Dropdown` opens below its button and does not flip when there is no room.
 - `Pagination` has previous and next only.
-- No charts, file upload, rich text, calendar, stepper or command palette.
+- Files (`client.Upload`, `client.Download`): one file per request, in the field `file` of a form; there is no upload in pieces, no resuming and no retrying on its own. The progress counts what left the browser, which can be all of a small file before the server has answered. A download passes whole through the memory of the page, and has no progress. The content of a chosen file cannot be read by the application, only sent. There is no component to choose files yet: a native file input and `dom.Event.Files()`.
+- A request that timed out may still have been carried out by the server: `TimeoutError` says the answer did not come, not that nothing happened.
+- No charts, rich text, calendar, stepper or command palette.
 - The locale is one for the whole application and is read when a component is created: changing language while running means building the screen again. English and Brazilian Portuguese are provided. There are no plural rules, no relative dates and no time zones.
 - Right-to-left layouts use logical CSS properties but were never looked at.
 - Spacing is not a token: gaps and paddings are pixel values scaled by `density`.

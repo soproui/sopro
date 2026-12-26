@@ -65,6 +65,7 @@ func cmdAudit(args []string) error {
 	}
 
 	counts := map[string]int{}
+	var wasmData, bridgeData []byte
 	var scripts []string
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -108,14 +109,13 @@ func cmdAudit(args []string) error {
 			fail("%s: not a file Sopro generates", rel)
 		case strings.HasSuffix(rel, ".wasm"):
 			counts["wasm"]++
+			wasmData = data
 			if !bytes.HasPrefix(data, []byte("\x00asm")) {
 				fail("%s: not a WebAssembly binary", rel)
 			}
 		case strings.HasPrefix(rel, "assets/bridge."):
 			counts["bridge"]++
-			if !bytes.Equal(data, bridge.JS) {
-				fail("%s: differs from the Sopro bootstrap script", rel)
-			}
+			bridgeData = data
 		case strings.HasPrefix(rel, "assets/runtime."):
 			counts["runtime"]++
 			match := ""
@@ -147,6 +147,11 @@ func cmdAudit(args []string) error {
 	})
 	if err != nil {
 		return err
+	}
+	// The bootstrap script is the one Sopro writes for this binary: nothing
+	// added, and none of the parts the binary uses left out.
+	if bridgeData != nil && wasmData != nil && !bytes.Equal(bridgeData, bridge.For(wasmData)) {
+		fail("the bootstrap script differs from the one Sopro writes for this application")
 	}
 	for _, kind := range []string{"html", "wasm", "bridge", "runtime"} {
 		if counts[kind] != 1 {

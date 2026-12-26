@@ -15,8 +15,10 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"slices"
 	"strconv"
@@ -48,6 +50,8 @@ type Server struct {
 	profile       Profile
 	notifications []Notification
 	orders        []Order
+	files         []Document
+	nextFile      int
 
 	delay    time.Duration   // applied to every API request
 	delays   []time.Duration // applied once each, in order, before delay
@@ -93,6 +97,7 @@ func (s *Server) reset() {
 	s.nextID = len(s.customers) + 1
 	s.resetAccount()
 	s.resetOrders()
+	s.resetFiles()
 	s.delay, s.delays, s.failNext, s.requests, s.canceled, s.recent = 0, nil, 0, 0, 0, nil
 }
 
@@ -119,6 +124,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Unlock()
 
+	// Go notices that a client gave up only once the body of its request
+	// has been read, so it is read before the wait.
+	if wait > 0 && r.Body != nil {
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 16*MaxFileSize))
+		if err != nil {
+			s.mu.Lock()
+			s.canceled++
+			s.mu.Unlock()
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
+	}
 	if wait > 0 {
 		select {
 		case <-time.After(wait):
@@ -166,6 +183,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.dashboard(w, r, seg[1:])
 	case "reports":
 		s.report(w, r, seg[1:])
+	case "files":
+		s.filesRoute(w, r, seg[1:])
 	default:
 		writeError(w, http.StatusNotFound, "No such endpoint", nil)
 	}
@@ -365,7 +384,7 @@ func (s *Server) testControl(w http.ResponseWriter, r *http.Request, name string
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"requests": s.requests, "canceled": s.canceled, "customers": len(s.customers),
-		"orders": len(s.orders), "sessions": len(s.sessions), "recent": s.recent,
+		"orders": len(s.orders), "sessions": len(s.sessions), "files": len(s.files), "recent": s.recent,
 	})
 }
 

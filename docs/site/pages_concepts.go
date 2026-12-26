@@ -237,7 +237,39 @@ api := client.New("/api")
 cancel := client.Get(api, "/customers/3", func(c Customer, err error) {
     // called once, unless cancel() ran first
 })`),
-			prose("Errors are typed: `*client.StatusError` for a response outside 2xx, `*client.NetworkError` when the request did not complete, `*client.DecodeError` when the body is not the expected JSON."),
+			prose("Errors are typed: `*client.StatusError` for a response outside 2xx, `*client.NetworkError` when the request did not complete, `*client.TimeoutError` when it took longer than the client allows, `*client.DecodeError` when the body is not the expected JSON."),
+			code(`
+api.Timeout = 30 * time.Second // of every request; none when not set
+
+api.OnRequest = func(req *dom.Request) { /* add a header to every request */ }
+api.OnError = func(err error) { /* seen first, for what is common: a 401 goes to the login */ }`),
+		),
+		section("Files",
+			prose("A file the user chose arrives in the event of the file input, or of a drop. `client.Upload` sends it as a form and tells how much has gone:"),
+			code(`
+html.Input("file").On("change", func(e dom.Event) {
+    files := e.Files() // each has Name(), Size() and Type()
+})
+
+up := client.Upload(api, "/customers/7/files", file, func(err error) {
+    // called once, unless up.Cancel() ran first
+}).Field("kind", "contract")
+
+ui.ProgressBar(up.Progress()).Label("Sending the contract")
+ui.Button("Cancel").OnClick(up.Cancel)`),
+			list(
+				"The file goes in the field `file` of a `multipart/form-data` request, method POST, after the values added with `Field`.",
+				"`client.UploadTo` decodes a JSON answer, as `client.Send` does.",
+				"The timeout of the client is the longest silence allowed, not the time for the whole file: it starts again whenever a part goes.",
+				"`Progress` counts what left the browser. The file is with the server when the callback is called without an error.",
+			),
+			prose("`client.Download` is for a file that needs what the client adds to a request, such as an `Authorization` header. It makes the request and hands the answer to the browser to save:"),
+			code(`
+client.Download(api, "/reports/sales.pdf", "sales.pdf", func(err error) {
+    // a refusal arrives here as a *client.StatusError, and nothing is saved
+})`),
+			ui.Alert(ui.Info, ui.Text("The whole download passes through the memory of the page. A large file, or one anyone may fetch, is better served by a plain link, which the browser streams to disk.")),
+			prose("The Files page of the reference application (`examples/reference`) uses all of it against the example API."),
 		),
 		section("Resource",
 			code(`

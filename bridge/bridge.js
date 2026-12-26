@@ -4,6 +4,7 @@
 (() => {
   "use strict";
   const url = document.currentScript.dataset.wasm;
+  // @when soproStore
   // Preferences. localStorage throws when storage is blocked or full, and an
   // exception crossing into WebAssembly would stop the application, so the
   // failures are turned into values here.
@@ -11,16 +12,17 @@
     get: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
     set: (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } },
   };
+  // @when soproHistory
   // The address. Browsers refuse a change of it now and then: Safari after
   // a hundred in thirty seconds, any of them for a URL of another origin. The
   // application goes on with the address the browser kept.
   globalThis.soproHistory = (method, url) => {
     try { history[method](null, "", url); return true; } catch { return false; }
   };
-  // A request: done(status, body, null) or done(0, "", message), once, and
-  // never after the function returned is called, which aborts the request.
-  globalThis.soproFetch = (url, options, done) => {
-    const controller = new AbortController();
+  // @when soproFetch soproSave
+  // Requests answer done(status, body, null) or done(0, "", message), once,
+  // and never after the function they return is called, which aborts them.
+  const once = (done) => {
     let live = true;
     const end = (status, body, error) => {
       if (live) {
@@ -28,14 +30,68 @@
         done(status, body, error);
       }
     };
+    return [end, () => { live = false; }];
+  };
+  const failed = (error) => String((error && error.message) || error);
+  // @when soproFetch
+  globalThis.soproFetch = (url, options, done) => {
+    const controller = new AbortController();
+    const [end, drop] = once(done);
     fetch(url, { ...options, signal: controller.signal })
       .then((response) => response.text().then((body) => end(response.status, body, null)))
-      .catch((error) => end(0, "", String(error && error.message)));
-    return () => {
-      live = false;
-      controller.abort();
-    };
+      .catch((error) => end(0, "", failed(error)));
+    return () => { drop(); controller.abort(); };
   };
+  // @when soproSave
+  // A request whose answer goes to the user as a file. An answer outside 2xx
+  // is given back as text, which is how an API says what went wrong.
+  globalThis.soproSave = (url, options, name, done) => {
+    const controller = new AbortController();
+    const [end, drop] = once(done);
+    fetch(url, { ...options, signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) return response.text().then((body) => end(response.status, body, null));
+        return response.blob().then((blob) => {
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = name;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          // The browser reads the content after the click.
+          setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+          end(response.status, "", null);
+        });
+      })
+      .catch((error) => end(0, "", failed(error)));
+    return () => { drop(); controller.abort(); };
+  };
+  // @when soproUpload
+  // A file sent as a form, which is the one request that tells how much of
+  // it has gone. Same answers as the others.
+  globalThis.soproUpload = (method, url, headers, fields, name, file, progress, done) => {
+    const request = new XMLHttpRequest();
+    let live = true;
+    const end = (status, body, error) => {
+      if (live) {
+        live = false;
+        done(status, body, error);
+      }
+    };
+    request.open(method, url);
+    for (const [key, value] of Object.entries(headers)) request.setRequestHeader(key, value);
+    request.upload.onprogress = (event) => {
+      if (live && event.lengthComputable) progress(event.loaded, event.total);
+    };
+    request.onload = () => end(request.status, request.responseText, null);
+    request.onerror = () => end(0, "", "the request did not complete");
+    const form = new FormData();
+    for (const [key, value] of Object.entries(fields)) form.append(key, value);
+    form.append(name, file);
+    request.send(form);
+    return () => { live = false; request.abort(); };
+  };
+  // @end
   // Focus helpers that need more than one DOM call per element.
   const reachable = (el) => !el.closest("[inert]") && !el.matches(":disabled") &&
     (el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.getClientRects().length > 0);

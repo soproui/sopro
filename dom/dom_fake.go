@@ -463,6 +463,7 @@ type Event struct {
 	TargetChecked    bool
 	Input            string // what InputType returns
 	X, Y             int    // what Point returns
+	TargetFiles      []File // what Files returns
 	DefaultPrevented *bool  // set to true by PreventDefault when non-nil
 
 	target  *fakeNode
@@ -634,7 +635,65 @@ func Fetch(req Request, done func(Response, error)) (abort func()) {
 	return fetcher(req, done)
 }
 
+// Save asks the function installed with SetFetch and keeps a 2xx answer
+// where Downloads returns it.
+func Save(req Request, name string, done func(Response, error)) (abort func()) {
+	return Fetch(req, func(res Response, err error) {
+		if err == nil && res.Status >= 200 && res.Status <= 299 {
+			downloads = append(downloads, Saved{Name: name, Content: res.Body})
+			res.Body = ""
+		}
+		done(res, err)
+	})
+}
+
+// SendFile keeps the request where Uploads returns it, for the test to
+// answer.
+func SendFile(req Request, fields [][2]string, name string, file File, progress func(sent, total int64), done func(Response, error)) (abort func()) {
+	u := &Sent{Request: req, Fields: fields, Name: name, File: file, Progress: progress, Done: done}
+	uploads = append(uploads, u)
+	return func() { u.Aborted = true }
+}
+
+// File is a file the user chose. Tests make one with NewFile.
+type File struct{ name, mime, content string }
+
+// Name is the name of the file, without its folder.
+func (f File) Name() string { return f.name }
+
+// Size is the size of the file in bytes.
+func (f File) Size() int64 { return int64(len(f.content)) }
+
+// Type is the MIME type of the file, empty when unknown.
+func (f File) Type() string { return f.mime }
+
+// Files returns the files of the event.
+func (e Event) Files() []File { return e.TargetFiles }
+
 // ---- Test-only helpers: these do not exist in the browser build. ----
+
+// NewFile returns a file as a user would choose it.
+func NewFile(name, mime, content string) File { return File{name, mime, content} }
+
+// Content is what the file holds.
+func (f File) Content() string { return f.content }
+
+// Sent is a call of SendFile: what was asked, and the two functions the
+// test calls to play the browser.
+type Sent struct {
+	Request  Request
+	Fields   [][2]string
+	Name     string
+	File     File
+	Progress func(sent, total int64)
+	Done     func(Response, error)
+	Aborted  bool
+}
+
+var uploads []*Sent
+
+// Uploads returns the calls of SendFile since the last Reset.
+func Uploads() []*Sent { return uploads }
 
 // SetFetch installs the function that answers Fetch calls.
 func SetFetch(fn func(req Request, done func(Response, error)) (abort func())) { fetcher = fn }
@@ -688,7 +747,7 @@ func Reset() {
 	liveCallbacks -= len(mediaListeners)
 	clear(mediaListeners)
 	clear(storage)
-	downloads = nil
+	downloads, uploads = nil, nil
 	apple = false
 	for _, t := range timers {
 		if !t.done {
@@ -909,15 +968,15 @@ func Href(path string) string {
 	return base + path
 }
 
-// File is what was given to Download.
-type File struct{ Name, MIME, Content string }
+// Saved is a file given to the user by Download or Save.
+type Saved struct{ Name, MIME, Content string }
 
-var downloads []File
+var downloads []Saved
 
 // Download keeps the file where Downloads returns it.
 func Download(name, mime, content string) {
-	downloads = append(downloads, File{name, mime, content})
+	downloads = append(downloads, Saved{name, mime, content})
 }
 
-// Downloads returns the files given to Download since the last Reset.
-func Downloads() []File { return downloads }
+// Downloads returns the files given to the user since the last Reset.
+func Downloads() []Saved { return downloads }

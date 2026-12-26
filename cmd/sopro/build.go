@@ -157,7 +157,7 @@ func cmdBuild(args []string) error {
 	if err != nil {
 		return err
 	}
-	bridgeURL, err := writeHashed(*out, "bridge", ".js", bridge.JS)
+	bridgeURL, err := writeHashed(*out, "bridge", ".js", bridge.For(wasm))
 	if err != nil {
 		return err
 	}

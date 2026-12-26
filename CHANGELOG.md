@@ -10,6 +10,10 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `BottomSheet(open, title, body...)`: a panel at the bottom, as tall as its content, that can also be dragged down to close.
 - `Window(open, title, body...)`: a floating panel that does not block the page. The user moves it by its title bar and resizes it by its corner, with the pointer or the keyboard; it stays in the viewport, comes to the front when touched and opens again where it was left. `Size`, `At`, `FixedSize`.
 
+- `client.Upload(api, path, file, done)` sends a file as a form and returns the transfer: `Progress()` is a reactive value from 0 to 100, `Cancel()` stops it, `Field(name, value)` adds values to the form. `client.UploadTo` decodes a JSON answer. The files come from `dom.Event.Files()`, in the `change` of a file input or in a `drop`; a `dom.File` has `Name`, `Size` and `Type`.
+- `client.Download(api, path, name, done)` requests a file as the client requests anything else, with its headers and its handling of errors, and gives it to the user to save.
+- `Client.Timeout`: a request that takes longer is aborted and fails with a `*client.TimeoutError`. For an upload it is the longest silence, not the time for the whole file. Not set, nothing changes.
+- The reference application has a Files page, and the example API the endpoints under `/api/files`.
 - Each item of a `Tree` carries the ID of its node in `data-id`, so that a `ContextMenu` around the tree knows which item it was opened on. The tree page of the tutor shows it.
 
 ### Fixed
@@ -23,6 +27,7 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 ### Changed
 
 - Subscribing to a signal and canceling cost the same however many subscribers it has; before, each copied the whole list, and ten thousand rows following one signal allocated hundreds of megabytes. The rules did not change and are written in [docs/execution-model.md](docs/execution-model.md). Applications got smaller: the reference application by 4.4 KB.
+- The bootstrap script is written for each application, without the parts it does not use (preferences, history, requests, files): `sopro build` leaves out a part when the compiled program does not name it, as it already did for the stylesheet. Applications that make no requests got about 0.5 KB smaller. `sopro audit` checks that the script of a build is exactly the one Sopro writes for that program.
 - `CSV` writes as text what a spreadsheet would run as a formula: a value that starts with `=`, `+`, `-` or `@` and is not a number gets an apostrophe before it. A column of formulas the application builds sets `Raw: true` in its `CSVColumn`.
 - The tutor is published when a version is tagged, not on every push, so the public site shows the last release.
 

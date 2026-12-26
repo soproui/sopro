@@ -613,6 +613,51 @@ func PendingFetches() int { return pendingFetches }
 // The returned function aborts the request; after an abort, done is not
 // called.
 func Fetch(req Request, done func(Response, error)) (abort func()) {
+	return ask(done, func(answer js.Func) js.Value {
+		return js.Global().Call("soproFetch", req.URL, fetchOptions(req), answer)
+	})
+}
+
+// Save sends a request as Fetch does and gives the answer to the user as a
+// file called name, through the browser's own downloads. The body of the
+// response is empty then; an answer outside 2xx is not saved and comes with
+// its body, which is how an API says what went wrong.
+//
+// The whole file goes through the memory of the page.
+func Save(req Request, name string, done func(Response, error)) (abort func()) {
+	return ask(done, func(answer js.Func) js.Value {
+		return js.Global().Call("soproSave", req.URL, fetchOptions(req), name, answer)
+	})
+}
+
+// SendFile sends a file as a form (multipart/form-data): the pairs of
+// fields first, then the file in the field called name. progress is called
+// as the browser sends it, with the bytes that have gone and the total;
+// done once at the end, as in Fetch. The body of req is not used.
+func SendFile(req Request, fields [][2]string, name string, file File, progress func(sent, total int64), done func(Response, error)) (abort func()) {
+	global := js.Global()
+	method := req.Method
+	if method == "" {
+		method = "POST"
+	}
+	headers := global.Get("Object").New()
+	for _, h := range req.Headers {
+		headers.Set(h[0], h[1])
+	}
+	form := global.Get("Object").New()
+	for _, f := range fields {
+		form.Set(f[0], f[1])
+	}
+	report := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		progress(int64(args[0].Float()), int64(args[1].Float()))
+		return nil
+	})
+	return ask(done, func(answer js.Func) js.Value {
+		return global.Call("soproUpload", method, req.URL, headers, form, name, file.v, report, answer)
+	}, report)
+}
+
+func fetchOptions(req Request) js.Value {
 	global := js.Global()
 	opts := global.Get("Object").New()
 	if req.Method != "" {
@@ -628,17 +673,27 @@ func Fetch(req Request, done func(Response, error)) (abort func()) {
 	if req.Body != "" {
 		opts.Set("body", req.Body)
 	}
+	return opts
+}
 
-	// The bridge makes the request and calls back once, or never after it is
-	// aborted. The callback can then be released at the abort itself: not
-	// every browser tells an aborted request that it ended (Safari kept the
-	// callbacks of each one).
+// ask has the bridge make a request. The bridge calls back once, or never
+// after the request is aborted, so the callbacks can be released at the
+// abort itself: not every browser tells an aborted request that it ended
+// (Safari kept the callbacks of each one). also are the other callbacks the
+// request holds, released with the answer.
+func ask(done func(Response, error), start func(answer js.Func) js.Value, also ...js.Func) (abort func()) {
 	var answer js.Func
 	finished := false
-	answer = js.FuncOf(func(_ js.Value, args []js.Value) any {
+	end := func() {
 		finished = true
-		answer.Release()
 		pendingFetches--
+		answer.Release()
+		for _, f := range also {
+			f.Release()
+		}
+	}
+	answer = js.FuncOf(func(_ js.Value, args []js.Value) any {
+		end()
 		if args[2].Type() == js.TypeString {
 			done(Response{}, fetchError(args[2].String()))
 		} else {
@@ -647,15 +702,46 @@ func Fetch(req Request, done func(Response, error)) (abort func()) {
 		return nil
 	})
 	pendingFetches++
-	stop := global.Call("soproFetch", req.URL, opts, answer)
+	stop := start(answer)
 	return func() {
 		if !finished {
-			finished = true
-			pendingFetches--
 			stop.Invoke()
-			answer.Release()
+			end()
 		}
 	}
+}
+
+// File is a file the user chose, as the browser hands it over: the content
+// stays with the browser until the file is sent.
+type File struct{ v js.Value }
+
+// Name is the name of the file, without its folder.
+func (f File) Name() string { return f.v.Get("name").String() }
+
+// Size is the size of the file in bytes.
+func (f File) Size() int64 { return int64(f.v.Get("size").Float()) }
+
+// Type is the MIME type the browser found for the file, empty when it
+// found none.
+func (f File) Type() string { return f.v.Get("type").String() }
+
+// Files returns the files of the event: the ones chosen in a file input
+// for "change", the ones dropped for "drop".
+func (e Event) Files() []File {
+	list := e.v.Get("dataTransfer")
+	if list.Truthy() {
+		list = list.Get("files")
+	} else {
+		list = e.v.Get("target").Get("files")
+	}
+	if !list.Truthy() {
+		return nil
+	}
+	files := make([]File, list.Length())
+	for i := range files {
+		files[i] = File{list.Index(i)}
+	}
+	return files
 }
 
 type fetchError string

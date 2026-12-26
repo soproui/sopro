@@ -16,6 +16,7 @@ package main
 import (
 	"runtime"
 	"strconv"
+	"time"
 
 	"github.com/soproui/sopro/client"
 	"github.com/soproui/sopro/core"
@@ -52,6 +53,7 @@ func main() {
 		req.Headers = append(req.Headers, [2]string{"X-Requested-With", "sopro"})
 	}
 	api.OnError = sessionExpired
+	api.Timeout = 20 * time.Second
 
 	app = router.New(
 		router.Route("/login", func(p router.Params) core.Component { return loginPage(p.Query("next")) }),
@@ -66,6 +68,7 @@ func main() {
 			return withID(p, "/orders/", orderPage)
 		}),
 		router.Route("/reports", func(router.Params) core.Component { return reportPage() }),
+		router.Route("/files", func(router.Params) core.Component { return filesPage() }),
 		router.Route("/notifications", func(router.Params) core.Component { return notificationsPage() }),
 		router.Route("/profile", func(router.Params) core.Component { return profilePage() }),
 		router.Route("/preferences", func(router.Params) core.Component { return preferencesPage() }),

@@ -63,9 +63,9 @@ An application pays for what it uses. What the browser downloads for each exampl
 | `ui/icons`, `ui/themes` | Line icons, one function each, and ready-made themes: high contrast, square, rounded, dense |
 | `locale/ptbr` | Brazilian Portuguese |
 | `router` | Client-side routes over the History API: parameters, redirects, guards, not-found |
-| `client` | JSON requests with cancellation, typed errors and `Resource`, a reactive asynchronous load |
+| `client` | JSON requests with cancellation, a timeout and typed errors; `Resource`, a reactive asynchronous load; upload with progress and download |
 | `json` | Reflection-free JSON with explicit codecs |
-| `bridge` | The bootstrap script shipped with every app (vanilla JS) |
+| `bridge` | The bootstrap script shipped with every app, without the parts the app does not use (vanilla JS) |
 | `cmd/sopro` | `new`, `dev`, `build`, `serve`, `size`, `audit`, `test`, `bench` and `version` commands |
 | `docs/site` | The tutor |
 | `examples` | `counter` (low-level baseline), `hello`, `layout`, `admin`, `crud`, `reference` (the reference application) and `api` (the backend the last two talk to) |

@@ -422,6 +422,114 @@ scenario(async () => {
   equal(cents(amount), amounts, "the rows add up to the total");
   a11y("report");
 
+  // ---- Files: sent with progress, given up, timed out, and downloaded ----
+  const quiet = async () => {
+    await until(() => !document.querySelector(".sopro-toast"), "the toasts to expire").catch(() => sleep(3000));
+    await until(() => !document.querySelector(".sopro-toast"), "the toasts to expire");
+  };
+  navLink("/files").click();
+  await page("Files");
+  await idle("files-table");
+  await quiet();
+  const leakBase = diag(); // the page as it opens, to compare with the same after it was used
+  equal(rowsOf("files-table").length, 1, "files at the start");
+  assert(q("file-send").disabled && q("file-cancel").disabled, "nothing to send or to cancel yet");
+  const bytesOf = (n) => Uint8Array.from({ length: n }, (_, i) => (i * 7 + (i >> 8)) & 255); // every byte value: not text
+  const pickFile = (name, bytes) => {
+    const chosen = new DataTransfer();
+    chosen.items.add(new File([bytes], name, { type: "application/octet-stream" }));
+    q("file").files = chosen.files;
+    q("file").dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const data = bytesOf(300 * 1024);
+  pickFile("dados çã.bin", data);
+  equal(q("file-chosen").textContent, "dados çã.bin · 300 KB", "the chosen file");
+  await sleep(100);
+  equal(rowsOf("files-table").length, 1, "choosing a file sends nothing");
+  a11y("files");
+
+  await control("delay_ms=500");
+  before = (await stats()).requests;
+  q("file-send").click();
+  await until(() => q("file-progress") && q("file-progress").textContent !== "0%", "the progress to move");
+  assert(q("file").disabled && q("file-send").disabled && !q("file-cancel").disabled, "while sending: only Cancel is offered");
+  equal(document.querySelector(".sopro-progress").getAttribute("aria-label"), "Sending the file", "the bar has a name");
+  await until(() => rowsOf("files-table").length === 2, "the file sent to show in the list");
+  await toast("dados çã.bin was sent");
+  equal((await stats()).requests - before, 1, "requests for sending a file");
+  assert(!q("file-progress") && q("file").value === "" && q("file-chosen").textContent === "", "the card is ready for another");
+  equal(rowsOf("files-table")[1].cells[0].textContent + " " + rowsOf("files-table")[1].cells[1].textContent,
+    "dados çã.bin 300 KB", "the row of the file");
+  await control("delay_ms=0");
+  const stored = new Uint8Array(await (await fetch("/api/files/2")).arrayBuffer());
+  assert(same(stored, data), `the server has the file byte for byte (${stored.length} of ${data.length} bytes)`);
+
+  // Downloading goes through the client: the test takes the file at the
+  // point where the browser would save it.
+  const saved = [];
+  const realClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (!this.download) return realClick.call(this);
+    saved.push(fetch(this.href).then((r) => r.arrayBuffer()).then((b) => ({ name: this.download, bytes: new Uint8Array(b) })));
+  };
+  rowsOf("files-table")[1].querySelector('[data-testid="download"]').click();
+  await until(() => saved.length === 1, "the download to reach the browser");
+  const got = await saved[0];
+  equal(got.name, "dados çã.bin", "name of the downloaded file");
+  assert(same(got.bytes, data), `the download is the file byte for byte (${got.bytes.length} bytes)`);
+  await fetch("/api/files/2", { method: "DELETE", headers: { "X-Requested-With": "test" } });
+  rowsOf("files-table")[1].querySelector('[data-testid="download"]').click();
+  await toast("Could not download dados çã.bin: File not found");
+  equal(saved.length, 1, "an answer that is not the file is not saved");
+  HTMLAnchorElement.prototype.click = realClick;
+
+  // The server says no: its message, next to the file.
+  pickFile("big.bin", bytesOf(2 * 1024 * 1024 + 1));
+  q("file-send").click();
+  await until(() => q("file-error"), "the refusal");
+  equal(q("file-error").textContent, "Could not send big.bin: Files can have up to 2 MB", "message for a file too large");
+  assert(!q("file-send").disabled && q("file-chosen").textContent.startsWith("big.bin"), "the file is still chosen");
+
+  // Giving up: the request is aborted and nothing comes of it.
+  await control("delay_ms=3000");
+  before = (await stats()).canceled;
+  await fetch("/api/files"); // so that the last request is not the upload before this one
+  pickFile("slow.bin", data);
+  assert(!q("file-error"), "choosing again clears the message");
+  q("file-send").click();
+  await until(() => q("file-progress"), "the progress of the second file");
+  // The form leaves when the click has been handled: wait for the server to have it.
+  for (const start = performance.now(); (await stats()).recent.at(-1) !== "POST /api/files" && performance.now() - start < 5000;) await sleep(20);
+  q("file-cancel").click();
+  assert(!q("file-progress") && !q("file-send").disabled && q("file-cancel").disabled, "after Cancel: ready to send again");
+  for (const start = performance.now(); (await stats()).canceled === before && performance.now() - start < 5000;) await sleep(50);
+  equal((await stats()).canceled - before, 1, "the server saw the upload being given up");
+  assert(!q("file-error"), "a canceled upload is not an error");
+
+  // No answer in the time the client gives (20 s in this application,
+  // shortened here by answering its timer early).
+  const realTimeout = window.setTimeout;
+  window.setTimeout = (fn, ms, ...rest) => realTimeout(fn, ms === 20000 ? 300 : ms, ...rest);
+  q("file-send").click();
+  await until(() => q("file-error"), "the timeout");
+  window.setTimeout = realTimeout;
+  equal(q("file-error").textContent, "Could not send slow.bin: no answer after 20000 ms", "message of a timeout");
+  for (const start = performance.now(); (await stats()).canceled - before < 2 && performance.now() - start < 5000;) await sleep(50);
+  equal((await stats()).canceled - before, 2, "a request that timed out is aborted");
+  await control("delay_ms=0");
+  equal((await stats()).files, 1, "files on the server at the end");
+
+  navLink("/reports").click();
+  await page("Reports");
+  navLink("/files").click();
+  await page("Files");
+  await idle("files-table");
+  await quiet();
+  equal(rowsOf("files-table").length, 1, "files in the list at the end");
+  equal(diag().fetches, 0, "requests in flight after the files");
+  equal(diag().callbacks, leakBase.callbacks, "live listeners after sending, canceling and downloading files");
+
   // ---- Notifications: one request per action, and the bell follows ----
   document.querySelector(".sopro-bell").click();
   await page("Notifications");

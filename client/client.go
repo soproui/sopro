@@ -1,6 +1,7 @@
 // Package client talks to HTTP APIs from a Sopro application: typed JSON
-// requests with cancellation, typed errors, and Resource, a reactive value
-// that tracks an asynchronous load.
+// requests with cancellation, a timeout and typed errors; Resource, a
+// reactive value that tracks an asynchronous load; and files, sent with
+// progress and downloaded.
 //
 // Nothing here needs goroutines. A request takes a callback and returns a
 // function that cancels it; Resource turns that into signals.
@@ -9,6 +10,7 @@ package client
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/json"
@@ -25,6 +27,10 @@ type Client struct {
 	// callback and never for a canceled request. It is the place for what is
 	// common to all of them, such as going to the login page on a 401.
 	OnError func(err error)
+	// Timeout, when set, is how long a request may take. One that takes
+	// longer is aborted and fails with a TimeoutError. An upload is given
+	// this long without sending anything, not this long as a whole.
+	Timeout time.Duration
 }
 
 // New returns a client for the API at baseURL.
@@ -90,6 +96,14 @@ type NetworkError struct{ Cause error }
 func (e *NetworkError) Error() string { return "network error: " + e.Cause.Error() }
 func (e *NetworkError) Unwrap() error { return e.Cause }
 
+// TimeoutError means the request took longer than the client's Timeout and
+// was aborted. Whether the server acted on it is not known.
+type TimeoutError struct{ After time.Duration }
+
+func (e *TimeoutError) Error() string {
+	return "no answer after " + strconv.Itoa(int(e.After/time.Millisecond)) + " ms"
+}
+
 // DecodeError means the server answered 2xx with a body that is not the
 // expected JSON.
 type DecodeError struct{ Cause error }
@@ -112,11 +126,7 @@ func (c *Client) Do(method, path string, body json.Marshaler, done func(error)) 
 }
 
 func (c *Client) send(method, path string, body json.Marshaler, done func(body string, err error)) (cancel func()) {
-	req := dom.Request{
-		Method:  method,
-		URL:     c.BaseURL + path,
-		Headers: [][2]string{{"Accept", "application/json"}},
-	}
+	req := c.request(method, path)
 	if body != nil {
 		req.Body = json.Marshal(body)
 		req.Headers = append(req.Headers, [2]string{"Content-Type", "application/json"})
@@ -124,36 +134,83 @@ func (c *Client) send(method, path string, body json.Marshaler, done func(body s
 	if c.OnRequest != nil {
 		c.OnRequest(&req)
 	}
-	canceled := false
-	fail := func(err error) {
-		if c.OnError != nil {
-			c.OnError(err)
-		}
-		done("", err)
+	k := &call{client: c, done: done}
+	k.wait()
+	k.abort = dom.Fetch(req, k.answer)
+	return k.cancel
+}
+
+func (c *Client) request(method, path string) dom.Request {
+	return dom.Request{
+		Method:  method,
+		URL:     c.BaseURL + path,
+		Headers: [][2]string{{"Accept", "application/json"}},
 	}
-	abort := dom.Fetch(req, func(res dom.Response, err error) {
-		switch {
-		case canceled:
-		case err != nil:
-			fail(&NetworkError{err})
-		case res.Status < 200 || res.Status > 299:
-			se := &StatusError{Status: res.Status, Body: res.Body}
-			if strings.HasPrefix(strings.TrimSpace(res.Body), "{") {
-				parsed := *se
-				if json.Unmarshal(res.Body, &parsed) == nil {
-					se = &parsed
-				}
+}
+
+// call is one request under the rules of its client: it ends once, with
+// the answer, the timeout or a cancel, whichever comes first.
+type call struct {
+	client *Client
+	done   func(body string, err error)
+	abort  func()
+	stop   func() // the timeout
+	over   bool
+}
+
+// wait starts the time the request has, again when it had started.
+func (k *call) wait() {
+	if k.stop != nil {
+		k.stop()
+	}
+	if after := k.client.Timeout; after > 0 && !k.over {
+		k.stop = dom.SetTimeout(int(after/time.Millisecond), func() {
+			k.stop = nil
+			k.abort()
+			k.end("", &TimeoutError{after})
+		})
+	}
+}
+
+func (k *call) answer(res dom.Response, err error) {
+	switch {
+	case err != nil:
+		k.end("", &NetworkError{err})
+	case res.Status < 200 || res.Status > 299:
+		se := &StatusError{Status: res.Status, Body: res.Body}
+		if strings.HasPrefix(strings.TrimSpace(res.Body), "{") {
+			parsed := *se
+			if json.Unmarshal(res.Body, &parsed) == nil {
+				se = &parsed
 			}
-			fail(se)
-		default:
-			done(res.Body, nil)
 		}
-	})
-	return func() {
-		if !canceled {
-			canceled = true
-			abort()
+		k.end("", se)
+	default:
+		k.end(res.Body, nil)
+	}
+}
+
+func (k *call) end(body string, err error) {
+	if k.over {
+		return
+	}
+	k.over = true
+	if k.stop != nil {
+		k.stop()
+	}
+	if err != nil && k.client.OnError != nil {
+		k.client.OnError(err)
+	}
+	k.done(body, err)
+}
+
+func (k *call) cancel() {
+	if !k.over {
+		k.over = true
+		if k.stop != nil {
+			k.stop()
 		}
+		k.abort()
 	}
 }
 
