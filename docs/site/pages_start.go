@@ -107,6 +107,17 @@ sopro serve -base /docs/   # try it locally at http://127.0.0.1:8080/docs/`),
 				"A link written by hand with `html.A` needs `dom.Href(\"/customers\")` for its `href`.",
 			),
 		),
+		section("The policy of the page",
+			prose("The page carries a Content Security Policy: everything comes from its own origin, and no inline script, `eval` or style attribute is accepted. It is in `index.html`, so it holds on any host."),
+			code(`
+sopro build -connect "https://api.example.com"   # an API on another origin
+sopro build -policy none                         # the host sends its own`),
+			list(
+				"`-connect` names the other origins the application may call, separated by spaces. Without it, only its own.",
+				"`-policy \"<text>\"` writes another policy, for what the default refuses, such as images from another origin. Keep `'wasm-unsafe-eval'` in `script-src`: it is what lets the application start.",
+				"To forbid other sites from showing the application in a frame, the host sends `Content-Security-Policy: frame-ancestors 'none'` in a header; browsers ignore that part in a page.",
+			),
+		),
 		section("Images, fonts and the page icon",
 			prose("Put them in a directory named `static` next to `main.go`. The build copies it to `dist/static/` with the same names."),
 			code(`
@@ -132,7 +143,7 @@ func commandLine() ui.Component {
 			list(
 				"`sopro new <dir>` creates an application.",
 				"`sopro dev [package]` builds, serves and reloads on change. `-proxy http://127.0.0.1:9000` sends requests under `/api/` to a backend. `-compiler go` builds faster while you work; TinyGo is what ships.",
-				"`sopro build [package]` writes `dist/`. `-compiler`, `-o`, `-title`, `-lang`, `-base`, `-fallback` and `-precompress` adjust it. `-revision <text>` puts the text in `<meta name=\"sopro-revision\">`, for the application to show which build it is: this tutor shows it under its logo.",
+				"`sopro build [package]` writes `dist/`. `-compiler`, `-o`, `-title`, `-lang`, `-base`, `-fallback`, `-connect`, `-policy` and `-precompress` adjust it. `-revision <text>` puts the text in `<meta name=\"sopro-revision\">`, for the application to show which build it is: this tutor shows it under its logo.",
 				"`sopro serve [dir]` serves a build, with the cache headers and the route fallback a production server needs. `-base` serves it under a path.",
 				"`sopro version` says which release the command is.",
 				"`sopro size [dir]` reports raw, Gzip and Brotli sizes per file. `-budget-kb` turns it into a check.",

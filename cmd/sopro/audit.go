@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"html"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -21,6 +22,7 @@ var (
 	externalRe = regexp.MustCompile(`(?i)(src|href)="(https?:)?//`)
 	inlineJS   = regexp.MustCompile(`(?i)\son[a-z]+\s*=|javascript:`)
 	svgActive  = regexp.MustCompile(`(?i)<script|<foreignObject|\son[a-z]+\s*=|javascript:`)
+	policyRe   = regexp.MustCompile(`<meta http-equiv="Content-Security-Policy" content="([^"]*)">`)
 	cssRemote  = regexp.MustCompile(`(?i)@import|url\(\s*["']?(https?:)?//`)
 )
 
@@ -88,6 +90,9 @@ func cmdAudit(args []string) error {
 		case rel == "index.html":
 			counts["html"]++
 			auditHTML(string(data), fail, &scripts)
+			if !policyRe.Match(data) {
+				notes = append(notes, "index.html carries no Content Security Policy: the host has to send one")
+			}
 		case !strings.Contains(rel, "/") && strings.HasSuffix(rel, ".html"):
 			// `sopro build -fallback` writes index.html again under another
 			// name; anything else is not ours.
@@ -187,6 +192,13 @@ func auditHTML(doc string, fail func(string, ...any), scripts *[]string) {
 	}
 	if inlineJS.MatchString(doc) {
 		fail("index.html: has an inline event handler or a javascript: URL")
+	}
+	// A policy that allows inline code or eval protects nothing.
+	if m := policyRe.FindStringSubmatch(doc); m != nil {
+		policy := html.UnescapeString(m[1])
+		if strings.Contains(policy, "'unsafe-inline'") || strings.Contains(policy, "'unsafe-eval'") {
+			fail("index.html: its Content Security Policy allows inline code or eval")
+		}
 	}
 	for _, m := range scriptTag.FindAllStringSubmatch(doc, -1) {
 		src := srcAttr.FindStringSubmatch(m[1])

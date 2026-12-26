@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httputil"
@@ -18,11 +19,14 @@ import (
 	"github.com/soproui/sopro/internal/static"
 )
 
-// devScript is injected into the page only by `sopro dev`. It reloads the
-// page when the server announces a new build. It is never part of a build.
-const devScript = `<script>
-new EventSource("/__sopro/events").addEventListener("reload", () => location.reload());
-</script>`
+// devScript is loaded only by pages that `sopro dev` serves. It reloads the
+// page when the server announces a new build. It is never part of a build,
+// and it is a file of its own because the page's policy forbids inline
+// scripts.
+const devScript = `new EventSource("/__sopro/events").addEventListener("reload", () => location.reload());
+`
+
+const devScriptTag = `<script src="/__sopro/reload.js"></script>`
 
 // cmdDev builds the application, serves it and, whenever a source file
 // changes, rebuilds and reloads the page. The reload is a full one: state
@@ -80,6 +84,10 @@ func cmdDev(args []string) error {
 		switch {
 		case r.URL.Path == "/__sopro/events":
 			events.serve(w, r)
+		case r.URL.Path == "/__sopro/reload.js":
+			w.Header().Set("Content-Type", "text/javascript")
+			w.Header().Set("Cache-Control", "no-store")
+			io.WriteString(w, devScript)
 		case backend != nil && strings.HasPrefix(r.URL.Path, *prefix):
 			backend.ServeHTTP(w, r)
 		case filepath.Ext(r.URL.Path) != "" && r.URL.Path != "/index.html":
@@ -92,7 +100,7 @@ func cmdDev(args []string) error {
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")
-			w.Write(bytes.Replace(index, []byte("</body>"), []byte(devScript+"\n</body>"), 1))
+			w.Write(bytes.Replace(index, []byte("</body>"), []byte(devScriptTag+"\n</body>"), 1))
 		}
 	})
 	fmt.Printf("serving at http://%s (reloads on change; Ctrl+C to stop)\n", *addr)

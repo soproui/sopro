@@ -1,6 +1,7 @@
 scenario(async () => {
   const readyMs = await ready("count");
   a11ySelfTest();
+  await policyHolds();
   a11y("start");
   const count = q("count"), increment = q("increment");
   equal(count.textContent, "0", "initial count");

@@ -38,7 +38,7 @@ const indexTemplate = `<!doctype html>
 <html lang="{{lang}}"{{base}}>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+{{policy}}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
 {{revision}}{{icon}}<link rel="preload" href="{{wasm}}" as="fetch" type="application/wasm" crossorigin>
 {{styles}}<script defer src="{{runtime}}"></script>
@@ -61,6 +61,8 @@ func cmdBuild(args []string) error {
 	fallback := fs.String("fallback", "", "also write index.html under this name, such as 404.html, for hosts that\nserve that file for unknown paths (GitHub Pages)")
 	precompress := fs.Bool("precompress", false, "also write .gz (and .br when the brotli tool is installed) next to each file")
 	revision := fs.String("revision", "", "text that identifies this build, such as a commit; the page carries it in\n<meta name=\"sopro-revision\"> for the application to show")
+	connect := fs.String("connect", "", "other origins the application may call, separated by spaces, such as\nhttps://api.example.com; the page's policy allows only its own otherwise")
+	policy := fs.String("policy", "", "Content Security Policy written in the page instead of Sopro's; \"none\"\nwrites no policy, for a host that sends its own in a header")
 	quiet := fs.Bool("quiet", false, "do not print the summary line")
 	fs.Parse(args)
 	pkg := "."
@@ -189,7 +191,12 @@ func cmdBuild(args []string) error {
 	if *revision != "" {
 		revisionTag = `<meta name="sopro-revision" content="` + html.EscapeString(*revision) + `">` + "\n"
 	}
+	policyTag, err := policyMeta(*policy, *connect)
+	if err != nil {
+		return err
+	}
 	index := strings.NewReplacer(
+		"{{policy}}", policyTag,
 		"{{revision}}", revisionTag,
 		"{{title}}", html.EscapeString(*title),
 		"{{icon}}", iconTag,

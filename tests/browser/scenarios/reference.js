@@ -55,6 +55,7 @@ scenario(async () => {
 
   // ---- Signed out: every address leads to the login form ----
   const readyMs = await ready("login-form");
+  await policyHolds();
   window.__marker = 1; // survives only if the page is never reloaded
   equal(location.pathname + location.search, "/login?next=%2F", "URL when signed out");
   assert(!document.querySelector(".sopro-sidebar, .sopro-appbar"), "no shell before signing in");
@@ -471,11 +472,18 @@ scenario(async () => {
 
   // Downloading goes through the client: the test takes the file at the
   // point where the browser would save it.
-  const saved = [];
-  const realClick = HTMLAnchorElement.prototype.click;
+  // The page's policy does not let a script fetch a blob: URL, so the
+  // test keeps the blob each URL was made for.
+  const saved = [], blobs = new Map();
+  const realClick = HTMLAnchorElement.prototype.click, realURL = URL.createObjectURL;
+  URL.createObjectURL = (blob) => {
+    const made = realURL.call(URL, blob);
+    blobs.set(made, blob);
+    return made;
+  };
   HTMLAnchorElement.prototype.click = function () {
     if (!this.download) return realClick.call(this);
-    saved.push(fetch(this.href).then((r) => r.arrayBuffer()).then((b) => ({ name: this.download, bytes: new Uint8Array(b) })));
+    saved.push(blobs.get(this.href).arrayBuffer().then((b) => ({ name: this.download, bytes: new Uint8Array(b) })));
   };
   rowsOf("files-table")[1].querySelector('[data-testid="download"]').click();
   await until(() => saved.length === 1, "the download to reach the browser");
@@ -487,6 +495,7 @@ scenario(async () => {
   await toast("Could not download dados çã.bin: File not found");
   equal(saved.length, 1, "an answer that is not the file is not saved");
   HTMLAnchorElement.prototype.click = realClick;
+  URL.createObjectURL = realURL;
 
   // The server says no: its message, next to the file.
   pickFile("big.bin", bytesOf(2 * 1024 * 1024 + 1));

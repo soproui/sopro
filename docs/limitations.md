@@ -5,7 +5,7 @@ This is the list to read before deciding to build something with Sopro. The mile
 ## Stability
 
 - **No API is stable.** Names, signatures and behavior may change in any release before v1.0. There is no deprecation period.
-- **No security review.** The framework renders data as text and has no way to set HTML from a value, and that is tested. Nothing else has been reviewed by anyone but its author.
+- **No security review.** The framework renders data as text and has no way to set HTML from a value, and that is tested. A built page carries [a Content Security Policy](content-security-policy.md) that the browser tests run under. Nothing else has been reviewed by anyone but its author.
 - It has not been used in a production application.
 
 ## What was not verified

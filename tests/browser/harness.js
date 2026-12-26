@@ -14,6 +14,26 @@ const fail = (err) =>
 window.addEventListener("error", (e) => fail(e.error || e.message));
 window.addEventListener("unhandledrejection", (e) => fail(e.reason));
 
+// The page's Content Security Policy: anything it refuses fails the
+// scenario, except what policyHolds provokes to see it refused.
+//
+// Safari reports a refused style attribute whenever a <select> is created,
+// by any script, for a style of its own inside the control; the control
+// looks and works the same. That report is not the application's, and it
+// comes on the select or, when the select is not in the page yet, on the
+// document.
+const safari = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+const ofSafari = (e) => safari && e.effectiveDirective === "style-src-attr" &&
+  (e.target.nodeType === Node.DOCUMENT_NODE || e.target.tagName === "SELECT");
+let refused = null;
+const watchPolicy = (doc) =>
+  doc.addEventListener("securitypolicyviolation", (e) => {
+    if (ofSafari(e)) return;
+    if (refused) refused.push(e.effectiveDirective);
+    else fail(new Error(`the page's policy refused ${e.blockedURI || "something"} (${e.effectiveDirective}) at ${e.sourceFile}:${e.lineNumber}`));
+  });
+watchPolicy(document);
+
 const q = (id, root = document) => root.querySelector(`[data-testid="${id}"]`);
 const qa = (id, root = document) => [...root.querySelectorAll(`[data-testid="${id}"]`)];
 const assert = (cond, msg) => {
@@ -65,8 +85,43 @@ const loadFrame = async (width, url, readyId) => {
   frame.scrollIntoView();
   await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
   sendFocusEvents(frame.contentWindow);
+  watchPolicy(frame.contentDocument);
   await ready(readyId, frame.contentDocument);
   return frame;
+};
+
+// Checks that the page has the policy `sopro build` writes and that the
+// browser enforces it: an inline script, eval, a style attribute and a call
+// to another origin are each tried, and each must be refused.
+const policyHolds = async () => {
+  const meta = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+  assert(meta && meta.content.includes("script-src 'self' 'wasm-unsafe-eval'"), "the page carries Sopro's policy");
+  assert(!/unsafe-inline|'unsafe-eval'/.test(meta.content), "the policy allows no inline code and no eval");
+  refused = [];
+  const script = document.createElement("script");
+  script.textContent = "window.soproInlineRan = true";
+  document.head.append(script);
+  script.remove();
+  let evaluated = false;
+  try { evaluated = (0, eval)("true"); } catch { /* refused */ }
+  const styled = document.createElement("p");
+  document.body.append(styled);
+  styled.setAttribute("style", "color: rgb(1, 2, 3)");
+  const color = getComputedStyle(styled).color;
+  styled.remove();
+  const called = await fetch("https://sopro.invalid/").then(() => true, () => false);
+  const start = performance.now();
+  // Safari refuses the style attribute and does not say so.
+  const seen = (name) => refused.some((d) => d.startsWith(name));
+  const all = () => seen("script-src") && seen("connect-src") && (safari || seen("style-src"));
+  while (!all() && performance.now() - start < 5000) await sleep(20);
+  const got = refused.join(", "), reported = all();
+  refused = null;
+  assert(!window.soproInlineRan, "an inline script does not run");
+  assert(!evaluated, "eval does not run");
+  assert(color !== "rgb(1, 2, 3)", "a style attribute is not applied");
+  assert(!called, "another origin is not called");
+  assert(reported, `the browser reports what it refused: ${got}`);
 };
 
 // Resolves with the first truthy value of fn, polling; rejects after 5 s.
@@ -359,11 +414,14 @@ const a11ySelfTest = () => {
     <span id="sopro-dup"></span><span id="sopro-dup"></span>
     <span role="button">fake</span>
     <p tabindex="3">order</p>
-    <p style="color: rgb(170, 170, 170); background: rgb(255, 255, 255)">faint</p>
-    <p style="color: color-mix(in srgb, rgb(255, 255, 255) 80%, rgb(0, 0, 0)); background: #fff">mixed</p>
+    <p data-style="color: rgb(170, 170, 170); background: rgb(255, 255, 255)">faint</p>
+    <p data-style="color: color-mix(in srgb, rgb(255, 255, 255) 80%, rgb(0, 0, 0)); background: #fff">mixed</p>
     <input aria-invalid="true" aria-label="x">
     <table><tr><th>h</th></tr></table>
     <svg width="10" height="10"></svg>`;
+  // The page's policy forbids style attributes in markup; set from a script
+  // they are allowed.
+  for (const el of box.querySelectorAll("[data-style]")) el.style.cssText = el.dataset.style;
   document.body.append(box);
   const found = a11yProblems().join("\n");
   box.remove();
