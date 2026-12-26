@@ -62,6 +62,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 | `ui/admin` | The admin kit |
 | `ui/icons`, `ui/themes` | Line icons, one function each, and ready-made themes: business, high contrast, square, rounded, dense |
 | `splash` | The screen an application shows while it loads, written into the page by the build from a `splash.json` |
+| `pwa` | Installing and working without a network: the manifest and the service worker the build writes from a `pwa.json`, and what the application knows of them |
 | `network` | Whether the browser has a network, as a reactive value, and whether an address answers |
 | `storage` | Boxes over memory, `localStorage` and `sessionStorage`, and a database in IndexedDB, with namespaces and versions |
 | `locale/ptbr`, `locale/es` | What the components say, dates and numbers in Brazilian Portuguese and in Spanish |

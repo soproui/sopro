@@ -51,7 +51,7 @@ func cmdDev(args []string) error {
 
 	build := func() error {
 		start := time.Now()
-		if err := cmdBuild([]string{"-quiet", "-compiler", *compiler, "-o", dist, pkg}); err != nil {
+		if err := cmdBuild([]string{"-quiet", "-pwa", "none", "-compiler", *compiler, "-o", dist, pkg}); err != nil {
 			return err
 		}
 		fmt.Printf("built in %s\n", time.Since(start).Round(10*time.Millisecond))

@@ -682,6 +682,19 @@ func OnOnline(handler func(online bool)) (off func()) {
 	return func() { on(); gone() }
 }
 
+// PWA connects the application to what the page knows about being
+// installed and about its versions, for package pwa. notify is called with
+// each thing that happens, and with what happened before the call; the
+// function returned asks for something: "install", "apply" or "check".
+func PWA(notify func(kind string, a, b int, text string)) (send func(command string)) {
+	liveCallbacks++
+	ask := js.Global().Call("soproPWA", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		notify(args[0].String(), args[1].Int(), args[2].Int(), args[3].String())
+		return nil
+	}))
+	return func(command string) { ask.Invoke(command) }
+}
+
 // Hidden reports whether the page is out of sight: in a tab that is not
 // the chosen one, or in a window that is minimized.
 func Hidden() bool { return js.Global().Get("document").Get("hidden").Truthy() }

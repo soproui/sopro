@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"html"
@@ -35,6 +36,10 @@ var frameworkMarks = []string{
 	"webpackChunk", "__webpack_require__", "Blazor", "emscripten",
 }
 
+// manifestRemote finds a value of a manifest that is an address of another
+// origin: an icon, a start address or a scope that leaves the application.
+var manifestRemote = regexp.MustCompile(`"\s*:\s*"(?i:https?:)?//`)
+
 // cmdAudit checks that a build output contains only what Sopro generates:
 // one HTML file, the application binary, the compiler's support script, the
 // Sopro bootstrap script and one stylesheet, plus the application's static
@@ -67,7 +72,7 @@ func cmdAudit(args []string) error {
 	}
 
 	counts := map[string]int{}
-	var wasmData, bridgeData []byte
+	var wasmData, bridgeData, workerData []byte
 	var scripts []string
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -110,6 +115,16 @@ func cmdAudit(args []string) error {
 			default:
 				counts["static"]++
 			}
+		case rel == manifestFile:
+			// What a browser reads to install the application: data, which
+			// must not send anyone elsewhere.
+			counts["manifest"]++
+			if !json.Valid(data) || manifestRemote.Match(data) {
+				fail("%s: not the manifest Sopro writes, or it names another origin", rel)
+			}
+		case rel == workerFile:
+			counts["worker"]++
+			workerData = data
 		case !assetName.MatchString(rel):
 			fail("%s: not a file Sopro generates", rel)
 		case strings.HasSuffix(rel, ".wasm"):
@@ -161,7 +176,19 @@ func cmdAudit(args []string) error {
 	}
 	// The bootstrap script is the one Sopro writes for this binary: nothing
 	// added, and none of the parts the binary uses left out.
-	if bridgeData != nil && wasmData != nil && !bytes.Equal(bridgeData, bridge.For(wasmData)) {
+	// An application with a service worker has the part that registers it,
+	// and the worker is Sopro's, for the files that are there.
+	var parts []string
+	if workerData != nil {
+		parts = append(parts, "soproWorker")
+		for _, problem := range auditWorker(dir, workerData) {
+			fail("%s", problem)
+		}
+		if counts["manifest"] != 1 {
+			fail("a service worker without the manifest of its application")
+		}
+	}
+	if bridgeData != nil && wasmData != nil && !bytes.Equal(bridgeData, bridge.For(wasmData, parts...)) {
 		fail("the bootstrap script differs from the one Sopro writes for this application")
 	}
 	for _, kind := range []string{"html", "wasm", "bridge", "runtime"} {

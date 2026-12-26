@@ -438,5 +438,76 @@
       } else gone();
     },
   };
+  // @when soproWorker
+  // The service worker of an application that has one. It is registered
+  // once the application is on the page, so that the two do not compete
+  // for the network, and the page tells it which build it runs.
+  const workers = script.dataset.sw && navigator.serviceWorker;
+  if (workers) {
+    const hello = () => workers.controller && workers.controller.postMessage({ sopro: "hello", build: script.dataset.build });
+    const register = (e) => {
+      if (e.detail.state !== "ready") return;
+      document.removeEventListener("sopro:boot", register);
+      workers.register(script.dataset.sw, { updateViaCache: "none" }).then(hello, () => {});
+    };
+    workers.addEventListener("controllerchange", hello);
+    document.addEventListener("sopro:boot", register);
+  }
+  // @when soproPWA
+  // What an application asks about being installed and about its versions.
+  // What happens before it asks is kept for when it does.
+  {
+    const sw = script.dataset.sw ? navigator.serviceWorker : null;
+    const had = !!(sw && sw.controller);
+    const kept = [];
+    let notify = null, offer = null, applying = false;
+    const say = (kind, a = 0, b = 0, text = "") => { if (notify) notify(kind, a, b, text); else kept.push([kind, a, b, text]); };
+    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); offer = e; say("installable", 1); });
+    addEventListener("appinstalled", () => { offer = null; say("installable", 0); say("installed", 1); });
+    if (sw) {
+      sw.addEventListener("message", (e) => {
+        const m = e.data;
+        if (!m || m.sopro !== "pwa") return;
+        // The files that arrive while a version is in use are of the next.
+        const next = (m.state === "preparing" || m.state === "failed") && sw.controller ? "next-" : "";
+        say(next + m.state, m.done | 0, m.total | 0, m.error || "");
+      });
+      sw.addEventListener("controllerchange", () => {
+        if (applying) location.reload(); else if (had) say("stale");
+      });
+      const waiting = (reg) => { if (reg.waiting && sw.controller) say("update", 1); };
+      sw.ready.then((reg) => {
+        waiting(reg);
+        reg.addEventListener("updatefound", () => {
+          const next = reg.installing;
+          if (next) next.addEventListener("statechange", () => { if (next.state === "installed") waiting(reg); });
+        });
+      });
+    }
+    globalThis.soproPWA = (fn) => {
+      notify = fn;
+      if (!sw) say("unavailable");
+      if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) say("installed", 1);
+      for (const m of kept.splice(0)) fn(...m);
+      return (command) => {
+        if (command === "install" && offer) {
+          const e = offer;
+          offer = null;
+          say("installable", 0);
+          e.prompt();
+          e.userChoice.then((c) => say("choice", c.outcome === "accepted" ? 1 : 0), () => {});
+        } else if (sw && command === "apply") {
+          sw.getRegistration().then((reg) => {
+            if (!reg || !reg.waiting) return;
+            applying = true;
+            reg.waiting.postMessage({ sopro: "apply" });
+          });
+        } else if (sw && command === "check") {
+          sw.getRegistration().then((reg) => reg && reg.update()).catch(() => {});
+        }
+      };
+    };
+  }
+  // @end
   boot();
 })();

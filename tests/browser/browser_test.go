@@ -238,8 +238,69 @@ func TestBoot(t *testing.T) {
 			}
 		}
 	}
-	served(t, "scenarios/boot.js", []string{"-base", "/app/"}, host)
-	served(t, "scenarios/bootplain.js", []string{"-base", "/app/", "-splash", "none"}, host)
+	// Without a service worker, which would answer for the application
+	// whatever the host does: that is TestPWA.
+	served(t, "scenarios/boot.js", []string{"-base", "/app/", "-pwa", "none"}, host)
+	served(t, "scenarios/bootplain.js", []string{"-base", "/app/", "-splash", "none", "-pwa", "none"}, host)
+}
+
+// TestPWA runs the tutor as an application that is installed: kept whole
+// by its service worker, opened without a network, and replaced by a newer
+// build without a page ever reading files of two builds.
+func TestPWA(t *testing.T) {
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := []string{"-base", "/app/", "-pwa", "auto"}
+	host := func(first string) http.HandlerFunc {
+		// The same tutor published again, with its page and its files changed.
+		second := filepath.Join(t.TempDir(), "site")
+		build := exec.Command("go", append(append([]string{"run", "./cmd/sopro", "build", "-o", second, "-revision", "two", "-splash", "none"}, options...), "./docs/site")...)
+		build.Dir = root
+		if out, err := build.CombinedOutput(); err != nil {
+			t.Fatalf("second build: %v\n%s", err, out)
+		}
+		var mu sync.Mutex
+		mode, asked := "one", 0
+		return func(w http.ResponseWriter, r *http.Request) {
+			mu.Lock()
+			if r.URL.Path == "/__mode" {
+				defer mu.Unlock()
+				if m := r.URL.Query().Get("set"); m != "" {
+					mode, asked = m, 0
+				}
+				io.WriteString(w, strconv.Itoa(asked))
+				return
+			}
+			now := mode
+			rel := strings.TrimPrefix(r.URL.Path, "/app")
+			if rel != "/sw.js" {
+				asked++
+			}
+			mu.Unlock()
+			if rel == "/" || path.Ext(rel) == "" {
+				rel = "/index.html"
+			}
+			w.Header().Set("Cache-Control", "no-cache")
+			dist := first
+			switch now {
+			case "offline":
+				http.Error(w, "no network", http.StatusServiceUnavailable)
+				return
+			case "two":
+				dist = second
+			case "mixed":
+				// A publication caught half way: the new worker, and the
+				// page of the old build.
+				if rel == "/sw.js" {
+					dist = second
+				}
+			}
+			http.ServeFile(w, r, filepath.Join(dist, filepath.FromSlash(path.Clean("/"+rel))))
+		}
+	}
+	served(t, "scenarios/pwa.js", append([]string{"-revision", "one"}, options...), host)
 }
 
 // served builds the tutor with the given options, serves it with what

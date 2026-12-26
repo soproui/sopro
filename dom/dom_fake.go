@@ -823,6 +823,7 @@ func Reset() {
 	clear(databases)
 	BoxRoom, BoxesOff, DatabaseError, Hide = 0, false, "", false
 	HoldDatabases, heldDatabases, OpenDatabases = false, nil, 0
+	pwaNotify, pwaAsked = nil, nil
 	online = true
 	liveCallbacks -= len(onlineFns)
 	clear(onlineFns)
@@ -991,6 +992,29 @@ func (d Database) Ask(op, key string, put [][2]string, done func(values []string
 
 // Close lets go of the database.
 func (d Database) Close() { OpenDatabases-- }
+
+// PWA keeps notify for PWASay and returns a function that records what is
+// asked for PWAAsked.
+func PWA(notify func(kind string, a, b int, text string)) (send func(command string)) {
+	pwaNotify = notify
+	return func(command string) { pwaAsked = append(pwaAsked, command) }
+}
+
+// PWASay tells the application something about its installation or its
+// versions, as the page would.
+func PWASay(kind string, a, b int, text string) {
+	if pwaNotify != nil {
+		pwaNotify(kind, a, b, text)
+	}
+}
+
+// PWAAsked returns what the application asked for since the last Reset.
+func PWAAsked() []string { return pwaAsked }
+
+var (
+	pwaNotify func(kind string, a, b int, text string)
+	pwaAsked  []string
+)
 
 // Online reports what SetOnline said last; true at the start.
 func Online() bool { return online }

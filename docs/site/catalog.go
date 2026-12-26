@@ -77,6 +77,7 @@ var catalog = []part{
 		{id: "data", path: "/data", title: "Data and JSON", summary: "Requests, cancellation and asynchronous loads.", render: dataPage},
 		{id: "network", path: "/network", title: "Network", summary: "Whether there is a network, and whether a server answers.", render: networkPage},
 		{id: "storage", path: "/storage", title: "Storage", summary: "Preferences and data kept in the browser, in boxes and in a database.", render: storagePage},
+		{id: "pwa", path: "/pwa", title: "Installing and working offline", summary: "An application that installs, opens without a network and updates itself safely.", render: pwaPage},
 		{id: "forms", path: "/forms", title: "Forms", summary: "Fields, validation and submission.", render: formsPage},
 		{id: "localization", path: "/localization", title: "Localization", summary: "What the components say, and how dates and numbers are written.", render: localePage},
 		{id: "translations", path: "/translations", title: "Translations", summary: "The texts of the application in several languages, changed while it runs.", render: translationsPage},

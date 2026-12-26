@@ -63,6 +63,21 @@ This is the list to read before deciding to build something with Sopro. The mile
   blank value given to `Add`. While `save` has not answered the buttons
   wait, with nothing that counts the time. A screen reader was not tried on
   it.
+- Installed applications (`pwa.json`, package `pwa`): the first visit needs
+  a network, and so does the first after a publication. A browser may
+  refuse to keep the files, or discard them later when the device is short
+  of room; then the application needs the network again. The files are
+  kept as they are, all at once: there is no keeping only a part first, and
+  a build with very large files under `static/` should leave them out with
+  `skip`. Only what the build wrote is kept: answers of a server are not,
+  so an application that needs data without a network keeps it itself
+  (package `storage`). A newer build is found when the browser checks, on
+  opening the application and about once a day, not the moment it is
+  published. Only Chromium browsers let a page offer to install; in Safari
+  and Firefox the user installs from the menu, and a page in a tab cannot
+  know it was installed. There is no push notification, no background
+  sync and no share target. Installing from the browser, and what happens
+  when the browser discards the files, were not tried by hand.
 - Network: `network.Online()` repeats what the browser knows, which is only
   that the machine has no network at all; with one, it reads true even when
   nothing can be reached. `network.Watch` tells about one address at one

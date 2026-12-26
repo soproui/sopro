@@ -1,0 +1,120 @@
+// The tutor as an installed application: its service worker keeps a whole
+// build, opens it without a network and replaces it with a newer one, on a
+// host that the scenario tells what to send.
+scenario(async () => {
+  const host = (mode) => fetch("/__mode?set=" + mode).then((r) => r.text());
+  const asked = () => fetch("/__mode").then((r) => r.text()).then(Number);
+  const open = async (url) => {
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "width:1000px;height:500px;border:0";
+    frame.src = url;
+    document.body.append(frame);
+    await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+    watchPolicy(frame.contentDocument);
+    const w = frame.contentWindow, d = frame.contentDocument;
+    const said = [];
+    if (w.navigator.serviceWorker) w.navigator.serviceWorker.addEventListener("message", (e) => said.push(e.data));
+    await long(() => d.documentElement.dataset.soproBoot === "ready", "the application at " + url + " becomes ready");
+    return { frame, w, d, said };
+  };
+  // What a worker does takes longer than a page: files arrive and are checked.
+  const long = async (fn, msg) => {
+    for (let i = 0; ; i++) {
+      try { return await until(fn, msg); } catch (error) { if (i === 5) throw error; }
+    }
+  };
+  const revision = (d) => d.querySelector("meta[name=sopro-revision]").content;
+  const versions = async () => (await caches.keys()).filter((k) => k.startsWith("sopro:/app/:") && !k.endsWith(":notes"));
+  const page = async (w) => (await (await w.fetch("/app/index.html")).text()).match(/sopro-revision" content="(\w+)"/)[1];
+
+  assert(navigator.serviceWorker && window.caches, "this browser has service workers and caches here");
+  for (const reg of await navigator.serviceWorker.getRegistrations()) await reg.unregister();
+  for (const name of await caches.keys()) await caches.delete(name);
+  localStorage.setItem("sopro-docs-language", "en");
+
+  // ---- The first visit: the page says where its manifest is, and the worker keeps the build ----
+  await host("one");
+  const a = await open("/app/");
+  equal(revision(a.d), "one", "the first build");
+  const link = a.d.querySelector("link[rel=manifest]");
+  assert(link, "the page names its manifest");
+  equal(new URL(link.href).pathname, "/app/manifest.webmanifest", "under the path it is served from");
+  const manifest = await (await fetch(link.href)).json();
+  equal([manifest.id, manifest.start_url, manifest.scope].join(), "/app/,/app/,/app/", "the installed application stays inside that path");
+  equal(manifest.short_name + "|" + manifest.display, "Sopro Docs|standalone", "with the name and the window pwa.json asked for");
+  assert(manifest.icons.length === 3 && manifest.icons.every((i) => i.src.startsWith("/app/static/")), "and its icons: " + JSON.stringify(manifest.icons));
+  for (const icon of manifest.icons) assert((await fetch(icon.src)).ok, "the icon exists: " + icon.src);
+  equal(a.d.querySelector("meta[name=theme-color]").content, manifest.theme_color, "the page has the color of the bars too");
+
+  const reg = await a.w.navigator.serviceWorker.ready;
+  equal(new URL(reg.scope).pathname, "/app/", "the worker answers for that path and no other");
+  await long(() => a.w.navigator.serviceWorker.controller, "the page that brought the worker is its own without loading again");
+  await long(() => a.said.some((m) => m.state === "ready"), "and is told that the build is kept: " + JSON.stringify(a.said.slice(-2)));
+  const progress = a.said.filter((m) => m.state === "preparing");
+  assert(progress.length > 3 && progress.at(-1).done === progress.at(-1).total, "the files were counted as they arrived: " + progress.length);
+  let kept = await versions();
+  equal(kept.length, 1, "one version is kept: " + kept);
+  const files = (await (await caches.open(kept[0])).keys()).map((r) => new URL(r.url).pathname);
+  assert(files.includes("/app/index.html") && files.some((f) => f.endsWith(".wasm")) && files.includes("/app/static/search/pt-BR.json") && files.includes("/app/static/i18n/es.json"),
+    "with the page, the application, and the other languages and their search: " + files.length + " files");
+  assert(!files.includes("/app/sw.js") && !files.some((f) => f.endsWith("404.html")), "and not the worker itself or the copy of the page for the host");
+  assert(files.every((f) => f.startsWith("/app/")), "nothing outside the path of the application");
+
+  // ---- Without a network: any address of the application opens, in any language ----
+  await host("offline");
+  localStorage.setItem("sopro-docs-language", "es");
+  const b = await open("/app/ui/grid");
+  equal(revision(b.d), "one", "a deep address opens without a network");
+  await until(() => q("page-title", b.d) && /cuadrícula/i.test(b.d.body.textContent), "in the language chosen, whose texts were kept too");
+  localStorage.setItem("sopro-docs-language", "en");
+  equal(await asked(), 0, "and nothing was asked of the host");
+  assert(!(await b.w.fetch("/app/missing.json").then((r) => r.ok, () => false)), "what the build did not write is not made up");
+  equal((await fetch("/__mode")).status, 200, "what is outside the path of the application is not the worker's");
+
+  // ---- A publication caught half way is not used ----
+  await host("mixed");
+  const failures = b.said.length;
+  await reg.update().catch(() => {});
+  await long(() => b.said.slice(failures).some((m) => m.state === "failed"), "a build whose files are not its own is refused");
+  const failure = b.said.slice(failures).find((m) => m.state === "failed");
+  assert(/is not the file of this version/.test(failure.error), "saying which file: " + failure.error);
+  assert(!reg.waiting, "nothing waits to be used");
+  await host("offline");
+  const c = await open("/app/tutorial");
+  equal(revision(c.d), "one", "and the build in use goes on working, without a network");
+  c.frame.remove();
+
+  // ---- A newer build arrives whole while the one in use goes on ----
+  await host("two");
+  await reg.update();
+  await long(() => reg.waiting, "the newer build waits, whole");
+  equal(await page(a.w), "one", "the pages that are open go on with theirs");
+  equal((await versions()).length, 2, "both are kept meanwhile");
+  await host("offline");
+  const e = await open("/app/");
+  equal(revision(e.d), "one", "a page opened meanwhile is still of the build in use");
+  e.frame.remove();
+
+  // ---- Using it: no page reads files of two builds ----
+  const changed = new Promise((resolve) => a.w.navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true }));
+  reg.waiting.postMessage({ sopro: "apply" });
+  await changed;
+  await long(() => a.said.some((m) => m.state === "stale"), "a page left open is told it is of the older build");
+  equal(await page(a.w), "one", "and goes on reading the files of that build");
+  equal(await page(b.w), "one", "as does every other one");
+  const f = await open("/app/ui/grid");
+  equal(revision(f.d), "two", "a page opened now is of the new build, without a network");
+  equal(await page(f.w), "two", "and reads its files");
+  await long(() => f.said.some((m) => m.state === "ready"), "kept whole");
+  equal(await page(a.w), "one", "the two do not mix");
+
+  // ---- The older build goes when no page reads it any more ----
+  a.frame.remove();
+  b.frame.remove();
+  const g = await open("/app/");
+  equal(revision(g.d), "two", "the new build");
+  await long(async () => (await versions()).length === 1, "the older one is forgotten once its pages are gone");
+  kept = await versions();
+  assert((await (await caches.open(kept[0])).match("/app/index.html").then((r) => r.text())).includes('content="two"'), "and what is kept is the new one");
+  await host("one");
+});

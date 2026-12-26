@@ -110,7 +110,7 @@ func cmdBench(args []string) error {
 			return err
 		}
 		defer os.RemoveAll(dist)
-		if err := cmdBuild([]string{"-quiet", "-compiler", compiler, "-o", dist, pkg}); err != nil {
+		if err := cmdBuild([]string{"-quiet", "-pwa", "none", "-compiler", compiler, "-o", dist, pkg}); err != nil {
 			return err
 		}
 		res := benchResult{Suite: *suiteName, Compiler: compiler, Browser: *name, Loads: *runs, Scenarios: map[string]benchStat{}}

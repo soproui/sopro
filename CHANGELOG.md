@@ -79,6 +79,23 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
   The editor it returns has `Add(blank)`, for a new row from the toolbar,
   and `Edit`, `Save`, `Cancel` and `Editing`. The locale gained `EditRow`
   and `SaveRow`.
+- An application that installs and works without a network, written by the
+  build with no other tool. With a `pwa.json` beside its main package (name,
+  colors, icons), `sopro build` writes `manifest.webmanifest` and a service
+  worker, `sw.js`, and the page names them. The worker keeps every file of
+  the build, each checked against the hash the build wrote, and answers
+  for them without a network, at any address of the application. A newer
+  build is downloaded whole in the background and offered only then; a page
+  only ever reads the files of the build it started with, and the files of
+  an older build go when no page reads them. Everything stays under the
+  path of `-base`. An application without the file carries none of this;
+  `sopro build -pwa none` leaves it out, and `sopro dev` never writes it.
+- Package `pwa`: `Status()`, how far the application is from working
+  without a network; `Installable()` and `Install()`; `Installed()`;
+  `Update()` and `Apply()`, a newer build that waits and the start of its
+  use; `Stale()`, `Check()` and `Supported()`.
+- `dom.PWA(notify)`, and `bridge.For(binary, parts...)`, for the parts of
+  the bridge the build decides on.
 - `ui.MatchText`, and with it the filter of a `Text` field of a `DataView`,
   reads a condition written before the text: `^` starts with, `$` ends
   with, `=` is equal to, `!` does not contain.

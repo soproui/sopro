@@ -6,6 +6,7 @@ package bridge
 import (
 	"bytes"
 	_ "embed"
+	"slices"
 )
 
 // JS is the whole bootstrap script. Its contract: it runs after the
@@ -23,8 +24,9 @@ var JS []byte
 // binary, without its comments. A part marked "// @when name" is kept when the binary has one of
 // the names in it, which are the names of the JavaScript helpers the part
 // defines: both compilers drop the code that would call a helper the
-// application never uses, and with it the name.
-func For(binary []byte) []byte {
+// application never uses, and with it the name. parts names the parts kept
+// whatever the binary has: those the build itself decides on.
+func For(binary []byte, parts ...string) []byte {
 	var out bytes.Buffer
 	keep := true
 	for _, line := range bytes.SplitAfter(JS, []byte("\n")) {
@@ -32,7 +34,7 @@ func For(binary []byte) []byte {
 		if names, ok := bytes.CutPrefix(mark, []byte("// @when ")); ok {
 			keep = false
 			for _, name := range bytes.Fields(names) {
-				keep = keep || bytes.Contains(binary, name)
+				keep = keep || bytes.Contains(binary, name) || slices.Contains(parts, string(name))
 			}
 			continue
 		}

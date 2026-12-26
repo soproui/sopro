@@ -1,0 +1,12 @@
+{
+  "name": "Sopro UI Documentation",
+  "short_name": "Sopro Docs",
+  "description": "The Sopro Pocket Guide: the documentation of Sopro UI, its components and its code examples, also without a network.",
+  "theme_color": "#0f766e",
+  "background_color": "#f2f4f7",
+  "icons": [
+    {"src": "static/icon-192.png"},
+    {"src": "static/icon-512.png"},
+    {"src": "static/icon-maskable-512.png", "purpose": "maskable"}
+  ]
+}

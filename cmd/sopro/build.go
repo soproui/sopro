@@ -43,7 +43,7 @@ const indexTemplate = `<!doctype html>
 <title>{{title}}</title>
 {{revision}}{{icon}}<link rel="preload" href="{{wasm}}" as="fetch" type="application/wasm" crossorigin>
 {{splashlink}}{{styles}}<script defer src="{{runtime}}"></script>
-<script defer src="{{bridge}}" data-wasm="{{wasm}}" data-wasm-size="{{size}}"></script>
+<script defer src="{{bridge}}" data-wasm="{{wasm}}" data-wasm-size="{{size}}"{{worker}}></script>
 </head>
 <body>
 <div id="app"></div>
@@ -66,6 +66,7 @@ func cmdBuild(args []string) error {
 	connect := fs.String("connect", "", "other origins the application may call, separated by spaces, such as\nhttps://api.example.com; the page's policy allows only its own otherwise")
 	policy := fs.String("policy", "", "Content Security Policy written in the page instead of Sopro's; \"none\"\nwrites no policy, for a host that sends its own in a header")
 	splashMode := fs.String("splash", "auto", "the screen shown while the application loads: \"auto\" writes the one\ndescribed by splash.json beside the main package, when there is one;\n\"none\" writes none")
+	pwaMode := fs.String("pwa", "auto", "an application that can be installed and works without a network:\n\"auto\" writes the manifest and the service worker described by pwa.json\nbeside the main package, when there is one; \"none\" writes neither")
 	quiet := fs.Bool("quiet", false, "do not print the summary line")
 	fs.Parse(args)
 	pkg := "."
@@ -81,7 +82,7 @@ func cmdBuild(args []string) error {
 	if err := os.MkdirAll(assets, 0o755); err != nil {
 		return err
 	}
-	for _, stale := range []string{"index.html.gz", "index.html.br"} {
+	for _, stale := range []string{"index.html.gz", "index.html.br", manifestFile, workerFile, manifestFile + ".gz", manifestFile + ".br", workerFile + ".gz", workerFile + ".br"} {
 		os.Remove(filepath.Join(*out, stale))
 	}
 	tmp := filepath.Join(assets, "app.wasm")
@@ -169,7 +170,29 @@ func cmdBuild(args []string) error {
 	if err != nil {
 		return err
 	}
-	bridgeURL, err := writeHashed(*out, "bridge", ".js", bridge.For(wasm))
+	pkgDir, err := packageDir(pkg)
+	if err != nil {
+		return err
+	}
+	var pwa *pwaConfig
+	switch *pwaMode {
+	case "auto":
+		if pwa, err = readPWA(pkgDir); err != nil {
+			return err
+		}
+	case "none":
+	default:
+		return fmt.Errorf("-pwa takes auto or none, not %q", *pwaMode)
+	}
+	// The part of the bridge that registers the service worker is for the
+	// applications that have one.
+	var parts []string
+	workerAttr := ""
+	if pwa != nil {
+		parts = append(parts, "soproWorker")
+		workerAttr = ` data-sw="` + html.EscapeString(prefix+workerFile) + `"`
+	}
+	bridgeURL, err := writeHashed(*out, "bridge", ".js", bridge.For(wasm, parts...))
 	if err != nil {
 		return err
 	}
@@ -184,10 +207,6 @@ func cmdBuild(args []string) error {
 			return err
 		}
 		stylesTag = `<link rel="stylesheet" href="` + html.EscapeString(prefix+stylesURL) + `">` + "\n"
-	}
-	pkgDir, err := packageDir(pkg)
-	if err != nil {
-		return err
 	}
 	iconURL, err := copyStatic(pkgDir, *out)
 	if err != nil {
@@ -207,6 +226,25 @@ func cmdBuild(args []string) error {
 	default:
 		return fmt.Errorf("-splash takes auto or none, not %q", *splashMode)
 	}
+	// The page is written last: it says which build it is of, which is
+	// every other file.
+	pwaHead, pwaBuild := "", ""
+	pageFiles := []string{"index.html"}
+	if *fallback != "" {
+		pageFiles = append(pageFiles, *fallback)
+	}
+	if pwa != nil {
+		if pwaHead, err = pwa.head(*out, prefix); err != nil {
+			return err
+		}
+		if err := pwa.writeManifest(*out, prefix, *lang); err != nil {
+			return err
+		}
+		if pwaBuild, err = pwa.build(*out, pageFiles...); err != nil {
+			return err
+		}
+		workerAttr += ` data-build="` + pwaBuild + `"`
+	}
 	revisionTag := ""
 	if *revision != "" {
 		revisionTag = `<meta name="sopro-revision" content="` + html.EscapeString(*revision) + `">` + "\n"
@@ -219,13 +257,14 @@ func cmdBuild(args []string) error {
 		"{{policy}}", policyTag,
 		"{{revision}}", revisionTag,
 		"{{title}}", html.EscapeString(*title),
-		"{{icon}}", iconTag,
+		"{{icon}}", iconTag+pwaHead,
 		"{{lang}}", html.EscapeString(*lang),
 		"{{base}}", baseAttr,
 		"{{styles}}", stylesTag,
 		"{{splashlink}}", splashLink,
 		"{{splash}}", splashMarkup,
 		"{{size}}", strconv.Itoa(len(wasm)),
+		"{{worker}}", workerAttr,
 		"{{wasm}}", html.EscapeString(prefix+wasmURL),
 		"{{runtime}}", html.EscapeString(prefix+runtimeURL),
 		"{{bridge}}", html.EscapeString(prefix+bridgeURL),
@@ -238,6 +277,13 @@ func cmdBuild(args []string) error {
 			return fmt.Errorf("-fallback takes the name of an .html file, such as 404.html")
 		}
 		if err := os.WriteFile(filepath.Join(*out, *fallback), []byte(index), 0o644); err != nil {
+			return err
+		}
+	}
+	if pwa != nil {
+		// The page under another name is a copy for the host, not a file
+		// of the application.
+		if err := pwa.writeWorker(*out, prefix, pwaBuild, pageFiles[1:]...); err != nil {
 			return err
 		}
 	}
