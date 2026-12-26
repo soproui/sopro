@@ -73,6 +73,7 @@ func main() {
 	app = router.New(all...)
 	loadMenu(app.Path().Get())
 	loadBrand()
+	startPocket()
 	// The part of the menu that holds the page opens with it, however the
 	// page was reached: a link, the back button, an address typed.
 	reactive.NewEffect(reactive.NewScope(), func() { reveal(app.Path().Get()) }, app.Path())
@@ -119,7 +120,7 @@ func mount(root dom.Node) {
 					}
 					return html.Img(dom.Href(file), "Sopro UI").Class("doc-logo", "sopro-sidebar-hide").
 						Attr("width", "150").Attr("height", "32")
-				}), versionLine()).Padding(8),
+				}), versionLine(), offlineLine()).Padding(8),
 				// The field keeps what was typed in it across a change of
 				// language: only its name changes.
 				core.Func(func(ctx *core.Context) core.Component {
@@ -135,6 +136,7 @@ func mount(root dom.Node) {
 		).MinHeight(ui.VH(100)),
 		toasts.View(),
 		search(),
+		pocket(),
 	))
 	dom.SetTimeout(0, toAnchor)
 }
@@ -148,6 +150,7 @@ func appBar() core.Component {
 		ui.Text(tr("Documentation")).Muted().Class("doc-bar-title"),
 		ui.Spacer(),
 		searchButton(),
+		installAction(),
 		languageSelect(),
 		colorChoice(),
 		core.Switch(dark, func(on bool) ui.Component {

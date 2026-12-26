@@ -31,6 +31,7 @@ scenario(async () => {
   for (const reg of await navigator.serviceWorker.getRegistrations()) await reg.unregister();
   for (const name of await caches.keys()) await caches.delete(name);
   localStorage.setItem("sopro-docs-language", "en");
+  localStorage.removeItem("sopro-docs-install");
 
   // ---- The first visit: the page says where its manifest is, and the worker keeps the build ----
   await host("one");
@@ -60,12 +61,42 @@ scenario(async () => {
   assert(!files.includes("/app/sw.js") && !files.some((f) => f.endsWith("404.html")), "and not the worker itself or the copy of the page for the host");
   assert(files.every((f) => f.startsWith("/app/")), "nothing outside the path of the application");
 
+  // ---- The Pocket Guide: an invitation that does not get in the way, and a line that says when it is whole ----
+  const line = (d) => q("pocket-offline", d);
+  const said = (d) => (line(d).querySelector("[data-state]") || {}).textContent;
+  await long(() => line(a.d).querySelector("[data-state=ready]"), "the guide says it is available offline once every file is kept");
+  equal(said(a.d), "Guide available offline", "in these words");
+  const invite = q("pocket-invite", a.d);
+  assert(invite && /Install the Sopro Pocket Guide/.test(invite.textContent) && /even without a network/.test(invite.textContent), "the first visit invites to install");
+  equal(a.w.getComputedStyle(invite.parentElement).position, "fixed", "in a corner, over nothing that is being read");
+  assert(!a.d.querySelector("dialog[open]"), "and without stopping the page");
+  a11y("the tutor with its invitation to install", a.d);
+  const buttons = [...invite.querySelectorAll("button")];
+  equal(buttons.map((b) => b.textContent).join("|"), "Install|Not now", "with the two answers");
+  buttons[0].click();
+  const how = await until(() => a.d.querySelector("dialog[open]"), "where the browser does not ask, Install says how it is done");
+  assert(/Add to Home Screen/.test(how.textContent) && /address bar/.test(how.textContent), "for each browser");
+  [...how.querySelectorAll("button")].at(-1).click();
+  await until(() => !a.d.querySelector("dialog[open]"), "and closes");
+  [...q("pocket-invite", a.d).querySelectorAll("button")][1].click();
+  await until(() => !q("pocket-invite", a.d), "Not now takes the invitation away");
+  equal(localStorage.getItem("sopro-docs-install"), "later", "for the next visits too");
+  equal(q("pocket-install", a.d).getAttribute("aria-label"), "Install the Sopro Pocket Guide", "the action at the top stays");
+  const wide = a.frame.style.width;
+  a.frame.style.width = "380px";
+  await until(() => a.w.getComputedStyle(q("pocket-install", a.d)).display === "none", "on a phone the bar has no room for it");
+  assert(a.w.getComputedStyle(q("pocket-install-menu", a.d)).display !== "none", "and it is in the menu");
+  assert(a.d.documentElement.scrollWidth <= a.d.documentElement.clientWidth, "no sideways scroll on a phone");
+  a.frame.style.width = wide;
+
   // ---- Without a network: any address of the application opens, in any language ----
   await host("offline");
   localStorage.setItem("sopro-docs-language", "es");
   const b = await open("/app/ui/grid");
   equal(revision(b.d), "one", "a deep address opens without a network");
   await until(() => q("page-title", b.d) && /cuadrícula/i.test(b.d.body.textContent), "in the language chosen, whose texts were kept too");
+  assert(!q("pocket-invite", b.d), "the invitation that was answered does not come back");
+  await long(() => said(b.d) === "Guía disponible sin conexión", "the guide says it is whole, in that language: " + said(b.d));
   localStorage.setItem("sopro-docs-language", "en");
   equal(await asked(), 0, "and nothing was asked of the host");
   assert(!(await b.w.fetch("/app/missing.json").then((r) => r.ok, () => false)), "what the build did not write is not made up");
@@ -95,13 +126,26 @@ scenario(async () => {
   equal(revision(e.d), "one", "a page opened meanwhile is still of the build in use");
   e.frame.remove();
 
-  // ---- Using it: no page reads files of two builds ----
-  const changed = new Promise((resolve) => a.w.navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true }));
-  reg.waiting.postMessage({ sopro: "apply" });
-  await changed;
+  // ---- Using it: the reader is told, decides, and no page reads files of two builds ----
+  const news = await long(() => q("pocket-update", b.d), "the page says a new version is available");
+  assert(/Nueva versión|nueva versión/.test(news.textContent), "in its language: " + news.textContent);
+  assert(q("pocket-update", a.d), "and so does every page that is open");
+  [...q("pocket-update", a.d).querySelectorAll("button")][1].click();
+  await until(() => !q("pocket-update", a.d), "Later puts it off");
+  equal(await page(a.w), "one", "and nothing changes for who put it off");
+  const again = new Promise((resolve) => b.frame.addEventListener("load", resolve, { once: true }));
+  [...news.querySelectorAll("button")][0].click();
+  await again;
+  await long(() => b.frame.contentDocument.documentElement.dataset.soproBoot === "ready", "Update now loads the page again");
+  b.d = b.frame.contentDocument;
+  b.w = b.frame.contentWindow;
+  equal(revision(b.d), "two", "with the new build, without a network");
+  equal(new URL(b.w.location.href).pathname, "/app/ui/grid", "at the address it was");
   await long(() => a.said.some((m) => m.state === "stale"), "a page left open is told it is of the older build");
+  const stale = await long(() => q("pocket-stale", a.d), "and says so to its reader, with the way to the new one");
+  equal(stale.querySelectorAll("button").length, 1, "one button, that loads it again");
   equal(await page(a.w), "one", "and goes on reading the files of that build");
-  equal(await page(b.w), "one", "as does every other one");
+  equal(await page(b.w), "two", "while the one that updated reads the new ones");
   const f = await open("/app/ui/grid");
   equal(revision(f.d), "two", "a page opened now is of the new build, without a network");
   equal(await page(f.w), "two", "and reads its files");

@@ -5,7 +5,12 @@
 
 // The tutor opens in the language the browser asks for, and the scenarios
 // are written against its English. This runs before the application starts.
-try { localStorage.setItem("sopro-docs-language", "en"); } catch (e) { /* no storage: the default is English */ }
+try {
+  localStorage.setItem("sopro-docs-language", "en");
+  // The invitation to install the tutor was answered: the scenarios are
+  // about what is under it. Its own scenario asks for it again.
+  localStorage.setItem("sopro-docs-install", "later");
+} catch (e) { /* no storage: the default is English */ }
 
 const post = (data) =>
   fetch("/__result", { method: "POST", body: JSON.stringify(data) });

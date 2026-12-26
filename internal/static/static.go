@@ -47,8 +47,11 @@ func Handler(dir string) http.Handler {
 			w.Header().Set("Cache-Control", "no-cache")
 		}
 		ctype := mime.TypeByExtension(path.Ext(clean))
-		if path.Ext(clean) == ".wasm" {
+		switch path.Ext(clean) {
+		case ".wasm":
 			ctype = "application/wasm"
+		case ".webmanifest":
+			ctype = "application/manifest+json"
 		}
 		if ctype != "" {
 			w.Header().Set("Content-Type", ctype)

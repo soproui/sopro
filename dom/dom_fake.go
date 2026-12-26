@@ -824,6 +824,7 @@ func Reset() {
 	BoxRoom, BoxesOff, DatabaseError, Hide = 0, false, "", false
 	HoldDatabases, heldDatabases, OpenDatabases = false, nil, 0
 	pwaNotify, pwaAsked = nil, nil
+	Reloads = 0
 	online = true
 	liveCallbacks -= len(onlineFns)
 	clear(onlineFns)
@@ -992,6 +993,12 @@ func (d Database) Ask(op, key string, put [][2]string, done func(values []string
 
 // Close lets go of the database.
 func (d Database) Close() { OpenDatabases-- }
+
+// Reload counts one more in Reloads: a fake page is not loaded again.
+func Reload() { Reloads++ }
+
+// Reloads is how many times Reload was called since the last Reset.
+var Reloads int
 
 // PWA keeps notify for PWASay and returns a function that records what is
 // asked for PWAAsked.

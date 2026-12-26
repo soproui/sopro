@@ -101,6 +101,17 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
   with, `=` is equal to, `!` does not contain.
 - `icons.FirstPage()`, `icons.LastPage()`, `icons.Filter()` and
   `icons.MoreVertical()`.
+- The tutor is the Sopro Pocket Guide: an application that can be
+  installed and read without a network, in the three languages, with its
+  search and its demos. An invitation in a corner, answered once; an action
+  at the top that installs where the browser offers to and says how where
+  it does not; a line under the version that tells when the guide is whole
+  on the device and when there is no network; and the news of a newer
+  version, used when the reader says so, with the page left open in another
+  window told to load again.
+- `dom.Reload()` and `icons.Download()`.
+- `sopro serve` and `sopro dev` send a `.webmanifest` as
+  `application/manifest+json`.
 
 ### Changed
 

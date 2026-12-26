@@ -682,6 +682,9 @@ func OnOnline(handler func(online bool)) (off func()) {
 	return func() { on(); gone() }
 }
 
+// Reload loads the page again, as the reload button of the browser does.
+func Reload() { js.Global().Get("location").Call("reload") }
+
 // PWA connects the application to what the page knows about being
 // installed and about its versions, for package pwa. notify is called with
 // each thing that happens, and with what happened before the call; the

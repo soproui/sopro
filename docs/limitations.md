@@ -78,6 +78,13 @@ This is the list to read before deciding to build something with Sopro. The mile
   know it was installed. There is no push notification, no background
   sync and no share target. Installing from the browser, and what happens
   when the browser discards the files, were not tried by hand.
+- The Sopro Pocket Guide (the tutor, installed): the button installs only
+  in Chromium browsers; elsewhere it opens the steps for each browser,
+  which are written by hand and follow the browsers as they were when this
+  was written. The invitation comes back if the browser clears what the
+  site kept. The example applications of the repository are not part of
+  it. It was tried by the tests, in frames; not installed by hand, and not
+  on a phone.
 - Network: `network.Online()` repeats what the browser knows, which is only
   that the machine has no network at all; with one, it reads true even when
   nothing can be reached. `network.Watch` tells about one address at one

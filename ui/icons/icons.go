@@ -138,6 +138,9 @@ func Copy() core.Component {
 	return Icon("M9 9h11v11H9z", "M5 15H4V4h11v1")
 }
 
+// Download is an arrow into a tray, for what is brought to the device.
+func Download() core.Component { return Icon("M12 4v11", "M7 10l5 5 5-5", "M5 20h14") }
+
 // Check is a check mark, for what is done.
 func Check() core.Component { return Icon("M5 12l5 5 9-10") }
 
