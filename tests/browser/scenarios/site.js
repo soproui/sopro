@@ -1242,6 +1242,80 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- The platform: the network told and asked, the headers of an answer, and what the browser keeps ----
+  {
+    const f = await loadFrame(1100, "/network", "net-online");
+    const d = f.contentDocument, w = f.contentWindow;
+    equal(q("net-online", d).textContent, "The browser has a network", "the browser says it has a network");
+    await until(() => q("net-up", d).textContent === "It answers", "a file of the site answers");
+    await until(() => q("net-down", d).textContent === "No answer", "an address that is not there does not");
+
+    // The browser loses its network, as far as the page can tell.
+    const asked = () => w.performance.getEntriesByType("resource").filter((e) => e.name.includes("/static/logo.png")).length;
+    Object.defineProperty(w.navigator, "onLine", { configurable: true, get: () => false });
+    w.dispatchEvent(new w.Event("offline"));
+    await until(() => q("net-online", d).textContent === "The browser has no network", "the page follows the browser when the network goes");
+    equal(q("net-up", d).textContent, "No answer", "and nothing answers without one");
+    const before = asked();
+    q("net-up-ask", d).click();
+    await until(() => q("net-up", d).dataset.asked === "1", "asking now, without a network");
+    await sleep(150);
+    equal(asked(), before, "sends nothing");
+    delete w.navigator.onLine;
+    w.dispatchEvent(new w.Event("online"));
+    await until(() => q("net-online", d).textContent === "The browser has a network", "the page follows the browser when the network returns");
+    await until(() => q("net-up", d).textContent === "It answers", "and asks again by itself");
+    await until(() => q("net-down", d).textContent === "No answer", "both addresses");
+    a11y("the network page", d);
+    f.remove();
+  }
+  {
+    const f = await loadFrame(1100, "/data", "head-ask");
+    const d = f.contentDocument;
+    q("head-ask", d).click();
+    await until(() => /^image\/png, \d+ bytes$/.test(q("head-answer", d).textContent), "HEAD answers with the headers of the file: " + q("head-answer", d).textContent);
+    f.remove();
+  }
+  {
+    const space = "sopro-docs-demo";
+    const forget = () => new Promise((resolve) => {
+      localStorage.removeItem(space + ":note");
+      sessionStorage.removeItem(space + ":note");
+      const request = indexedDB.deleteDatabase(space);
+      request.onsuccess = request.onerror = request.onblocked = () => resolve();
+    });
+    await forget();
+    let f = await loadFrame(1100, "/storage", "store-local");
+    let d = f.contentDocument;
+    const notes = () => [...q("store-db-list", d).querySelectorAll("li")].map((li) => li.textContent);
+    equal(q("store-local", d).value, "", "nothing kept at the start");
+    await until(() => notes().join("|") === "Nothing kept yet.", "and no notes");
+    type(q("store-local", d), "for every tab");
+    type(q("store-session", d), "for this tab");
+    equal(localStorage.getItem(space + ":note"), "for every tab", "a box in localStorage, under its namespace");
+    equal(sessionStorage.getItem(space + ":note"), "for this tab", "a box in sessionStorage");
+    for (const text of ["the first note", "the second note"]) {
+      type(q("store-db-input", d), text);
+      q("store-db-add", d).click();
+      await until(() => notes().at(-1) === text, "a note is kept in the database: " + text);
+      equal(q("store-db-input", d).value, "", "and the field is ready for the next");
+    }
+    a11y("the storage page", d);
+    f.remove();
+
+    // Another page finds what the first one kept.
+    f = await loadFrame(1100, "/storage", "store-local");
+    d = f.contentDocument;
+    equal(q("store-local", d).value, "for every tab", "the text kept in localStorage is back");
+    equal(q("store-session", d).value, "for this tab", "and the one kept in sessionStorage");
+    await until(() => notes().join("|") === "the first note|the second note", "the notes of the database are back, in order");
+    q("store-db-clear", d).click();
+    await until(() => notes().join("|") === "Nothing kept yet.", "and forgotten when asked");
+    f.remove();
+    await sleep(50);
+    await forget();
+  }
+
   // ---- The path: every lesson runs what it shows, and old addresses lead to it ----
   {
     let f = await loadFrame(1000, "/start", "page-title");

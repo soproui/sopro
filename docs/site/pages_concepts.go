@@ -4,8 +4,11 @@ package main
 
 import (
 	"strconv"
+	"strings"
 
+	"github.com/soproui/sopro/client"
 	"github.com/soproui/sopro/core"
+	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
@@ -290,6 +293,58 @@ api.Timeout = 30 * time.Second // of every request; none when not set
 
 api.OnRequest = func(req *dom.Request) { /* add a header to every request */ }
 api.OnError = func(err error) { /* seen first, for what is common: a 401 goes to the login */ }`),
+		),
+		section("Every method, and forms",
+			code(`
+client.Get(api, "/customers/3", done)                // GET, decoded into a Customer
+client.Send(api, "PUT", "/customers/3", c, done)     // any method with a JSON body, and a decoded answer
+api.Do("DELETE", "/customers/3", nil, func(err error) { })  // any method, the answer ignored
+
+api.Do("POST", "/token", client.Form{{"user", name}, {"password", word}}, done)
+
+api.Head("/reports/sales.pdf", func(h client.Headers, err error) {
+    size := h.Get("Content-Length") // the headers, without the body
+})
+api.Options("/customers", func(h client.Headers, err error) { h.Get("Allow") })`),
+			example(
+				core.Func(func(ctx *core.Context) ui.Component {
+					files := client.New(strings.TrimSuffix(dom.Href("/static/x"), "/x"))
+					answer := reactive.NewSignal("")
+					return ui.HBox(
+						button("Ask for the headers of the logo").Size(ui.Small).Attr("data-testid", "head-ask").OnClick(func() {
+							files.Head("/logo.png", func(h client.Headers, err error) {
+								if err != nil {
+									answer.Set(err.Error())
+									return
+								}
+								answer.Set(h.Get("Content-Type") + ", " + h.Get("Content-Length") + " bytes")
+							})
+						}),
+						html.Code(html.TextOf(answer)).Class("doc-inline").Attr("data-testid", "head-answer"),
+					).Gap(10).Align(ui.AlignCenter).Wrap()
+				}),
+				`files := client.New("/static")
+
+files.Head("/logo.png", func(h client.Headers, err error) {
+    answer.Set(h.Get("Content-Type") + ", " + h.Get("Content-Length") + " bytes")
+})`),
+			list(
+				"A body is sent as JSON. A `client.Form` is sent as an HTML form sends its fields, `application/x-www-form-urlencoded`, for the APIs that take that; a file goes with `client.Upload`, below.",
+				"`Head` and `Options` answer with the headers the page may see: all of them from the origin of the page, and from another origin the ones it exposes.",
+				"What every request needs, as an `Authorization` header, is added in `OnRequest`.",
+			),
+		),
+		section("Trying again",
+			code(`
+api.Retry = client.Retry{Times: 2, Wait: time.Second} // then two seconds, doubling`),
+			prose("With `Retry` set, a request that got no answer is sent again: the network failed, the `Timeout` passed, or the server said 502, 503 or 504. The callback is called once, with the answer that came or with the last error."),
+			list(
+				"Only a request that does the same when sent twice is repeated: `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE`.",
+				"A `POST` or a `PATCH` is never sent again, since the first one may have been done before the answer was lost. Neither is a file.",
+				"Any other answer of the server, a 404 or a 422, is an answer: it is given at once.",
+				"Canceling the request cancels the wait for the next try too.",
+			),
+			note(ui.Warning, "To repeat a `POST` safely the server has to recognize the repetition, usually by a key the application sends with it. That is a decision of each API, and belongs in the code that calls it."),
 		),
 		section("Files",
 			prose("`ui.FileUpload` gives the files the user chose, each a `dom.File` (see File upload). `client.Upload` sends one as a form and tells how much has gone:"),

@@ -668,6 +668,24 @@ func OnPopState(handler func()) (off func()) {
 	return Node{js.Global()}.On("popstate", func(Event) { handler() })
 }
 
+// Online reports what the browser knows of the network: false means there
+// is none, true only that there may be one. A network without a way out, or
+// a server that is down, still reads true.
+func Online() bool { return js.Global().Get("navigator").Get("onLine").Bool() }
+
+// OnOnline calls handler when what Online reports changes. The returned
+// function removes the listeners.
+func OnOnline(handler func(online bool)) (off func()) {
+	window := Node{js.Global()}
+	on := window.On("online", func(Event) { handler(true) })
+	gone := window.On("offline", func(Event) { handler(false) })
+	return func() { on(); gone() }
+}
+
+// Hidden reports whether the page is out of sight: in a tab that is not
+// the chosen one, or in a window that is minimized.
+func Hidden() bool { return js.Global().Get("document").Get("hidden").Truthy() }
+
 // OnBeforeUnload calls ask when the page is about to be closed, reloaded or
 // taken to another site. While ask returns true the browser asks the user
 // to confirm, in its own words: no page can set that text.
@@ -719,6 +737,15 @@ func PendingFetches() int { return pendingFetches }
 // The returned function aborts the request; after an abort, done is not
 // called.
 func Fetch(req Request, done func(Response, error)) (abort func()) {
+	if req.WantHeaders {
+		answer := done
+		done = func(res Response, err error) {
+			if err == nil {
+				res.Headers = pairs(lastHeaders)
+			}
+			answer(res, err)
+		}
+	}
 	return ask(done, func(answer js.Func) js.Value {
 		return js.Global().Call("soproFetch", req.URL, fetchOptions(req), answer)
 	})
@@ -779,6 +806,9 @@ func fetchOptions(req Request) js.Value {
 	if req.Body != "" {
 		opts.Set("body", req.Body)
 	}
+	if req.NoStore {
+		opts.Set("cache", "no-store")
+	}
 	return opts
 }
 
@@ -803,6 +833,9 @@ func ask(done func(Response, error), start func(answer js.Func) js.Value, also .
 		if args[2].Type() == js.TypeString {
 			done(Response{}, fetchError(args[2].String()))
 		} else {
+			if len(args) > 3 {
+				lastHeaders = args[3]
+			}
 			done(Response{Status: args[0].Int(), Body: args[1].String()}, nil)
 		}
 		return nil
@@ -815,6 +848,21 @@ func ask(done func(Response, error), start func(answer js.Func) js.Value, also .
 			end()
 		}
 	}
+}
+
+// lastHeaders are the headers of the answer being given, for the one
+// request that asked for them to read.
+var lastHeaders js.Value
+
+// pairs reads what iterates as pairs of texts, as the headers of a response.
+func pairs(v js.Value) [][2]string {
+	list := js.Global().Get("Array").Call("from", v)
+	out := make([][2]string, list.Length())
+	for i := range out {
+		pair := list.Index(i)
+		out[i] = [2]string{pair.Index(0).String(), pair.Index(1).String()}
+	}
+	return out
 }
 
 // File is a file the user chose, as the browser hands it over: the content
@@ -887,6 +935,104 @@ func StorageSet(key, value string) bool {
 	store := js.Global().Get("soproStore")
 	return store.Truthy() && store.Call("set", key, value).Truthy()
 }
+
+// What BoxSet answers.
+const (
+	BoxKept        = 0
+	BoxFull        = 1 // the browser has no room left for this origin
+	BoxUnavailable = 2 // the browser refuses to store, as some do in private windows
+)
+
+func box(session bool, op, key, value string) js.Value {
+	return js.Global().Call("soproBox", session, op, key, value)
+}
+
+// BoxGet reads a text from localStorage or, with session, from
+// sessionStorage, which lasts as long as the tab. It reports false when the
+// key is absent or the browser refuses.
+//
+// Every script of the origin reads what is kept there: never credentials.
+func BoxGet(session bool, key string) (string, bool) {
+	v := box(session, "get", key, "")
+	if v.Type() != js.TypeString {
+		return "", false
+	}
+	return v.String(), true
+}
+
+// BoxSet keeps a text and answers BoxKept, BoxFull or BoxUnavailable.
+func BoxSet(session bool, key, value string) int { return box(session, "set", key, value).Int() }
+
+// BoxDelete forgets a key.
+func BoxDelete(session bool, key string) { box(session, "delete", key, "") }
+
+// BoxKeys lists the keys that start with prefix.
+func BoxKeys(session bool, prefix string) []string {
+	list := box(session, "keys", prefix, "")
+	keys := make([]string, list.Length())
+	for i := range keys {
+		keys[i] = list.Index(i).String()
+	}
+	return keys
+}
+
+// Database is a store of texts under keys in IndexedDB, opened by
+// OpenDatabase. It holds far more than a box and never makes the page wait.
+type Database struct{ v js.Value }
+
+// storeError is what IndexedDB said, starting with the name of the error.
+type storeError string
+
+func (e storeError) Error() string { return string(e) }
+
+// OpenDatabase opens the database called name, making it when it is new,
+// and calls done once.
+func OpenDatabase(name string, done func(Database, error)) {
+	var answer js.Func
+	answer = js.FuncOf(func(_ js.Value, args []js.Value) any {
+		answer.Release()
+		liveCallbacks--
+		if args[1].Type() == js.TypeString {
+			done(Database{}, storeError(args[1].String()))
+		} else {
+			done(Database{args[0]}, nil)
+		}
+		return nil
+	})
+	liveCallbacks++
+	js.Global().Call("soproDatabase", name, answer)
+}
+
+// Ask does one thing in one transaction and calls done once: "get" answers
+// the value of key, or nothing; "keys" the keys that start with key; "put"
+// keeps every pair, all or none; "delete" forgets key; "clear" forgets
+// everything.
+func (d Database) Ask(op, key string, put [][2]string, done func(values []string, err error)) {
+	var answer js.Func
+	answer = js.FuncOf(func(_ js.Value, args []js.Value) any {
+		answer.Release()
+		liveCallbacks--
+		if args[1].Type() == js.TypeString {
+			done(nil, storeError(args[1].String()))
+			return nil
+		}
+		values := make([]string, args[0].Length())
+		for i := range values {
+			values[i] = args[0].Index(i).String()
+		}
+		done(values, nil)
+		return nil
+	})
+	liveCallbacks++
+	flat := js.Global().Get("Array").New()
+	for _, pair := range put {
+		flat.Call("push", pair[0], pair[1])
+	}
+	js.Global().Call("soproDatabaseAsk", d.v, op, key, flat, answer)
+}
+
+// Close lets go of the database. What was asked before still ends.
+func (d Database) Close() { d.v.Call("close") }
 
 // CopyText puts text on the clipboard and then calls done, which may be nil,
 // with whether the browser allowed it. Browsers allow it in a secure context

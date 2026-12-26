@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/soproui/sopro/dom"
+	"github.com/soproui/sopro/internal/urlenc"
 	"github.com/soproui/sopro/json"
 )
 
@@ -31,6 +32,64 @@ type Client struct {
 	// longer is aborted and fails with a TimeoutError. An upload is given
 	// this long without sending anything, not this long as a whole.
 	Timeout time.Duration
+	// Retry, when set, sends again a request that got no answer. See Retry
+	// for which requests those are.
+	Retry Retry
+}
+
+// Retry is how a client insists. A request is sent again when the network
+// failed, the Timeout passed, or the server answered 502, 503 or 504, and
+// only when sending it twice does what sending it once does: GET, HEAD,
+// OPTIONS, PUT and DELETE. A POST or a PATCH is never sent again, since the
+// first one may have been done; neither is a file.
+type Retry struct {
+	// Times is how many more times a request is sent, at most.
+	Times int
+	// Wait is the pause before the first of them, doubled before each of
+	// the next ones. Half a second when zero.
+	Wait time.Duration
+}
+
+// Form is a body sent the way an HTML form sends its fields
+// (application/x-www-form-urlencoded), for the APIs that take that:
+//
+//	api.Do("POST", "/token", client.Form{{"user", name}, {"password", word}}, done)
+type Form [][2]string
+
+// EncodeJSON lets a Form go where a body goes. It is sent as a form, never
+// as this.
+func (f Form) EncodeJSON(e *json.Encoder) {
+	e.Object(func() {
+		for _, field := range f {
+			e.Key(field[0]).String(field[1])
+		}
+	})
+}
+
+func (f Form) encode() string {
+	var b []byte
+	for i, field := range f {
+		if i > 0 {
+			b = append(b, '&')
+		}
+		b = append(append(append(b, urlenc.Escape(field[0])...), '='), urlenc.Escape(field[1])...)
+	}
+	return string(b)
+}
+
+// Headers are the headers of a response that the page may see: all of them
+// from the origin of the page, and from another origin the ones it exposes.
+type Headers [][2]string
+
+// Get returns the value of a header, whatever the case of name, or "".
+func (h Headers) Get(name string) string {
+	name = strings.ToLower(name)
+	for _, pair := range h {
+		if pair[0] == name {
+			return pair[1]
+		}
+	}
+	return ""
 }
 
 // New returns a client for the API at baseURL.
@@ -125,9 +184,39 @@ func (c *Client) Do(method, path string, body json.Marshaler, done func(error)) 
 	return c.send(method, path, body, func(_ string, err error) { done(err) })
 }
 
+// Head asks for the headers of path without its body: whether something is
+// there, how large it is, when it changed.
+//
+//	api.Head("/reports/sales.pdf", func(h client.Headers, err error) {
+//		size := h.Get("Content-Length")
+//	})
+func (c *Client) Head(path string, done func(Headers, error)) (cancel func()) {
+	return c.headers("HEAD", path, done)
+}
+
+// Options asks the server what may be done with path; the answer is
+// usually in the Allow header.
+func (c *Client) Options(path string, done func(Headers, error)) (cancel func()) {
+	return c.headers("OPTIONS", path, done)
+}
+
+func (c *Client) headers(method, path string, done func(Headers, error)) (cancel func()) {
+	var k *call
+	k = c.start(method, path, nil, true, func(_ string, err error) { done(Headers(k.headers), err) })
+	return k.cancel
+}
+
 func (c *Client) send(method, path string, body json.Marshaler, done func(body string, err error)) (cancel func()) {
+	return c.start(method, path, body, false, done).cancel
+}
+
+func (c *Client) start(method, path string, body json.Marshaler, headers bool, done func(body string, err error)) *call {
 	req := c.request(method, path)
-	if body != nil {
+	req.WantHeaders = headers
+	if form, ok := body.(Form); ok {
+		req.Body = form.encode()
+		req.Headers = append(req.Headers, [2]string{"Content-Type", "application/x-www-form-urlencoded"})
+	} else if body != nil {
 		req.Body = json.Marshal(body)
 		req.Headers = append(req.Headers, [2]string{"Content-Type", "application/json"})
 	}
@@ -135,9 +224,16 @@ func (c *Client) send(method, path string, body json.Marshaler, done func(body s
 		c.OnRequest(&req)
 	}
 	k := &call{client: c, done: done}
-	k.wait()
-	k.abort = dom.Fetch(req, k.answer)
-	return k.cancel
+	switch method {
+	case "GET", "HEAD", "OPTIONS", "PUT", "DELETE":
+		k.left = c.Retry.Times
+	}
+	k.send = func() {
+		k.wait()
+		k.abort = dom.Fetch(req, k.answer)
+	}
+	k.send()
+	return k
 }
 
 func (c *Client) request(method, path string) dom.Request {
@@ -156,6 +252,11 @@ type call struct {
 	abort  func()
 	stop   func() // the timeout
 	over   bool
+
+	send    func() // sends it again
+	left    int    // how many more times it may be sent
+	sent    int    // how many times it was sent again
+	headers [][2]string
 }
 
 // wait starts the time the request has, again when it had started.
@@ -167,7 +268,7 @@ func (k *call) wait() {
 		k.stop = dom.SetTimeout(int(after/time.Millisecond), func() {
 			k.stop = nil
 			k.abort()
-			k.end("", &TimeoutError{after})
+			k.fail(&TimeoutError{after})
 		})
 	}
 }
@@ -175,7 +276,7 @@ func (k *call) wait() {
 func (k *call) answer(res dom.Response, err error) {
 	switch {
 	case err != nil:
-		k.end("", &NetworkError{err})
+		k.fail(&NetworkError{err})
 	case res.Status < 200 || res.Status > 299:
 		se := &StatusError{Status: res.Status, Body: res.Body}
 		if strings.HasPrefix(strings.TrimSpace(res.Body), "{") {
@@ -184,10 +285,36 @@ func (k *call) answer(res dom.Response, err error) {
 				se = &parsed
 			}
 		}
-		k.end("", se)
+		if res.Status >= 502 && res.Status <= 504 {
+			k.fail(se)
+		} else {
+			k.end("", se)
+		}
 	default:
+		k.headers = res.Headers
 		k.end(res.Body, nil)
 	}
+}
+
+// fail ends the request with an error that another try may not meet, or
+// tries again when the client insists and the request may be repeated.
+func (k *call) fail(err error) {
+	if k.left == 0 || k.over {
+		k.end("", err)
+		return
+	}
+	k.left--
+	if k.stop != nil {
+		k.stop()
+		k.stop = nil
+	}
+	pause := k.client.Retry.Wait
+	if pause <= 0 {
+		pause = 500 * time.Millisecond
+	}
+	pause <<= k.sent
+	k.sent++
+	k.abort = dom.SetTimeout(int(pause/time.Millisecond), k.send)
 }
 
 func (k *call) end(body string, err error) {

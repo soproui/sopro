@@ -37,6 +37,18 @@ This is the list to read before deciding to build something with Sopro. The mile
 - `BottomSheet`: it rests at one height, that of its content or the one given; there are no intermediate heights to drag between, and dragging it up does nothing. Only the handle drags, not the content. Dragging was not tried on a touch screen.
 - `Stepper`: it shows the steps and the content of the current one, and nothing else: the Back and Next buttons, and the check of a step before the next, are the application's. The content of a step is unmounted when the user leaves it, so what is typed has to live in signals. A step is "completed" when it is before the current one, which in a free stepper only means that. There are no optional steps and no steps inside steps.
 - Splash screen and start: the progress is that of the WebAssembly file alone, not of the styles, the scripts or what the application asks for after it starts, so an application that loads data before mounting stays at "starting" for that time with no measure. The screen follows the color scheme of the system, or a fixed one; it cannot know a scheme the application itself keeps, which is applied only when the application runs. Its texts come in English, Spanish and Portuguese, and other languages have to be given in `splash.json`. A template is not checked by the build beyond being a file: markup that breaks the page breaks it. The screen an installed application shows before any page exists is not this one. A screen reader was not tried on it.
+- Network: `network.Online()` repeats what the browser knows, which is only
+  that the machine has no network at all; with one, it reads true even when
+  nothing can be reached. `network.Watch` tells about one address at one
+  moment, and a request made right after can still fail.
+- HTTP client: `Retry` repeats only `GET`, `HEAD`, `OPTIONS`, `PUT` and
+  `DELETE`; a download has no progress and passes through the memory of the
+  page; `Head` and `Options` see, from another origin, only the headers that
+  origin exposes.
+- Storage: a `Database` is a store of texts under keys; object stores with
+  indexes and cursors, OPFS and SQLite are not in this release. Browsers may
+  clear what an origin stored, and private windows may refuse to store.
+  Nothing kept by `storage` is protected from other scripts of the origin.
 - `ColorPicker`: colors are `#rrggbb` only, without transparency, and the picker reads no other notation (`rgb()`, `hsl()`, names). There is no eyedropper and no list of recent colors. The area of how vivid and how light a color is has two dimensions and is announced as a slider with its two values as text; a screen reader was not tried on it. `ReadableOn` chooses between black and white, and cannot make readable a color that contrasts with neither.
 - `CommandPalette`: the commands are a fixed list given when it is created, searched in memory by words that have to be contained, not by likeness or by how recently a command was used, and at most fifty are shown. With `Source` the application does the searching, in a function that answers at once: there is no state for results being awaited, and what arrives later is shown by changing a signal the palette was given. There are no commands that open a second list.
 - `Shortcut`: one key with modifiers, not a sequence of keys. It is heard while a dialog is open too. On a Mac, Option with a letter writes another character, so `alt` with a letter is not heard there. Combinations the browser keeps for itself never reach the page. Two shortcuts with the same keys both run.

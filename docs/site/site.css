@@ -188,3 +188,10 @@
 .doc-splash-stage { position: relative; height: 320px; overflow: hidden; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); }
 .doc-splash-stage .sopro-splash { position: absolute; z-index: 0; }
 .doc-splash-app { display: grid; place-items: center; height: 100%; color: var(--sopro-muted); }
+
+/* The demos of network and storage. */
+.doc-platform-label { font-size: 13px; color: var(--sopro-muted); }
+.doc-platform-field { display: grid; gap: 4px; max-width: 420px; }
+.doc-platform-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.doc-platform-form .sopro-input { flex: 1 1 200px; max-width: 320px; }
+.doc-platform-notes { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }

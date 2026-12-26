@@ -13,6 +13,65 @@
     get: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
     set: (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } },
   };
+  // @when soproBox
+  // The two stores of texts of the browser: localStorage and, with session,
+  // sessionStorage. Both throw when storage is blocked or full; "set"
+  // answers 0 when kept, 1 when there is no room and 2 when refused.
+  globalThis.soproBox = (session, op, key, value) => {
+    try {
+      const box = session ? sessionStorage : localStorage;
+      if (op === "get") return box.getItem(key);
+      if (op === "set") { box.setItem(key, value); return 0; }
+      if (op === "delete") { box.removeItem(key); return 0; }
+      const keys = [];
+      for (let i = 0; i < box.length; i++) {
+        if (box.key(i).startsWith(key)) keys.push(box.key(i));
+      }
+      return keys;
+    } catch (error) {
+      if (op === "set") return /quota/i.test(error.name) ? 1 : 2;
+      return op === "keys" ? [] : null;
+    }
+  };
+  // @when soproDatabase
+  // IndexedDB as a store of texts under keys. Both functions answer
+  // done(result, null) or done(null, "ErrorName: message"), once.
+  const named = (error) => (error ? error.name + ": " + error.message : "AbortError: the transaction was aborted");
+  globalThis.soproDatabase = (name, done) => {
+    try {
+      const request = indexedDB.open(name, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("kv");
+      request.onsuccess = () => done(request.result, null);
+      request.onerror = (event) => { event.preventDefault(); done(null, named(request.error)); };
+    } catch (error) {
+      done(null, named(error));
+    }
+  };
+  globalThis.soproDatabaseAsk = (db, op, key, put, done) => {
+    try {
+      const reads = op === "get" || op === "keys";
+      const tx = db.transaction("kv", reads ? "readonly" : "readwrite");
+      const store = tx.objectStore("kv");
+      let result = [];
+      if (op === "get") {
+        store.get(key).onsuccess = (event) => {
+          if (event.target.result !== undefined) result = [event.target.result];
+        };
+      } else if (op === "keys") {
+        store.getAllKeys(IDBKeyRange.bound(key, key + "\uffff")).onsuccess = (event) => { result = event.target.result; };
+      } else if (op === "put") {
+        for (let i = 0; i < put.length; i += 2) store.put(put[i + 1], put[i]);
+      } else if (op === "delete") {
+        store.delete(key);
+      } else {
+        store.clear();
+      }
+      tx.oncomplete = () => done(result, null);
+      tx.onabort = () => done(null, named(tx.error));
+    } catch (error) {
+      done(null, named(error));
+    }
+  };
   // @when soproHistory
   // The address. Browsers refuse a change of it now and then: Safari after
   // a hundred in thirty seconds, any of them for a URL of another origin. The
@@ -25,10 +84,10 @@
   // and never after the function they return is called, which aborts them.
   const once = (done) => {
     let live = true;
-    const end = (status, body, error) => {
+    const end = (...answer) => {
       if (live) {
         live = false;
-        done(status, body, error);
+        done(...answer);
       }
     };
     return [end, () => { live = false; }];
@@ -39,7 +98,7 @@
     const controller = new AbortController();
     const [end, drop] = once(done);
     fetch(url, { ...options, signal: controller.signal })
-      .then((response) => response.text().then((body) => end(response.status, body, null)))
+      .then((response) => response.text().then((body) => end(response.status, body, null, response.headers)))
       .catch((error) => end(0, "", failed(error)));
     return () => { drop(); controller.abort(); };
   };

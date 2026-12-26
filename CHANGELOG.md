@@ -26,6 +26,28 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `dom.Languages()`, the languages the user asked the browser for, and `json.Decoder.IsObject()`.
 - `dom.Anchor()`, what is after the `#` of the address, and `dom.Node.ScrollIntoView()`.
 
+- Package `network`: `network.Online()`, a reactive value that follows what the
+  browser knows of the network, and `network.Watch(scope, url)`, which asks an
+  address whether it answers: once, again when the network returns, on a
+  schedule only when given one (`Every`), with a `Timeout` and `Check()`.
+- Package `storage`: `storage.Local`, `storage.Session` and `storage.Memory`
+  give a `Box`, a small store of texts under keys with a namespace, `Migrate`
+  for a change of layout, `storage.Read`/`storage.Write` for JSON and
+  `storage.Keep` to tie a signal to a key. `storage.Open(name)` gives a
+  `Database` in IndexedDB, asynchronous, with `Get`, `Set`, `SetAll` (one
+  transaction), `Delete`, `Keys(prefix)`, `Clear`, `Migrate` and `Close`.
+  Failures are `storage.ErrFull` and `storage.ErrUnavailable`.
+- `client`: `client.Form` sends a body as an HTML form does; `Client.Head` and
+  `Client.Options` answer with the `client.Headers` of the response;
+  `Client.Retry` sends again a request that got no answer (network failure,
+  timeout, 502, 503 or 504), only for `GET`, `HEAD`, `OPTIONS`, `PUT` and
+  `DELETE`, never for `POST`, `PATCH` or a file.
+- `dom`: `Online`, `OnOnline`, `Hidden`, `BoxGet`/`BoxSet`/`BoxDelete`/`BoxKeys`,
+  `OpenDatabase` and `Database`; `Request.NoStore` and `Request.WantHeaders`,
+  `Response.Headers`.
+- The tutor has the pages Network and Storage, and Data and JSON documents
+  every method, forms and trying again.
+
 ### Changed
 
 - The tutor is described by one catalog of pages, from which the menu, the routes, the breadcrumbs, the previous and next links and the page of the library come. Its menu has seven parts that open and close (Start, Fundamentals, Layout and looks, Building applications, Library, Recipes, Reference), opens the part of the current page and remembers the others; the library is listed by category. Every page says where it is, and a page with sections lists them beside the text on a wide screen, each with an address of its own.

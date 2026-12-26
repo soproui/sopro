@@ -818,6 +818,14 @@ func Reset() {
 	liveCallbacks -= len(mediaListeners)
 	clear(mediaListeners)
 	clear(storage)
+	clear(boxes[0])
+	clear(boxes[1])
+	clear(databases)
+	BoxRoom, BoxesOff, DatabaseError, Hide = 0, false, "", false
+	HoldDatabases, heldDatabases, OpenDatabases = false, nil, 0
+	online = true
+	liveCallbacks -= len(onlineFns)
+	clear(onlineFns)
 	downloads, uploads, liveURLs = nil, nil, 0
 	apple, languages = false, nil
 	for _, t := range timers {
@@ -829,6 +837,198 @@ func Reset() {
 	history, historyAt = []string{"/"}, 0
 	setURL("/")
 }
+
+// What BoxSet answers.
+const (
+	BoxKept        = 0
+	BoxFull        = 1
+	BoxUnavailable = 2
+)
+
+var (
+	boxes     = [2]map[string]string{{}, {}}
+	databases = map[string]map[string]string{}
+	online    = true
+	onlineSeq int
+	onlineFns = map[int]func(bool){}
+
+	// BoxRoom, when positive, is how many bytes of keys and values a box
+	// holds before BoxSet answers BoxFull.
+	BoxRoom int
+	// BoxesOff makes the boxes refuse everything, as a browser that blocks
+	// storage does.
+	BoxesOff bool
+	// DatabaseError, when set, is what every database answers.
+	DatabaseError string
+	// HoldDatabases makes OpenDatabase wait for OpenHeldDatabases, as a
+	// browser that takes its time does.
+	HoldDatabases bool
+	heldDatabases []func()
+	// OpenDatabases counts the databases opened and not closed.
+	OpenDatabases int
+	// Hide is what Hidden reports.
+	Hide bool
+)
+
+func boxOf(session bool) map[string]string {
+	if session {
+		return boxes[1]
+	}
+	return boxes[0]
+}
+
+// BoxGet reads a text kept by BoxSet.
+func BoxGet(session bool, key string) (string, bool) {
+	if BoxesOff {
+		return "", false
+	}
+	v, ok := boxOf(session)[key]
+	return v, ok
+}
+
+// BoxSet keeps a text and answers BoxKept, BoxFull or BoxUnavailable.
+func BoxSet(session bool, key, value string) int {
+	if BoxesOff {
+		return BoxUnavailable
+	}
+	b := boxOf(session)
+	if BoxRoom > 0 {
+		used := len(key) + len(value)
+		for k, v := range b {
+			if k != key {
+				used += len(k) + len(v)
+			}
+		}
+		if used > BoxRoom {
+			return BoxFull
+		}
+	}
+	b[key] = value
+	return BoxKept
+}
+
+// BoxDelete forgets a key.
+func BoxDelete(session bool, key string) { delete(boxOf(session), key) }
+
+// BoxKeys lists, in order, the keys that start with prefix.
+func BoxKeys(session bool, prefix string) []string {
+	var keys []string
+	if !BoxesOff {
+		for k := range boxOf(session) {
+			if strings.HasPrefix(k, prefix) {
+				keys = append(keys, k)
+			}
+		}
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+// Database is a store of texts under keys. The fake answers at once.
+type Database struct{ name string }
+
+type storeError string
+
+func (e storeError) Error() string { return string(e) }
+
+// OpenDatabase opens the database called name, making it when it is new.
+func OpenDatabase(name string, done func(Database, error)) {
+	if HoldDatabases {
+		heldDatabases = append(heldDatabases, func() { OpenDatabase(name, done) })
+		return
+	}
+	if DatabaseError != "" {
+		done(Database{}, storeError(DatabaseError))
+		return
+	}
+	if databases[name] == nil {
+		databases[name] = map[string]string{}
+	}
+	OpenDatabases++
+	done(Database{name}, nil)
+}
+
+// OpenHeldDatabases opens the databases that HoldDatabases held back.
+func OpenHeldDatabases() {
+	held := heldDatabases
+	HoldDatabases, heldDatabases = false, nil
+	for _, open := range held {
+		open()
+	}
+}
+
+// Ask does one thing and calls done; see the real one for what.
+func (d Database) Ask(op, key string, put [][2]string, done func(values []string, err error)) {
+	if DatabaseError != "" {
+		done(nil, storeError(DatabaseError))
+		return
+	}
+	kv := databases[d.name]
+	var values []string
+	switch op {
+	case "get":
+		if v, ok := kv[key]; ok {
+			values = []string{v}
+		}
+	case "keys":
+		for k := range kv {
+			if strings.HasPrefix(k, key) {
+				values = append(values, k)
+			}
+		}
+		slices.Sort(values)
+	case "put":
+		for _, pair := range put {
+			kv[pair[0]] = pair[1]
+		}
+	case "delete":
+		delete(kv, key)
+	default:
+		clear(kv)
+	}
+	done(values, nil)
+}
+
+// Close lets go of the database.
+func (d Database) Close() { OpenDatabases-- }
+
+// Online reports what SetOnline said last; true at the start.
+func Online() bool { return online }
+
+// SetOnline changes what Online reports and tells who listens.
+func SetOnline(v bool) {
+	if online == v {
+		return
+	}
+	online = v
+	ids := make([]int, 0, len(onlineFns))
+	for id := range onlineFns {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	for _, id := range ids {
+		if fn, ok := onlineFns[id]; ok {
+			fn(v)
+		}
+	}
+}
+
+// OnOnline calls handler when SetOnline changes what Online reports.
+func OnOnline(handler func(online bool)) (off func()) {
+	onlineSeq++
+	id := onlineSeq
+	onlineFns[id] = handler
+	liveCallbacks++
+	return func() {
+		if _, ok := onlineFns[id]; ok {
+			delete(onlineFns, id)
+			liveCallbacks--
+		}
+	}
+}
+
+// Hidden reports Hide.
+func Hidden() bool { return Hide }
 
 // StorageGet reads a value kept by StorageSet.
 func StorageGet(key string) (string, bool) { v, ok := storage[key]; return v, ok }

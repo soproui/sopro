@@ -18,6 +18,12 @@ type Request struct {
 	URL     string      // absolute, or relative to the document
 	Headers [][2]string // name, value
 	Body    string      // sent when non-empty
+	// NoStore keeps the request away from the HTTP cache, both ways: what a
+	// check of whether a server answers needs.
+	NoStore bool
+	// WantHeaders asks for the headers of the response, which are not read
+	// otherwise.
+	WantHeaders bool
 }
 
 // Response is the result of a completed Fetch. Any status is a response; an
@@ -25,4 +31,7 @@ type Request struct {
 type Response struct {
 	Status int
 	Body   string
+	// Headers are the headers of the response the page may see, with their
+	// names in lower case, when the request has WantHeaders.
+	Headers [][2]string
 }
