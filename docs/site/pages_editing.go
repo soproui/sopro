@@ -106,6 +106,7 @@ ui.Button("Export CSV").OnClick(func() {
 		list(
 			"The function given to `EditCell` stores the value and returns an empty text, or returns why the value is not accepted. Storing changes the rows the application gives the grid: the row is drawn again, the totals follow and the filters apply to the new value.",
 			"`CSV` takes the rows to export, not the ones on screen: with a `DataView`, `Filtered()` is every row that passes the filters, in the order shown.",
+			"A value that a spreadsheet would run as a formula, one that starts with `=`, `+`, `-` or `@`, is written with an apostrophe before it, so what a user typed cannot become a formula in the file of another. Numbers with a sign are left alone. `Raw: true` in a column writes its values as they are, for formulas the application itself builds.",
 			"`CSVWith(\";\", ...)` uses another separator, which is what a spreadsheet expects where the comma is the decimal separator.",
 			"A value that starts with `=`, `+`, `-` or `@` is exported as it is, and a spreadsheet may read it as a formula. Clean in `Value` what comes from people you do not trust.",
 		),
@@ -119,6 +120,7 @@ ui.Button("Export CSV").OnClick(func() {
 		props("CSV",
 			prop{"ui.CSV(rows, columns...)", "The rows as text separated by commas, with a first line of titles."},
 			prop{"ui.CSVWith(separator, rows, columns...)", "The same with another separator."},
+			prop{"CSVColumn{Title, Value, Raw}", "A column: its title, the text of a row in it, and whether formulas are let through."},
 			prop{"ui.DownloadCSV(name, csv)", "Gives the text to the user as a UTF-8 file."},
 			prop{"dom.Download(name, mime, content)", "Gives any text to the user as a file."},
 		),

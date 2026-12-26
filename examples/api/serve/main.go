@@ -33,6 +33,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("/api/", backend)
 	mux.Handle("/", static.Handler(*dist))
+	log.Print("this API is a demonstration: do not expose it to a network you do not trust")
 	log.Printf("serving %s and the example API at http://%s", *dist, *addr)
 	log.Fatal(http.ListenAndServe(*addr, mux))
 }

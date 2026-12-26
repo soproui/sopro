@@ -7,6 +7,11 @@
 //
 // It is an ordinary Go program for the server side, so it uses the standard
 // library freely. It is not part of the framework.
+//
+// It is a demonstration and must not face the internet: the password is
+// fixed and compared as text, nothing limits the attempts to sign in,
+// sessions never expire, the data is one for everybody and is lost when the
+// program stops, and the /api/_test/ endpoints let anyone reset it.
 package api
 
 import (

@@ -20,6 +20,7 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ### Changed
 
+- `CSV` writes as text what a spreadsheet would run as a formula: a value that starts with `=`, `+`, `-` or `@` and is not a number gets an apostrophe before it. A column of formulas the application builds sets `Raw: true` in its `CSVColumn`.
 - The tutor is published when a version is tagged, not on every push, so the public site shows the last release.
 
 ## v0.2.0 — 2026-12-25
