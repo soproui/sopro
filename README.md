@@ -6,7 +6,7 @@ A lightweight, declarative Go UI framework for WebAssembly. TinyGo-first, reacti
 
 **[Open the tutor](https://soproui.github.io/sopro/)**, an interactive documentation written with Sopro itself: a tutorial, a playground for every component and recipes for complete screens.
 
-> **Status: v0.2, an experimental release of a research project.** The engine, a catalog of components for administrative applications, a router, an HTTP client, a command line, the documentation and a reference application exist and are tested in Chrome, Firefox and Safari. **No API here is stable**: anything may change before v1.0. The components have not been tried with a screen reader or on a touch screen. Read the [known limitations](docs/limitations.md) before building on it.
+> **Status: v0.3, an experimental release of a research project.** The engine, a catalog of components for administrative applications, a router, an HTTP client, a command line, the documentation and a reference application exist and are tested in Chrome, Firefox and Safari. **No API here is stable**: anything may change before v1.0. The components have not been tried with a screen reader or on a touch screen. Read the [known limitations](docs/limitations.md) before building on it.
 
 ```go
 func Counter() ui.Component {
@@ -86,7 +86,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 Requires Go 1.27 and [TinyGo 0.45.0](https://tinygo.org/getting-started/install/) on `PATH` (or its path in `SOPRO_TINYGO`). Node.js is not needed.
 
 ```sh
-go install github.com/soproui/sopro/cmd/sopro@v0.2.0
+go install github.com/soproui/sopro/cmd/sopro@v0.3.0
 sopro new myapp && cd myapp
 sopro dev                             # rebuilds and reloads on save, http://127.0.0.1:8080
 sopro build && sopro size             # production build into dist/, and what the browser downloads

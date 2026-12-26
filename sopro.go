@@ -5,4 +5,4 @@ package sopro
 
 // Version is the release this source belongs to. Between releases it is
 // the next one with the suffix "-dev".
-const Version = "0.3.0-dev"
+const Version = "0.3.0"

@@ -2,14 +2,15 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
-## Unreleased
+## v0.3.0 — 2026-12-26
+
+What an administrative application meets once it is real: drawers, sheets and windows on every side, placed by one positioner; file upload with progress, downloads and a client with a timeout; a Content Security Policy on every build; workspace tabs with a limit, a mark for unsaved work and a memory; lists that live on a server, by pages or endless; JSON codecs written by a tool; and a router with layouts, typed segments and a hash mode. Phase 2 of [the plan](docs/evolution-audit.md) is done, except for event delegation, which waits for a benchmark that justifies it; charts and Kanban come next.
 
 ### Added
 
 - `Drawer(...).Top()` and `.Bottom()`, with `.Height(length)`: a drawer comes from any of the four edges.
 - `BottomSheet(open, title, body...)`: a panel at the bottom, as tall as its content, that can also be dragged down to close.
 - `Window(open, title, body...)`: a floating panel that does not block the page. The user moves it by its title bar and resizes it by its corner, with the pointer or the keyboard; it stays in the viewport, comes to the front when touched and opens again where it was left. `Size`, `At`, `FixedSize`.
-
 - `router.Layout(prefix, around, routes...)`: routes inside a layout that stays mounted, with its state, while the user moves between them; only its outlet changes. Layouts nest, and a prefix can be empty. `NotFound` inside a layout is the page for whatever else is under its prefix.
 - A route can ask for a number: `/customers/:id(int)` matches only whole numbers, read with `Params.Number`. A last segment starting with `*` takes the rest of the path.
 - `sopro build -routes hash`: the address of a page is kept after a `#`, for a host that answers only for the files it has. The application does not change.
