@@ -331,6 +331,16 @@ func (n Node) ScrollEnd() int {
 	return 1 << 30
 }
 
+// ScrollIntoView records that the element was scrolled to: Scrolled reports
+// the last one.
+func (n Node) ScrollIntoView() { scrolled = n }
+
+// Scrolled returns the element ScrollIntoView was last called on, for
+// tests.
+func Scrolled() (Node, bool) { return scrolled, scrolled.p != nil }
+
+var scrolled Node
+
 // SetScrollEnd records how much content is below what the element shows
 // and sends the scroll event a browser would.
 func (n Node) SetScrollEnd(px int) {
@@ -600,6 +610,19 @@ func setURL(url string) {
 	path, search, _ = strings.Cut(url, "?")
 }
 
+// Anchor returns what SetAnchor said: the part of the URL after "#".
+func Anchor() string {
+	if hashRoutes {
+		return ""
+	}
+	return anchor
+}
+
+// SetAnchor sets the part of the URL after "#", for tests.
+func SetAnchor(id string) { anchor = id }
+
+var anchor string
+
 // PushState adds a history entry for url.
 func PushState(url string) {
 	history = append(history[:historyAt+1], url)
@@ -783,6 +806,7 @@ func Reset() {
 	today = [3]int{2026, 1, 15}
 	base = ""
 	hashRoutes = false
+	anchor, scrolled = "", Node{}
 	liveCallbacks -= len(mediaListeners)
 	clear(mediaListeners)
 	clear(storage)

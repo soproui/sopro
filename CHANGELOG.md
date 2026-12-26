@@ -4,9 +4,21 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ## Unreleased
 
+### Added
+
+- `admin.NavGroup(...).Open(signal)`: whether a group of the menu is open lives in a signal of the application, which can open the group of the current page and remember what the user opened.
+- `admin.Crumb(label, "")`: a step of a breadcrumb with no address is shown as text, for a level that has no page.
+- `dom.Anchor()`, what is after the `#` of the address, and `dom.Node.ScrollIntoView()`.
+
+### Changed
+
+- The tutor is described by one catalog of pages, from which the menu, the routes, the breadcrumbs, the previous and next links and the page of the library come. Its menu has seven parts that open and close (Start, Fundamentals, Layout and looks, Building applications, Library, Recipes, Reference), opens the part of the current page and remembers the others; the library is listed by category. Every page says where it is, and a page with sections lists them beside the text on a wide screen, each with an address of its own.
+- The page "Pickers and numbers" of the tutor became "Combobox and multi-select" (`/ui/choices`) and "Numbers and currency" (`/ui/numbers`), and its date picker moved to "Dates and times". `/ui/pickers` leads to the first.
+
 ### Fixed
 
 - The browser tests waited a fixed time for a transition or an answer and failed on a busy machine, which is what failed in CI once during v0.3. They now wait for what they check (`until` takes a check that throws as not true yet, and `eventually` repeats a group of checks), and a search is typed without pauses.
+- The browser tests left every tab they opened in Safari open, each with its application alive; after a few hundred, Safari was slow enough for a run to get no answer. A run now closes its tab, where the system lets it control Safari.
 
 ## v0.3.0 — 2026-12-26
 

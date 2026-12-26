@@ -293,6 +293,10 @@ func (n Node) ScrollEnd() int {
 	return n.v.Get("scrollHeight").Int() - n.v.Get("scrollTop").Int() - n.v.Get("clientHeight").Int()
 }
 
+// ScrollIntoView scrolls what holds the element so that its start is in
+// view.
+func (n Node) ScrollIntoView() { n.v.Call("scrollIntoView") }
+
 // SetScrollTop scrolls the element so that px pixels are above what it
 // shows.
 func (n Node) SetScrollTop(px int) { n.v.Set("scrollTop", px) }
@@ -608,6 +612,16 @@ func Search() string {
 		return s[1:]
 	}
 	return s
+}
+
+// Anchor returns what is after the "#" of the current URL: the place
+// inside the page that a link pointed at. In hash mode, where the "#" holds
+// the address of the page, there is none.
+func Anchor() string {
+	if hashRoutes {
+		return ""
+	}
+	return hashURL()
 }
 
 // PushState adds a history entry for url without loading a page. A browser

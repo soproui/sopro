@@ -455,7 +455,7 @@ ui.Pagination(page, pages)`),
 	)
 }
 
-func pickersPage() ui.Component {
+func choicesPage() ui.Component {
 	form := ui.NewForm()
 	cityOptions := []ui.Option{
 		{Value: "lis", Label: "Lisbon"}, {Value: "opo", Label: "Porto"}, {Value: "rec", Label: "Recife"},
@@ -463,12 +463,8 @@ func pickersPage() ui.Component {
 	}
 	city := ui.NewField(form, "city", "opo")
 	routes := ui.NewListField(form, "routes", []string{"lis"})
-	due := ui.NewField(form, "due", "2026-03-21")
-	quantity := ui.NewField(form, "quantity", 3)
-	price := ui.NewField(form, "price", int64(123450))
-	return page("Pickers and numbers",
-		"Controls for values that a plain text box handles badly: a choice among many, several choices, a date, a quantity and an amount of money. They are form controls like the others: a field, a label, validation.",
-		pickersPlayground(),
+	return page("Combobox and multi-select",
+		"One choice among many, or several, typed or picked from a list. They are form controls like the others: a field, a label, validation.",
 		section("Combobox",
 			example(
 				ui.VBox(
@@ -500,18 +496,21 @@ routes := ui.NewListField(form, "routes", []string{"lis"}, ui.NotEmpty[string]("
 ui.MultiSelect(routes, options...).Label("Delivery routes")`),
 			prose("The field is a list, created with `NewListField`. Each choice is a chip with a button to remove it; Backspace in the empty control removes the last one."),
 		),
-		section("Date",
-			example(
-				ui.VBox(
-					ui.DatePicker(due).Label("Due date").Locale(ptbr.Locale.Date).Min("2026-01-01"),
-					ui.TextFunc(due, func(v string) string { return "Field value: " + v }).Muted().Attr("data-testid", "due-value"),
-				).Gap(8).MaxWidth(ui.Px(260)),
-				`
-due := ui.NewField(form, "due", "2026-03-21") // always YYYY-MM-DD
-
-ui.DatePicker(due).Label("Due date").Locale(ptbr.Locale.Date).Min("2026-01-01")`),
-			prose("The date can be typed or picked in the calendar. Whatever the format shown, the field holds `YYYY-MM-DD`, which sorts and travels well. `DateEN` and `DatePT` are ready; a `DateLocale` of your own sets the names, the order of the parts and the first day of the week."),
+		props("Properties",
+			prop{"Combobox.Search(fn)", "Options that come from the server as the user types. `fn` returns a function that cancels the request."},
+			prop{"Combobox.Known(options)", "Labels for values that are not among the current options, such as one that arrived in a link."},
+			prop{"EmptyText(text), RemoveLabel(fn)", "The text shown when nothing matches, and the name of the button that removes a chip of `MultiSelect`."},
 		),
+	)
+}
+
+func numbersPage() ui.Component {
+	form := ui.NewForm()
+	quantity := ui.NewField(form, "quantity", 3)
+	price := ui.NewField(form, "price", int64(123450))
+	return page("Numbers and currency",
+		"A quantity and an amount of money. Both are held as whole numbers, and shown in the format of the application's locale or in one of their own.",
+		numbersPlayground(),
 		section("Number and currency",
 			example(
 				ui.HBox(
@@ -526,6 +525,24 @@ ui.NumberInput(quantity).Label("Quantity").Min(1).Max(99)
 ui.CurrencyInput(price).Label("Price").Format(",", ".").Symbol("R$")`),
 			prose("Both fields are whole numbers. Money is held in the smallest unit of the currency, never as a float, and is formatted when the user leaves the control. The amount is an `int64`: in WebAssembly `int` has 32 bits, which would stop near 21 million."),
 		),
+	)
+}
+
+// dateInForm is the date picker beside the value its field holds.
+func dateInForm() ui.Component {
+	form := ui.NewForm()
+	due := ui.NewField(form, "due", "2026-03-21")
+	return section("A date in a form",
+		example(
+			ui.VBox(
+				ui.DatePicker(due).Label("Due date").Locale(ptbr.Locale.Date).Min("2026-01-01"),
+				ui.TextFunc(due, func(v string) string { return "Field value: " + v }).Muted().Attr("data-testid", "due-value"),
+			).Gap(8).MaxWidth(ui.Px(260)),
+			`
+due := ui.NewField(form, "due", "2026-03-21") // always YYYY-MM-DD
+
+ui.DatePicker(due).Label("Due date").Locale(ptbr.Locale.Date).Min("2026-01-01")`),
+		prose("The date can be typed or picked in the calendar. Whatever the format shown, the field holds `YYYY-MM-DD`, which sorts and travels well. `DateEN` and `DatePT` are ready; a `DateLocale` of your own sets the names, the order of the parts and the first day of the week."),
 	)
 }
 
@@ -906,6 +923,8 @@ admin.NotificationBell(unread).OnClick(openInbox)`),
 				"`Sidebar` can be collapsed to icons, placed on the right, and becomes a drawer below 768px.",
 				"`NavMenu` marks the current page with `aria-current`, following a reactive path such as the router's.",
 				"`NavGroup` is a collapsible section; `UserMenu` is an avatar that opens a menu.",
+				"`NavGroup(...).Open(signal)` keeps whether the group is open in a signal of yours: to open the group of the current page, or to remember what the user opened. The menu of this site does both.",
+				"A step of a `Breadcrumb` with no address, `admin.Crumb(\"Data\", \"\")`, is shown as text: a level that has no page.",
 				"`NavMenu(...).Horizontal()` lays a flat list of items in a row, for navigation in the app bar.",
 				"`Sidebar(...).MobileDrawer(open).DrawerOnly()` exists only as a drawer: use it when the wide layout has its navigation elsewhere.",
 				"`PageHeader(title, actions...)` is the level-1 heading of a page with its actions; `Footer` is a row for the end of the page.",

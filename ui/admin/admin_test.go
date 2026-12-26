@@ -754,3 +754,33 @@ func mustTab(tab ui.Tab, ok bool) ui.Tab {
 	}
 	return tab
 }
+
+func TestNavGroupOpenFollowsASignal(t *testing.T) {
+	open := reactive.NewSignal(false)
+	root := render(t, admin.NavMenu(
+		admin.NavGroup("Finance", admin.NavItem("Revenue", "/revenue")).Open(open),
+	))
+	toggle := root.ByClass("sopro-nav-group")[0]
+	items := func() int { return len(root.ByClass("sopro-nav-sub")) }
+	if toggle.Attr("aria-expanded") != "false" || items() != 0 {
+		t.Fatalf("a group over a false signal starts closed: %s", root.HTML())
+	}
+	open.Set(true)
+	if toggle.Attr("aria-expanded") != "true" || items() != 1 {
+		t.Fatalf("the signal opens the group: %s", root.HTML())
+	}
+	toggle.Click()
+	if open.Get() || items() != 0 {
+		t.Fatalf("the button changes the signal: open=%v %s", open.Get(), root.HTML())
+	}
+}
+
+func TestBreadcrumbStepWithoutAddressIsText(t *testing.T) {
+	root := render(t, admin.Breadcrumb(admin.Crumb("Library", "/ui"), admin.Crumb("Data", ""), admin.Crumb("Data grid", "/ui/grid")))
+	items := root.ByClass("sopro-breadcrumb")[0].ChildNodes()[0].ChildNodes()
+	link, text, current := items[0].ChildNodes()[0], items[1].ChildNodes()[0], items[2].ChildNodes()[0]
+	if link.Tag() != "a" || text.Tag() != "span" || text.HasAttr("aria-current") || text.Text() != "Data" ||
+		current.Attr("aria-current") != "page" {
+		t.Fatalf("breadcrumb = %s", root.HTML())
+	}
+}

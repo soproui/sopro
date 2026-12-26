@@ -24,11 +24,12 @@ scenario(async () => {
 
   // Navigation writes the base into the address and keeps it out of the routes.
   w.__marker = 1;
+  openMenu(d);
   menu(d, base + "/ui/grid").click();
   equal(title(d), "Data grid", "a page by its menu item");
   equal(w.location.pathname, base + "/ui/grid", "the address of the page");
   q("next", d).click();
-  equal(w.location.pathname, base + "/ui/virtual", "navigation from the application's own code");
+  equal(w.location.pathname, base + "/ui/tree", "navigation from the application's own code");
   w.history.back();
   await until(() => title(d) === "Data grid", "the back button");
   equal(w.__marker, 1, "without reloading");

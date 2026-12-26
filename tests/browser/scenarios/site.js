@@ -31,9 +31,20 @@ scenario(async () => {
   assert(document.activeElement === document.querySelector("main"), "the skip link focuses the main region");
   equal(location.pathname + location.hash, "/", "the skip link leaves the URL alone");
 
+  // ---- The menu: on a first visit, only the part of the page is open ----
+  const groups = () => [...document.querySelectorAll("button.sopro-nav-group")];
+  const open = () => groups().filter((g) => g.getAttribute("aria-expanded") === "true").map((g) => g.textContent.trim().replace(/^./, ""));
+  equal(groups().length, 7, "the parts of the tutor");
+  equal(open().join(), "Start", "only the part of the first page is open");
+  equal([...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href")).join(), "/,/start,/tutorial", "and only its pages are listed");
+  assert(!q("crumbs"), "the first page has no trail");
+  openMenu();
+
   // ---- Every page, in order, through the "next" links ----
   const links = [...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href"));
-  assert(links.length >= 18, `the menu lists every page (${links.length})`);
+  assert(links.length >= 40, `the menu lists every page (${links.length})`);
+  equal([...document.querySelectorAll(".doc-nav-category")].map((c) => c.textContent).join(),
+    "Actions,Display,Forms,Dates and times,Navigation,Data,Feedback,Overlays,Administration", "the library is listed by category");
   const visited = [];
   for (;;) {
     visited.push(location.pathname);
@@ -43,6 +54,11 @@ scenario(async () => {
     for (const pre of document.querySelectorAll("pre.doc-code")) {
       assert(pre.textContent.trim().length > 20 && !pre.textContent.startsWith("\n"), "code block has content");
     }
+    if (location.pathname !== "/") {
+      equal(q("crumbs").querySelector("[aria-current=page]").textContent, current.textContent.trim().replace(/^./, ""), `the trail ends at ${location.pathname}`);
+    }
+    const ids = [...document.querySelectorAll(".doc-text h2[id]")].map((h) => h.id);
+    equal(new Set(ids).size, ids.length, `the sections of ${location.pathname} have different addresses: ${ids}`);
     a11y(location.pathname);
     const next = q("next");
     if (!next) break;
@@ -611,10 +627,18 @@ scenario(async () => {
       const acc = q("async-demo", d), [userIn, passIn, confIn] = acc.querySelectorAll("input");
       const errs = () => [...acc.querySelectorAll(".sopro-field-error")].map((e) => e.textContent);
       const leave = (el) => el.dispatchEvent(new FocusEvent("blur"));
+      // The spinner is there only while the answer is awaited: it is caught
+      // when it appears, since a look every so often can miss it.
+      let busy = null;
+      const watch = new MutationObserver(() => {
+        if (busy === null && acc.querySelector(".sopro-spinner")) busy = userIn.getAttribute("aria-busy");
+      });
+      watch.observe(acc, { childList: true, subtree: true, attributes: true });
       type(userIn, "ana");
       assert(!acc.querySelector(".sopro-spinner"), "the question waits for the typing to stop");
-      await until(() => acc.querySelector(".sopro-spinner"), "the question is asked");
-      equal(userIn.getAttribute("aria-busy"), "true", "the control says it is busy");
+      await until(() => busy !== null, "the question is asked");
+      watch.disconnect();
+      equal(busy, "true", "the control says it is busy");
       leave(userIn);
       await until(() => errs()[0] === "This name is taken", "the answer is shown");
       assert(!acc.querySelector(".sopro-spinner") && userIn.getAttribute("aria-invalid") === "true", "and the control is invalid, no longer busy");
@@ -693,6 +717,77 @@ scenario(async () => {
     cards.find((a) => a.getAttribute("href") === "/ui/tree").click();
     equal(title(), "Tree", "a card opens its page");
     equal(window.__marker, 1, "without reloading");
+  }
+
+  // ---- Where a page is: the menu, the trail and the sections ----
+  {
+    const kept = localStorage.getItem("sopro-docs-menu");
+    assert(kept.split(",").length === 7, "what is open in the menu is kept: " + kept);
+    localStorage.removeItem("sopro-docs-menu");
+    let f = await loadFrame(1500, "/ui/grid", "page-title");
+    let d = f.contentDocument, w = f.contentWindow;
+    const expanded = () => [...d.querySelectorAll('button.sopro-nav-group[aria-expanded="true"]')].map((g) => g.textContent.trim().replace(/^./, ""));
+    equal(expanded().join(), "Library", "a page opened by its address opens its part of the menu");
+    equal(d.querySelector('a.sopro-nav-item[aria-current="page"]').getAttribute("href"), "/ui/grid", "and is the current item");
+    assert(!d.querySelector('a.sopro-nav-item[aria-current="true"]'), "no other item is marked as holding it");
+    const trail = q("crumbs", d);
+    equal([...trail.querySelectorAll("li")].map((li) => li.textContent).join(" > "), "Library > Data > Data grid", "the trail");
+    equal(trail.querySelector("a").getAttribute("href"), "/library", "the library is a page");
+    equal(trail.querySelectorAll("a").length, 1, "a category is not");
+
+    // The sections: each with an address, listed beside the page.
+    const index = q("index", d);
+    assert(w.getComputedStyle(index).display !== "none" && index.getBoundingClientRect().left > q("page-title", d).getBoundingClientRect().right - 2000, "the index is shown on a wide screen");
+    const heads = [...d.querySelectorAll(".doc-text h2[id]")];
+    equal([...index.querySelectorAll("a")].map((a) => a.getAttribute("href")).join(), heads.map((h) => "#" + h.id).join(), "one line of the index for each section");
+    equal([...index.querySelectorAll("a")].map((a) => a.textContent).join("|"), heads.map((h) => h.textContent).join("|"), "with its title");
+    assert(index.getBoundingClientRect().left >= d.querySelector(".doc-text").getBoundingClientRect().right, "beside the text, not over it");
+    equal(d.querySelector(".doc-anchor").getAttribute("href"), "#" + heads[0].id, "a section has a link to itself");
+    a11y("a page with its index", d);
+    w.__marker = 1;
+    index.querySelectorAll("a")[1].click();
+    await until(() => w.location.hash === "#" + heads[1].id && Math.abs(heads[1].getBoundingClientRect().top) < 120, "a line of the index goes to its section: " + heads[1].getBoundingClientRect().top);
+    equal(q("page-title", d).textContent, "Data grid", "on the same page");
+    equal(w.__marker, 1, "without loading it again");
+
+    // Another part, opened by hand, stays open; one closed stays closed.
+    const group = (name) => [...d.querySelectorAll("button.sopro-nav-group")].find((g) => g.textContent.trim().replace(/^./, "") === name);
+    group("Recipes").click();
+    equal(expanded().join(), "Library,Recipes", "a part opened by hand");
+    [...d.querySelectorAll("a.sopro-nav-item")].find((a) => a.getAttribute("href") === "/recipes/query").click();
+    equal(q("page-title", d).textContent, "Recipe: a query screen with bulk operations", "a page of it");
+    equal([...q("crumbs", d).querySelectorAll("li")].map((li) => li.textContent).join(" > "), "Recipes > Query and bulk operations", "the trail of a page with no category");
+    group("Library").click();
+    equal(expanded().join(), "Recipes", "a part closed by hand");
+    w.history.back();
+    await until(() => q("page-title", d).textContent === "Data grid", "the back button");
+    equal(expanded().join(), "Library,Recipes", "going to a page opens its part again");
+    f.remove();
+
+    // An address with a section: the page opens at it.
+    f = await loadFrame(1500, "/ui/grid#" + heads[1].id, "page-title");
+    d = f.contentDocument; w = f.contentWindow;
+    equal([...d.querySelectorAll('button.sopro-nav-group[aria-expanded="true"]')].length, 2, "what was open in the menu is kept between visits");
+    const target = d.getElementById(heads[1].id);
+    await until(() => w.scrollY > 0 && Math.abs(target.getBoundingClientRect().top) < 120, "an address with a section opens at it: " + target.getBoundingClientRect().top);
+    f.remove();
+
+    // On a phone the index is not shown and nothing is wider than the screen.
+    f = await loadFrame(380, "/ui/grid", "page-title");
+    d = f.contentDocument;
+    equal(f.contentWindow.getComputedStyle(q("index", d)).display, "none", "no index on a phone");
+    assert(d.documentElement.scrollWidth <= 380, "the trail and the headings fit a phone: " + d.documentElement.scrollWidth);
+    f.remove();
+
+    // The library by category.
+    f = await loadFrame(1100, "/library", "page-title");
+    d = f.contentDocument;
+    equal([...d.querySelectorAll(".doc-text h2")].map((h) => h.textContent).join(),
+      "Actions,Display,Forms,Dates and times,Navigation,Data,Feedback,Overlays,Administration", "the categories of the library");
+    equal(d.querySelectorAll("a.doc-card").length, links.filter((l) => l.startsWith("/ui/")).length, "every page of the library is in one category");
+    a11y("the library", d);
+    f.remove();
+    localStorage.setItem("sopro-docs-menu", kept);
   }
 
   // ---- Tutorial: the task list works as its steps say ----
@@ -800,8 +895,11 @@ scenario(async () => {
 
   // ---- Pickers ----
   {
-    const f = await loadFrame(1000, "/ui/pickers", "city-value");
-    const d = f.contentDocument, w = f.contentWindow;
+    // The address the page had before it was split leads to it.
+    let f = await loadFrame(1000, "/ui/pickers", "city-value");
+    equal(f.contentWindow.location.pathname, "/ui/choices", "an old address leads to where the page is now");
+    equal(q("page-title", f.contentDocument).textContent, "Combobox and multi-select", "the page of an old address");
+    let d = f.contentDocument, w = f.contentWindow;
     const press = (el, name) => el.dispatchEvent(new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
     const type = (el, text) => { el.value = text; el.dispatchEvent(new w.Event("input", { bubbles: true })); };
     const inside = (r) => r.width > 0 && r.left >= 0 && r.right <= w.innerWidth + 1 && r.top >= 0 && r.bottom <= w.innerHeight + 1;
@@ -839,9 +937,14 @@ scenario(async () => {
     equal(chips(), "Porto", "a chip can be removed");
 
     // Date picker: open, move with the keyboard, pick.
-    const date = d.querySelector("[data-testid=demo] .sopro-date-input");
+    f.remove();
+    const dates = await loadFrame(1000, "/ui/dates", "due-value");
+    d = dates.contentDocument; w = dates.contentWindow;
+    q("due-value", d).scrollIntoView({ block: "center" });
+    const due = q("due-value", d).closest("[data-testid=demo]");
+    const date = due.querySelector("[data-testid=demo] .sopro-date-input");
     equal(date.value, "21/03/2026", "the date is shown in the locale's format");
-    d.querySelector("[data-testid=demo] .sopro-date .sopro-popover-trigger").click();
+    due.querySelector(".sopro-date .sopro-popover-trigger").click();
     const cal = d.querySelector(".sopro-calendar");
     assert(cal && inside(cal.getBoundingClientRect()), "the calendar opens inside the viewport");
     equal(cal.querySelector(".sopro-calendar-title").textContent, "Março 2026", "the calendar opens on the month of the value");
@@ -856,6 +959,10 @@ scenario(async () => {
     assert(!d.querySelector(".sopro-calendar") && d.activeElement === date, "the calendar closes and focus returns");
 
     // Currency: formatted on blur.
+    dates.remove();
+    f = await loadFrame(1000, "/ui/numbers", "number-demo");
+    d = f.contentDocument; w = f.contentWindow;
+    a11y("numbers", d);
     const price = d.querySelector("[data-testid=demo] .sopro-input--currency");
     equal(price.value, "1.234,50", "currency is formatted");
     price.focus();
@@ -864,9 +971,15 @@ scenario(async () => {
     equal(price.value, "80,00", "the amount is formatted on blur");
     f.remove();
 
-    const narrow = await loadFrame(380, "/ui/pickers", "city-value");
+    for (const address of ["/ui/choices", "/ui/numbers"]) {
+      const phone = await loadFrame(380, address, "page-title");
+      assert(phone.contentDocument.documentElement.scrollWidth <= 380, address + " does not overflow a phone");
+      phone.remove();
+    }
+    const narrow = await loadFrame(380, "/ui/dates", "due-value");
     assert(narrow.contentDocument.documentElement.scrollWidth <= 380, "pickers do not overflow a phone");
-    narrow.contentDocument.querySelector("[data-testid=demo] .sopro-date .sopro-popover-trigger").click();
+    q("due-value", narrow.contentDocument).scrollIntoView({ block: "center" });
+    q("due-value", narrow.contentDocument).closest("[data-testid=demo]").querySelector(".sopro-date .sopro-popover-trigger").click();
     const pr = narrow.contentDocument.querySelector(".sopro-calendar").getBoundingClientRect();
     assert(pr.left >= 0 && pr.right <= 380, `the calendar fits a phone (${pr.left}-${pr.right})`);
     narrow.remove();

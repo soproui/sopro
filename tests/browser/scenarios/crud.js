@@ -252,7 +252,9 @@ scenario(async () => {
   equal(window.__marker, 1, "the page was never reloaded");
 
   // ---- Leaving a page cancels its request and releases everything ----
-  await control("delay_ms=600");
+  // The answer is held for longer than this check takes on a slow browser:
+  // the request is given up on leaving, so the wait is never paid.
+  await control("delay_ms=4000");
   before = (await stats()).canceled;
   const asked = (await stats()).requests;
   q("clear-search").click();

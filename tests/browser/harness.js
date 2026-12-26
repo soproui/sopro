@@ -138,6 +138,12 @@ const until = async (fn, msg) => {
   }
 };
 
+// Opens every group of a navigation menu that is closed, so that every item
+// is on the page to be found.
+const openMenu = (doc = document) => {
+  for (const group of doc.querySelectorAll('button.sopro-nav-group[aria-expanded="false"]')) group.click();
+};
+
 // Runs checks that are true once the page has settled (a transition ended,
 // an answer arrived), trying again until they pass; after 5 s, fails with
 // the check that did not. To be used in place of a wait of a fixed time,

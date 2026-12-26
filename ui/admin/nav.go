@@ -153,6 +153,7 @@ type NavGroupEl struct {
 	icon   core.Component
 	items  []core.Component
 	closed bool
+	open   *reactive.Signal[bool]
 }
 
 // NavGroup returns a labelled, collapsible group of navigation items.
@@ -166,12 +167,20 @@ func (g *NavGroupEl) Icon(icon core.Component) *NavGroupEl { g.icon = icon; retu
 // Closed makes the group start collapsed.
 func (g *NavGroupEl) Closed() *NavGroupEl { g.closed = true; return g }
 
+// Open keeps whether the group is open in a signal of the application,
+// which can then open it (the group of the current page, say) and remember
+// what the user opened. The button of the group changes the signal.
+func (g *NavGroupEl) Open(open *reactive.Signal[bool]) *NavGroupEl { g.open = open; return g }
+
 // Mount implements core.Component. Whether the group is open is state of the
-// mounted instance.
+// mounted instance, unless Open gave it a signal.
 //
 //go:noinline
 func (g *NavGroupEl) Mount(ctx *core.Context) dom.Node {
-	open := reactive.NewSignal(!g.closed)
+	open := g.open
+	if open == nil {
+		open = reactive.NewSignal(!g.closed)
+	}
 	expanded := reactive.NewComputed(ctx.Scope(), func() string {
 		if open.Get() {
 			return "true"
@@ -194,7 +203,8 @@ func (g *NavGroupEl) Mount(ctx *core.Context) dom.Node {
 // CrumbEl is one step of a Breadcrumb.
 type CrumbEl struct{ label, href string }
 
-// Crumb returns a breadcrumb step.
+// Crumb returns a breadcrumb step. A step with no address ("") is shown as
+// text: a level that has no page of its own.
 func Crumb(label, href string) CrumbEl { return CrumbEl{label, href} }
 
 // BreadcrumbEl is the result of Breadcrumb.
@@ -228,6 +238,8 @@ func (b *BreadcrumbEl) Mount(ctx *core.Context) dom.Node {
 	for i, c := range b.crumbs {
 		if i == len(b.crumbs)-1 {
 			list.Add(html.Li(html.Span(html.Text(c.label)).Attr("aria-current", "page")))
+		} else if c.href == "" {
+			list.Add(html.Li(html.Span(html.Text(c.label))))
 		} else {
 			list.Add(html.Li(link(&b.state, c.href, html.Text(c.label))))
 		}

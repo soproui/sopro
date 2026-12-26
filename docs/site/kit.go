@@ -3,6 +3,7 @@
 package main
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/soproui/sopro/core"
@@ -14,18 +15,105 @@ import (
 // The pieces the pages are written with. They are ordinary components made
 // from the public API, like the ones an application would write.
 
-// page lays out one documentation page.
+// page lays out one documentation page: its title, what it is about, its
+// sections, and beside them, where there is room, the list of the sections.
 func page(title, lead string, body ...ui.Component) ui.Component {
 	head := []ui.Component{
 		ui.Heading(title).Level(1).Attr("data-testid", "page-title"),
 		html.P(html.Text(lead)).Class("doc-lead"),
 	}
-	return ui.VBox(append(head, body...)...).Gap(20).Class("doc-page")
+	var sections []*sectionEl
+	taken := map[string]bool{}
+	for _, c := range body {
+		if s, ok := c.(*sectionEl); ok {
+			s.id = slug(s.title)
+			for n := 2; taken[s.id]; n++ {
+				s.id = slug(s.title) + "-" + strconv.Itoa(n)
+			}
+			taken[s.id] = true
+			sections = append(sections, s)
+		}
+	}
+	text := ui.VBox(append(head, body...)...).Gap(20).Class("doc-text")
+	if len(sections) < 2 {
+		return text
+	}
+	return html.Div(text, index(sections)).Class("doc-with-index")
 }
 
-// section starts a part of a page with a level 2 heading.
+// sectionEl is a part of a page under a level 2 heading.
+type sectionEl struct {
+	title, id string
+	body      []ui.Component
+}
+
+// section starts a part of a page with a level 2 heading. A section put
+// directly in a page gets an address of its own and a line in the index.
 func section(title string, body ...ui.Component) ui.Component {
-	return ui.VBox(append([]ui.Component{ui.Heading(title).Level(2)}, body...)...).Gap(12)
+	return &sectionEl{title: title, body: body}
+}
+
+// Mount implements core.Component.
+//
+//go:noinline
+func (s *sectionEl) Mount(ctx *core.Context) dom.Node {
+	heading := ui.Heading(s.title).Level(2)
+	var top ui.Component = heading
+	if s.id != "" {
+		heading.Attr("id", s.id)
+		// In hash mode the "#" holds the address of the page, so a section
+		// cannot have one.
+		if !hashRoutes() {
+			top = html.Div(heading, html.A(html.Text("#")).Class("doc-anchor").
+				Attr("href", "#"+s.id).Attr("aria-label", "Link to the section "+s.title)).Class("doc-heading")
+		}
+	}
+	return ui.VBox(append([]ui.Component{top}, s.body...)...).Gap(12).Mount(ctx)
+}
+
+// index lists the sections of a page. It is shown beside the page on a wide
+// screen and stays in view while the page scrolls.
+func index(sections []*sectionEl) ui.Component {
+	list := html.Ul()
+	for _, s := range sections {
+		link := html.A(html.Text(s.title)).Attr("href", "#"+s.id)
+		if hashRoutes() {
+			link = html.A(html.Text(s.title)).Attr("href", dom.Href(dom.Path())).On("click", func(e dom.Event) {
+				e.PreventDefault()
+				if target, ok := dom.Query("#" + s.id); ok {
+					target.ScrollIntoView()
+				}
+			})
+		}
+		list.Add(html.Li(link))
+	}
+	return html.Nav(html.P(html.Text("On this page")).Class("doc-index-title"), list).
+		Class("doc-index").Attr("aria-label", "On this page").Attr("data-testid", "index")
+}
+
+// hashRoutes reports whether the tutor was built with -routes hash.
+func hashRoutes() bool { return strings.HasPrefix(dom.Href("/"), "#") }
+
+// slug turns a title into what can be the address of a section: lower case
+// letters and digits, with a hyphen for anything else.
+func slug(title string) string {
+	var b strings.Builder
+	gap := false
+	for _, c := range strings.ToLower(title) {
+		if c >= 'a' && c <= 'z' || c >= '0' && c <= '9' {
+			if gap && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+			gap = false
+			b.WriteRune(c)
+		} else {
+			gap = true
+		}
+	}
+	if b.Len() == 0 {
+		return "section"
+	}
+	return b.String()
 }
 
 // prose is a paragraph. Text between backticks is shown as code.

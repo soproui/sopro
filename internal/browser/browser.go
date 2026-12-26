@@ -10,6 +10,18 @@ import (
 	"strings"
 )
 
+// closeSafariTabs closes the tabs of Safari whose address starts with prefix.
+// A failure is not reported: it only leaves a tab open.
+func closeSafariTabs(prefix string) {
+	exec.Command("osascript", "-e", `on run argv
+tell application "Safari"
+	repeat with w in windows
+		close (every tab of w whose URL starts with (item 1 of argv))
+	end repeat
+end tell
+end run`, prefix).Run()
+}
+
 // chromeCandidates are tried in order after $SOPRO_CHROME.
 var chromeCandidates = []string{
 	"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -48,7 +60,7 @@ func FindFirefox() (string, error) {
 }
 
 // Start opens url in the named browser, "chrome" or "firefox" (headless,
-// with a throw-away profile) or "safari" (a visible tab, which stays open), and
+// with a throw-away profile) or "safari" (a visible tab, closed at the end where the system allows it), and
 // returns a function that stops what can be stopped.
 //
 // $SOPRO_CHROME_FLAGS adds flags to Chrome, such as --no-sandbox in a
@@ -108,7 +120,11 @@ func Start(name, url string) (stop func(), err error) {
 		if err := cmd.Run(); err != nil {
 			return nil, fmt.Errorf("open safari: %w", err)
 		}
-		return func() {}, nil
+		// The tab is closed when the run ends. Left open, it keeps its
+		// application alive, and a few hundred of them slow Safari down
+		// until a run gets no answer. Closing needs the permission to
+		// control Safari; without it the tab stays, as before.
+		return func() { closeSafariTabs(url) }, nil
 	}
 	return nil, fmt.Errorf("unknown browser %q (want chrome, firefox or safari)", name)
 }

@@ -19,76 +19,6 @@ import (
 	"github.com/soproui/sopro/ui/themes"
 )
 
-type entry struct {
-	path    string
-	title   string
-	summary string
-	render  func() ui.Component
-}
-
-type group struct {
-	title   string
-	summary string
-	entries []entry
-}
-
-// The table of contents. The menu, the routes, the cards of the first page
-// and the previous/next links all come from it.
-var contents = []group{
-	{"Start", "Install the tools and build a first application.", []entry{
-		{"/", "Home", "What Sopro is and where to go next.", home},
-		{"/start", "Getting started", "From an empty directory to a page that reloads when you save.", gettingStarted},
-		{"/tutorial", "Tutorial", "Build a task list in six steps, each one running on the page.", tutorialPage},
-		{"/cli", "Command line", "Create, develop, build, measure and audit an application.", commandLine},
-	}},
-	{"Concepts", "How an application is put together.", []entry{
-		{"/reactivity", "Reactivity", "Signals, computed values and effects.", reactivity},
-		{"/components", "Components", "Functions that return a tree, with state and cleanup.", componentsPage},
-		{"/layout", "Layout", "Rows, columns and grids that respond to the viewport.", layoutPage},
-		{"/theming", "Theming", "Colors, corners, density and fonts, changed at run time.", theming},
-		{"/routing", "Routing", "Pages with addresses, parameters and guards.", routing},
-		{"/data", "Data and JSON", "Requests, cancellation and asynchronous loads.", dataPage},
-		{"/forms", "Forms", "Fields, validation and submission.", formsPage},
-		{"/localization", "Localization", "Texts, dates and numbers in the language of the application.", localePage},
-		{"/accessibility", "Accessibility", "What the components do for you, and what was not tested.", accessibility},
-	}},
-	{"Components", "Every component, live, with the properties you can change.", []entry{
-		{"/ui/button", "Button", "Variants, sizes, icons and state.", buttonPage},
-		{"/ui/display", "Display", "Card, badge, avatar, alert, progress and skeleton.", displayPage},
-		{"/ui/overlays", "Overlays", "Dialog, drawer, popover, tooltip and menu.", overlaysPage},
-		{"/ui/windows", "Sheets and windows", "Drawers on any edge, a bottom sheet and floating windows.", windowsPage},
-		{"/ui/menus", "Menus", "Menu bar, context menu and menus inside menus.", menusPage},
-		{"/ui/tabs", "Tabs", "Panels switched by a row of tabs.", tabsPage},
-		{"/ui/stepper", "Stepper", "The steps of a task, in order.", stepperPage},
-		{"/ui/palette", "Command palette", "A palette of commands and shortcuts heard anywhere.", palettePage},
-		{"/ui/accordion", "Accordion", "Sections that open and close.", accordionPage},
-		{"/ui/inputs", "Form controls", "Input, select, checkbox, radio and switch.", inputsPage},
-		{"/ui/pickers", "Pickers and numbers", "Combobox, multi-select, date, number and currency.", pickersPage},
-		{"/ui/dates", "Dates and times", "Calendar, date, period, month, year and time.", datesPage},
-		{"/ui/form-structure", "Form structure", "Fieldset, form section, checkbox group and joined controls.", groupsPage},
-		{"/ui/upload", "File upload", "Files chosen or dropped, listed before they are sent.", uploadPage},
-		{"/ui/tree", "Tree", "A hierarchy that expands, with keyboard navigation.", treePage},
-		{"/ui/table", "Table", "Rows and columns with sorting and paging.", tablePage},
-		{"/ui/grid", "Data grid", "Pinned columns, selection, expandable rows and cards.", gridPage},
-		{"/ui/virtual", "Long lists", "Thousands of rows, only the ones in view built.", virtualPage},
-		{"/ui/dataview", "Filters and totals", "Column filters, several orders, pages and totals over rows in memory.", dataViewPage},
-		{"/ui/remote", "Lists on a server", "Pages or endless scrolling over a list the server searches and sorts.", remotePage},
-		{"/ui/feedback", "Toast and confirm", "Messages that go away and questions that wait.", feedbackPage},
-		{"/ui/admin", "Admin kit", "Sidebar, app bar, navigation and user menu.", adminPage},
-		{"/ui/workspace", "Workspace tabs", "Each open screen in a tab that keeps its state.", workspacePage},
-	}},
-	{"Recipes", "Complete small screens that put the components together.", []entry{
-		{"/recipes/registry", "A registry", "A list, a form in a drawer and a confirmation before deleting.", registryRecipe},
-		{"/recipes/master-detail", "Master and detail", "A list beside what belongs to the chosen row.", masterDetailRecipe},
-		{"/recipes/query", "Query and bulk operations", "Filters above a list, and actions on the selected rows.", queryRecipe},
-		{"/recipes/fields", "Dependent fields", "Options, visibility and totals that follow other fields.", fieldsRecipe},
-	}},
-}
-
-// toc is contents, for the pages that list the others: they cannot refer
-// to contents itself, which refers to them.
-var toc []group
-
 var (
 	app    *router.Router
 	toasts = ui.NewToaster()
@@ -99,26 +29,6 @@ var (
 	filter    = reactive.NewSignal("")
 )
 
-// menu lists the pages whose title contains the filter.
-func menu(query string) core.Component {
-	var groups []core.Component
-	for _, g := range contents {
-		var items []core.Component
-		for _, e := range g.entries {
-			if ui.ContainsFold(e.title, query) {
-				items = append(items, admin.NavItem(e.title, e.path))
-			}
-		}
-		if len(items) > 0 {
-			groups = append(groups, admin.NavGroup(g.title, items...))
-		}
-	}
-	if len(groups) == 0 {
-		return ui.Box(ui.Text("No page matches.").Muted()).Padding(8).Attr("data-testid", "no-match")
-	}
-	return admin.NavMenu(groups...).Label("Documentation").Current(app.Path()).OnNavigate(navigate)
-}
-
 func navigate(href string) {
 	drawer.Set(false)
 	app.Navigate(href)
@@ -128,23 +38,39 @@ func navigate(href string) {
 	}
 }
 
+// toAnchor scrolls to the section the address points at, if it is on the
+// page. The browser does it by itself for a link followed on the page, but
+// not for an address opened: the section does not exist yet when it looks.
+func toAnchor() {
+	id := dom.Anchor()
+	for _, c := range id {
+		if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-') {
+			return
+		}
+	}
+	if id == "" {
+		return
+	}
+	if target, ok := dom.Query("#" + id); ok {
+		target.ScrollIntoView()
+	}
+}
+
 func main() {
 	root, ok := dom.Query("#app")
 	if !ok {
 		panic("site: #app not found")
 	}
-	toc = contents
-	var routes []router.RouteDef
-	for _, g := range contents {
-		for _, e := range g.entries {
-			routes = append(routes, router.Route(e.path, func(router.Params) core.Component { return withPager(e) }))
-		}
-	}
-	routes = append(routes, router.NotFound(func(p router.Params) core.Component {
+	loadCatalog()
+	all := append(routes(), router.NotFound(func(p router.Params) core.Component {
 		return page("Page not found", "There is no documentation page at "+p.Get("path")+".",
 			ui.HBox(ui.Button("Go to the first page").Variant(ui.Primary).OnClick(func() { navigate("/") })))
 	}))
-	app = router.New(routes...)
+	app = router.New(all...)
+	loadMenu(app.Path().Get())
+	// The part of the menu that holds the page opens with it, however the
+	// page was reached: a link, the back button, an address typed.
+	reactive.NewEffect(reactive.NewScope(), func() { reveal(app.Path().Get()) }, app.Path())
 
 	core.Mount(root, ui.Box(
 		admin.SkipLink("Skip to content"),
@@ -184,6 +110,7 @@ func main() {
 		).MinHeight(ui.VH(100)),
 		toasts.View(),
 	))
+	dom.SetTimeout(0, toAnchor)
 	select {} // keep the program alive to receive events
 }
 
@@ -218,32 +145,6 @@ func applyTheme(name string) {
 	default:
 		ui.SetTheme(nil)
 	}
-}
-
-// withPager adds the links to the previous and next pages.
-func withPager(e entry) ui.Component {
-	var flat []entry
-	for _, g := range contents {
-		flat = append(flat, g.entries...)
-	}
-	var links []ui.Component
-	for i, f := range flat {
-		if f.path != e.path {
-			continue
-		}
-		if i > 0 {
-			prev := flat[i-1]
-			links = append(links, ui.Button("Previous: "+prev.title).Icon(icons.ChevronLeft()).
-				OnClick(func() { navigate(prev.path) }))
-		}
-		links = append(links, ui.Spacer())
-		if i < len(flat)-1 {
-			next := flat[i+1]
-			links = append(links, ui.Button("Next: "+next.title).Variant(ui.Primary).Attr("data-testid", "next").
-				OnClick(func() { navigate(next.path) }))
-		}
-	}
-	return ui.VBox(e.render(), ui.Divider(), ui.HBox(links...).Gap(8).Wrap()).Gap(24).Class("doc-page")
 }
 
 // versionLine says which Sopro this tutor was built from: the version of

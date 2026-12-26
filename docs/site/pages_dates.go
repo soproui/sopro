@@ -138,5 +138,6 @@ func datesPage() ui.Component {
 				"Times are in 24 hours. There is no AM and PM yet.",
 			),
 		),
+		dateInForm(),
 	)
 }

@@ -17,6 +17,7 @@ scenario(async () => {
   equal(logo.getAttribute("src"), base + "/static/logo.png", "an image of the application");
   await until(() => logo.complete && logo.naturalWidth > 0, "the image loads");
 
+  openMenu(d);
   // Navigation changes what is after the #, and nothing else.
   w.__marker = 1;
   menu(d, "#/ui/grid").click();
@@ -24,14 +25,14 @@ scenario(async () => {
   equal(w.location.pathname + w.location.hash, base + "/#/ui/grid", "the address of the page");
   equal(d.querySelector('a.sopro-nav-item[aria-current="page"]').getAttribute("href"), "#/ui/grid", "the menu follows");
   q("next", d).click();
-  equal(w.location.hash, "#/ui/virtual", "navigation from the application's own code");
+  equal(w.location.hash, "#/ui/tree", "navigation from the application's own code");
   w.history.back();
   await until(() => title(d) === "Data grid", "the back button");
   w.history.forward();
-  await until(() => title(d) === "Long lists", "and forward");
+  await until(() => title(d) === "Tree", "and forward");
   // An address typed, or a plain link: the page follows.
-  w.location.hash = "#/ui/tree";
-  await until(() => title(d) === "Tree", "an address written by hand");
+  w.location.hash = "#/ui/virtual";
+  await until(() => title(d) === "Long lists", "an address written by hand");
   equal(w.__marker, 1, "all of it without reloading");
   f.remove();
 
@@ -42,6 +43,20 @@ scenario(async () => {
   w = f.contentWindow;
   equal(title(d), "Tabs", "a deep link shows its page");
   equal(w.location.pathname + w.location.hash, base + "/#/ui/tabs?x=1", "and keeps its address");
+  f.remove();
+
+  // The "#" holds the address of the page, so a section has none: the index
+  // of a page scrolls to a section and leaves the address alone.
+  f = await loadFrame(1500, base + "/#/ui/grid", "page-title");
+  d = f.contentDocument;
+  w = f.contentWindow;
+  assert(!d.querySelector(".doc-anchor"), "a section has no link to itself in hash mode");
+  const lines = [...q("index", d).querySelectorAll("a")], heads = [...d.querySelectorAll(".doc-text h2[id]")];
+  assert(lines.length > 1 && lines.every((a) => a.getAttribute("href") === "#/ui/grid"), "the lines of the index keep the address of the page");
+  lines[1].click();
+  await until(() => w.scrollY > 0 && Math.abs(heads[1].getBoundingClientRect().top) < 120, "a line of the index scrolls to its section");
+  equal(w.location.hash, "#/ui/grid", "and the address stays");
+  equal(title(d), "Data grid", "on the same page");
   f.remove();
 
   f = await loadFrame(1100, base + "/#/nowhere", "page-title");

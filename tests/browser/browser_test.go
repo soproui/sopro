@@ -12,7 +12,8 @@
 //	SOPRO_BUILD_FLAGS  extra compiler flags, to try size-reducing variants
 //	SOPRO_RESULTS_DIR  when set, each run is written there as JSON
 //
-// Safari has no headless mode: the test opens a visible tab and leaves it open.
+// Safari has no headless mode: the test opens a visible tab and closes it at
+// the end, which needs the permission to control Safari.
 package browser
 
 import (

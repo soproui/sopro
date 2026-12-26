@@ -3,7 +3,6 @@
 package main
 
 import (
-	"github.com/soproui/sopro/html"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
 )
@@ -169,18 +168,14 @@ dist/
 // tableOfContents shows every page as a card, by group.
 func tableOfContents() ui.Component {
 	var groups []ui.Component
-	for _, g := range toc {
-		cards := html.Div().Class("doc-cards")
-		for _, e := range g.entries {
-			if e.path == "/" {
-				continue
+	for _, p := range parts {
+		var in []entry
+		for _, e := range p.entries {
+			if e.path != "/" {
+				in = append(in, e)
 			}
-			cards.Add(pageLink(e.path,
-				html.Span(html.Text(e.title)).Class("doc-card-title"),
-				html.Span(html.Text(e.summary)).Class("doc-card-text"),
-			).Class("doc-card"))
 		}
-		groups = append(groups, section(g.title, prose(g.summary), cards))
+		groups = append(groups, section(p.title, prose(p.summary), cards(in)))
 	}
 	return ui.VBox(groups...).Gap(20).Attr("data-testid", "contents")
 }

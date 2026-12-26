@@ -618,7 +618,7 @@ scenario(async () => {
   equal(qa("stat")[2].querySelector(".ref-stat-value").textContent, "11", "open orders after one was paid");
 
   // ---- Leaving a page cancels what it was loading ----
-  await control("delay_ms=600");
+  await control("delay_ms=4000"); // held until the page is left, however slow the browser
   before = (await stats()).canceled;
   navLink("/customers").click();
   await page("Customers");
