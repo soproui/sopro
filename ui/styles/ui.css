@@ -1385,8 +1385,28 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 
 /* ---- Data grid ---- */
 /* @when sopro-datagrid */
+/* A grid is a piece of a system: it has a frame, and its titles are a solid
+   band that the rows pass under. */
+.sopro-datagrid-wrap {
+  --sopro-datagrid-head: color-mix(in srgb, var(--sopro-subtle) 91%, var(--sopro-foreground));
+  --sopro-datagrid-line: color-mix(in srgb, var(--sopro-border) 82%, var(--sopro-foreground));
+  box-sizing: border-box;
+  border: var(--sopro-border-width) solid var(--sopro-datagrid-line);
+  border-radius: var(--sopro-radius-md);
+  background: var(--sopro-datagrid-background, var(--sopro-surface));
+}
 .sopro-datagrid { border-collapse: separate; border-spacing: 0; }
 .sopro-datagrid th, .sopro-datagrid td { box-sizing: border-box; }
+.sopro-datagrid thead th {
+  background: var(--sopro-datagrid-head);
+  color: var(--sopro-foreground);
+  font-weight: var(--sopro-font-weight-bold);
+  border-bottom-color: var(--sopro-datagrid-line);
+}
+.sopro-datagrid thead th + th { box-shadow: inset var(--sopro-border-width) 0 0 var(--sopro-border); }
+.sopro-datagrid thead th:dir(rtl) + th { box-shadow: inset calc(-1 * var(--sopro-border-width)) 0 0 var(--sopro-border); }
+.sopro-datagrid thead .sopro-cell--pin { background: var(--sopro-datagrid-head); }
+.sopro-datagrid tbody td { font-variant-numeric: tabular-nums; }
 .sopro-datagrid tbody tr:last-child td { border-bottom: var(--sopro-border-width) solid var(--sopro-border); }
 .sopro-datagrid tbody:last-child tr:last-child td { border-bottom: 0; }
 .sopro-datagrid .sopro-cell--pin {
@@ -1432,17 +1452,20 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-selection-count { font-weight: var(--sopro-font-weight-medium); }
 .sopro-column-chooser { display: flex; flex-direction: column; gap: 8px; min-width: 160px; }
 /* The row of filters under the titles and the row of totals under the rows. */
-.sopro-datagrid-filters > td { padding-block: calc(6px * var(--sopro-density)); background: var(--sopro-surface); }
+.sopro-datagrid-filters > td {
+  padding-block: calc(6px * var(--sopro-density));
+  background: color-mix(in srgb, var(--sopro-datagrid-head) 45%, var(--sopro-surface));
+}
 .sopro-datagrid tfoot td {
-  border-top: var(--sopro-border-width) solid var(--sopro-border);
+  border-top: var(--sopro-border-width) solid var(--sopro-datagrid-line);
   border-bottom: 0;
-  background: var(--sopro-subtle);
+  background: var(--sopro-datagrid-head);
   font-weight: var(--sopro-font-weight-medium);
   font-variant-numeric: tabular-nums;
 }
 .sopro-datagrid tbody:has(+ tfoot) tr:last-child td { border-bottom: 0; }
 /* The card layout: Go sets is-cards on narrow viewports, or always. */
-.sopro-datagrid--cards.is-cards { overflow-x: visible; }
+.sopro-datagrid--cards.is-cards { overflow-x: visible; border: 0; border-radius: 0; background: none; }
 .sopro-datagrid--cards.is-cards .sopro-datagrid { display: block; min-width: 0 !important; }
 .sopro-datagrid--cards.is-cards thead, .sopro-datagrid--cards.is-cards tfoot { display: block; }
 .sopro-datagrid--cards.is-cards :is(thead, tfoot) td:empty { display: none; }
@@ -1567,7 +1590,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-datagrid--virtual thead, .sopro-datagrid--virtual tfoot { position: sticky; z-index: 2; }
 .sopro-datagrid--virtual thead { inset-block-start: 0; }
 .sopro-datagrid--virtual tfoot { inset-block-end: 0; }
-.sopro-datagrid--virtual thead th { background: var(--sopro-surface); }
+.sopro-datagrid--virtual thead th { background: var(--sopro-datagrid-head); }
 .sopro-datagrid--virtual :is(thead, tfoot) .sopro-cell--pin { z-index: 3; }
 .sopro-datagrid--virtual .sopro-datagrid-row > tr > td {
   box-sizing: border-box;
@@ -1584,7 +1607,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-datagrid--endless { overflow: auto; overscroll-behavior: contain; }
 .sopro-datagrid--endless:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
 .sopro-datagrid--endless thead { position: sticky; inset-block-start: 0; z-index: 2; }
-.sopro-datagrid--endless thead th { background: var(--sopro-surface); }
+.sopro-datagrid--endless thead th { background: var(--sopro-datagrid-head); }
 .sopro-datagrid--endless thead .sopro-cell--pin { z-index: 3; }
 .sopro-datagrid-more { position: sticky; inset-inline-start: 0; display: flex; justify-content: center; padding: 8px; }
 
@@ -1886,3 +1909,84 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 @media (prefers-reduced-motion: reduce) {
   .sopro-toast { animation: none; }
 }
+
+/* @when sopro-color */
+.sopro-color { display: flex; flex-direction: column; gap: 10px; width: 232px; max-width: 100%; }
+/* How vivid a color is goes from left to right and how light from bottom to
+   top, in every direction of writing: it is a picture, not a sentence. */
+.sopro-color-area {
+  position: relative;
+  height: 148px;
+  border-radius: var(--sopro-radius-sm);
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, transparent),
+    hsl(var(--hue, 0) 100% 50%);
+  cursor: crosshair;
+  touch-action: none;
+  outline-offset: 2px;
+}
+.sopro-color-area:focus-visible { outline: 2px solid var(--sopro-focus); }
+.sopro-color-mark {
+  position: absolute;
+  left: calc(var(--x, 0) * 1%);
+  top: calc((100 - var(--y, 0)) * 1%);
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(0 0 0 / 0.55);
+  pointer-events: none;
+}
+.sopro-color-hue {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  border-radius: 999px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  direction: ltr;
+  cursor: pointer;
+}
+.sopro-color-hue:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
+.sopro-color-hue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(0 0 0 / 0.55);
+}
+.sopro-color-hue::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(0 0 0 / 0.55);
+}
+.sopro-color-hue::-moz-range-track { background: none; }
+.sopro-color-row { display: flex; align-items: center; gap: 8px; }
+.sopro-color-sample {
+  flex: none;
+  width: var(--sopro-control-height);
+  height: var(--sopro-control-height);
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-sm);
+}
+.sopro-color-code { flex: 1; min-width: 0; font-family: var(--sopro-font-mono); }
+.sopro-color-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.sopro-color-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: var(--sopro-border-width) solid color-mix(in srgb, var(--sopro-foreground) 22%, transparent);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.sopro-color-swatch:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
+.sopro-color-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--sopro-surface), 0 0 0 4px var(--sopro-foreground); }
