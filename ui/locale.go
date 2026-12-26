@@ -47,6 +47,17 @@ type Locale struct {
 	// Pagination.
 	Pagination, PreviousPage, NextPage string
 	PageOf                             func(page, pages int) string
+	// The filter and the menu in the title of a column of a grid. The
+	// conditions are, in order: contains, starts with, ends with, is equal
+	// to, does not contain; and is equal to, at least, greater than, at
+	// most, less than, between.
+	FilterColumn, ColumnMenu                              func(title string) string
+	FilterApply, FilterCondition, FilterValue, FilterUpTo string
+	FilterAny                                             string
+	TextConditions                                        [5]string
+	NumberConditions                                      [6]string
+	SortAscending, SortDescending                         string
+	PinToStart, PinToEnd, Unpin, HideColumn               string
 	// The pages as numbers, the ends, the size of a page and what it shows.
 	FirstPage, LastPage, ItemsPerPage string
 	PageNumber                        func(page int) string
@@ -88,6 +99,13 @@ var English = Locale{
 	PageOf: func(page, pages int) string {
 		return "Page " + strconv.Itoa(page) + " of " + strconv.Itoa(pages)
 	},
+	FilterColumn: func(title string) string { return "Filter " + title },
+	ColumnMenu:   func(title string) string { return "Options of " + title },
+	FilterApply:  "Filter", FilterCondition: "Condition", FilterValue: "Value", FilterUpTo: "Up to", FilterAny: "Any",
+	TextConditions:   [5]string{"Contains", "Starts with", "Ends with", "Is equal to", "Does not contain"},
+	NumberConditions: [6]string{"Is equal to", "At least", "Greater than", "At most", "Less than", "Between"},
+	SortAscending:    "Sort ascending", SortDescending: "Sort descending",
+	PinToStart: "Pin to the start", PinToEnd: "Pin to the end", Unpin: "Unpin", HideColumn: "Hide the column",
 	FirstPage: "First page", LastPage: "Last page", ItemsPerPage: "items per page",
 	PageNumber: func(page int) string { return "Page " + strconv.Itoa(page) },
 	ItemsOf: func(from, to, total int) string {

@@ -1786,6 +1786,61 @@ scenario(async () => {
     equal(rows().length, 100, "or a hundred");
     put(size, "8", "change");
 
+    // Filters and a menu in the titles.
+    {
+      const t = q("titles-demo", d);
+      const trows = () => [...t.querySelectorAll("tbody.sopro-datagrid-row")].map((r) => [...r.querySelectorAll("td")].map((td) => td.textContent));
+      const count = () => t.querySelector(".sopro-pagination-items").textContent;
+      const funnel = (name) => t.querySelector(`[aria-label='Filter ${name}']`);
+      const form = () => d.querySelector(".sopro-head-filter");
+      equal(count(), "1 - 8 of 500 items", "every entry at the start");
+      funnel("Account").click();
+      await until(() => form(), "the funnel opens the filter of its column");
+      let fields = [...form().querySelectorAll(".sopro-filter")];
+      equal([...fields[0].options].map((o) => o.textContent).join("|"), "Contains|Starts with|Ends with|Is equal to|Does not contain", "the conditions of text");
+      put(fields[0], "^", "change");
+      put(fields[1], "amber");
+      form().querySelector("button[type=submit]").click();
+      await until(() => !form() && trows().every((r) => r[1].startsWith("Amber")), "the condition is applied and the panel closes");
+      assert(funnel("Account").querySelector(".sopro-head-mark").classList.contains("is-active"), "the funnel is marked while its filter is in use");
+      const some = count();
+      assert(/of \d+ items$/.test(some) && some !== "1 - 8 of 500 items", "fewer entries: " + some);
+      funnel("Amount").click();
+      await until(() => form(), "the filter of a number");
+      fields = [...form().querySelectorAll(".sopro-filter")];
+      put(fields[0], "..", "change");
+      await until(() => form().querySelectorAll(".sopro-filter").length === 3, "between asks for two values");
+      fields = [...form().querySelectorAll(".sopro-filter")];
+      put(fields[1], "1000");
+      put(fields[2], "3000");
+      form().querySelector("button[type=submit]").click();
+      await until(() => !form() && trows().length > 0 && trows().every((r) => +r[3] >= 1000 && +r[3] <= 3000), "both filters at once: " + JSON.stringify(trows()[0]));
+      a11y("a grid with filters in its titles", d);
+      for (const name of ["Account", "Amount"]) {
+        funnel(name).click();
+        await until(() => form(), "open again: " + name);
+        [...form().querySelectorAll("button")].at(-1).click();
+        await until(() => !form(), "cleared: " + name);
+      }
+      equal(count(), "1 - 8 of 500 items", "clearing brings every entry back");
+
+      // The menu of a column.
+      const menu = async (name, item) => {
+        t.querySelector(`[aria-label='Options of ${name}']`).click();
+        const found = await until(() => [...d.querySelectorAll("[role=menuitem]")].find((m) => m.textContent === item), "the menu of " + name + " has " + item);
+        found.click();
+      };
+      await menu("Amount", "Sort descending");
+      await until(() => +trows()[0][3] >= +trows()[7][3] && +trows()[0][3] > 2000, "the menu sorts: " + trows()[0][3]);
+      await menu("City", "Pin to the start");
+      await until(() => t.querySelector("thead th").textContent.startsWith("City"), "a pinned column goes to the start");
+      equal(w.getComputedStyle(t.querySelector("thead th")).position, "sticky", "and stays in view");
+      await menu("City", "Unpin");
+      await until(() => t.querySelector("thead th").textContent.startsWith("Entry"), "and goes back when let go");
+      await menu("Entry", "Hide the column");
+      await until(() => t.querySelector("thead th").textContent.startsWith("Account"), "a column is hidden from its menu");
+    }
+
     // Several orders.
     title("City").click();
     equal(sorts(), "- none ascending none", "a click sorts by one column");

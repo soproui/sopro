@@ -63,6 +63,12 @@ func Users() core.Component {
 		"M16 4.3a3.5 3.5 0 0 1 0 6.4", "M18 14.5a6.5 6.5 0 0 1 3.5 5.5")
 }
 
+// Filter is a funnel.
+func Filter() core.Component { return Icon("M4 5h16l-6.5 7.5V18l-3 1.5v-7z") }
+
+// MoreVertical is three dots, one over the other: more about one thing.
+func MoreVertical() core.Component { return Icon("M12 5.5v.01", "M12 12v.01", "M12 18.5v.01") }
+
 // FirstPage points left at a bar: the first of a series.
 func FirstPage() core.Component { return Icon("M17 6l-6 6 6 6", "M7 6v12") }
 

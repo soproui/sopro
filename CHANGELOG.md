@@ -58,7 +58,17 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
   of the size of a page. `Pagination` stays the small one. `ui.PageSlots` is
   the rule behind the numbers. The locale gained `FirstPage`, `LastPage`,
   `ItemsPerPage`, `PageNumber` and `ItemsOf`.
-- `icons.FirstPage()` and `icons.LastPage()`.
+- `ui.HeaderFilters(grid, filters)`: a funnel in the title of a column opens
+  its filter, with a condition, a value and the buttons that apply and clear
+  it, and is marked while the filter is in use. `ui.FilterByText`,
+  `ui.FilterByNumber` and `ui.FilterByChoice` are the kinds of filter.
+- `ui.ColumnMenu(grid)`: a menu in each title to sort the column, pin it to
+  the start or the end, let it go and hide it.
+- `ui.MatchText`, and with it the filter of a `Text` field of a `DataView`,
+  reads a condition written before the text: `^` starts with, `$` ends
+  with, `=` is equal to, `!` does not contain.
+- `icons.FirstPage()`, `icons.LastPage()`, `icons.Filter()` and
+  `icons.MoreVertical()`.
 
 ### Changed
 
@@ -67,6 +77,8 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
   rows of tables 4px shorter. The primary color is unchanged. An application
   that wants the look of before sets `--sopro-radius-md: 8px` and the colors
   it had; the splash screen follows the new colors.
+- A filter of text of a `DataView` that starts with `^`, `$`, `=` or `!`
+  followed by more text is now a condition and no longer text to be found.
 - `DataGrid` is rendered inside a frame, `div.sopro-datagrid-frame`, which
   holds the border; the scrolling container is its child and keeps the
   classes given with `Class`. Every sortable title shows a faint mark before

@@ -1665,6 +1665,29 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-virtual:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
 .sopro-virtual-item { box-sizing: border-box; overflow: hidden; }
 
+/* ---- The filter and the menu in the title of a column ---- */
+/* @when sopro-head-tool */
+.sopro-head-tool { float: inline-end; display: inline-flex; margin-inline-start: 2px; font-weight: normal; text-align: start; }
+.sopro-head-tool :is(.sopro-popover-trigger, .sopro-dropdown-trigger) {
+  min-width: 0;
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border-radius: var(--sopro-radius-sm);
+  color: var(--sopro-muted);
+}
+.sopro-head-tool :is(.sopro-popover-trigger, .sopro-dropdown-trigger):hover { color: var(--sopro-foreground); }
+.sopro-head-tool .sopro-icon { width: 14px; height: 14px; }
+.sopro-head-tool :is(.sopro-dropdown-trigger) .sopro-icon { stroke-width: 3; }
+.sopro-head-mark { display: inline-flex; }
+.sopro-head-tool .sopro-popover-trigger:has(.sopro-head-mark.is-active) {
+  background: color-mix(in srgb, var(--sopro-primary) 16%, transparent);
+  color: color-mix(in srgb, var(--sopro-primary) 75%, var(--sopro-foreground));
+}
+.sopro-head-filter { display: grid; gap: 8px; min-width: 220px; margin: 0; }
+.sopro-head-filter .sopro-filter { box-sizing: border-box; width: 100%; }
+.sopro-head-filter-actions { display: flex; gap: 8px; }
+
 /* ---- Columns the user resizes and reorders ---- */
 /* @when sopro-col-resize */
 .sopro-datagrid:has(.sopro-col-resize) { table-layout: fixed; }

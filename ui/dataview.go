@@ -115,14 +115,36 @@ func NewDataView[T any](sc *reactive.Scope, source reactive.Value[[]T]) *DataVie
 	return v
 }
 
-// Text describes a field of text: it sorts in alphabetical order, and its
-// filter and the search keep the rows that contain what was typed, whatever
-// the case and the accents.
+// MatchText reports whether text passes a filter of text, whatever the case
+// and the accents: it contains query, or query starts with a condition and
+// text starts with the rest (^), ends with it ($), is equal to it (=) or
+// does not contain it (!). It is what FilterByText writes.
+func MatchText(text, query string) bool {
+	if len(query) > 1 {
+		rest := Fold(query[1:])
+		switch query[0] {
+		case '^':
+			return strings.HasPrefix(Fold(text), rest)
+		case '$':
+			return strings.HasSuffix(Fold(text), rest)
+		case '=':
+			return Fold(text) == rest
+		case '!':
+			return !ContainsFold(text, query[1:])
+		}
+	}
+	return ContainsFold(text, query)
+}
+
+// Text describes a field of text: it sorts in alphabetical order, the
+// search keeps the rows that contain what was typed, whatever the case and
+// the accents, and its filter does the same or follows a condition written
+// before the text; see MatchText.
 func (v *DataView[T]) Text(field string, get func(T) string) *DataView[T] {
 	return v.add(viewField[T]{
 		name:  field,
 		less:  func(a, b T) bool { return Fold(get(a)) < Fold(get(b)) },
-		match: func(row T, query string) bool { return ContainsFold(get(row), query) },
+		match: func(row T, query string) bool { return MatchText(get(row), query) },
 		text:  get,
 	})
 }

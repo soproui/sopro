@@ -69,6 +69,23 @@ func dataViewPage() ui.Component {
 	ui.ColumnFooters(grid, footers)
 	ui.SortMany(grid, paged.Sorts())
 
+	// Filters and a menu in the titles.
+	titled := ledgerView(reactive.NewSignalFunc(ledger(500), never))
+	titled.PageSize().Set(8)
+	titledGrid := ui.DataGrid(titled.Rows(), func(e ledgerEntry) int { return e.ID }, ledgerColumns()...).
+		Caption("Ledger with filters in its titles").Sort(titled.Sort()).Striped().Lines().MinWidth(ui.Px(720)).
+		Empty(ui.Text("No entry passes the filters.").Muted()).
+		Footer(ui.Pager(titled.Page(), titled.Pages()).Items(titled.Count(), titled.PageSize()))
+	ui.HeaderFilters(titledGrid, map[string]ui.HeaderFilter{
+		"account": ui.FilterByText(titled.Filter("account")),
+		"city": ui.FilterByChoice(titled.Filter("city"),
+			ui.Option{Value: "Lisbon", Label: "Lisbon"}, ui.Option{Value: "Porto", Label: "Porto"},
+			ui.Option{Value: "Recife", Label: "Recife"}, ui.Option{Value: "Curitiba", Label: "Curitiba"},
+			ui.Option{Value: "Manaus", Label: "Manaus"}),
+		"amount": ui.FilterByNumber(titled.Filter("amount")),
+	})
+	ui.ColumnMenu(titledGrid)
+
 	// Virtual rows.
 	long := ledgerView(reactive.NewSignalFunc(ledger(20000), never))
 	longFilters, longFooters := ledgerParts(long)
@@ -137,6 +154,27 @@ grid.Striped().
 				prop{"ui.FilterText(value, label)", "A small search box bound to a signal."},
 				prop{"ui.FilterSelect(value, label, all, options...)", "A small select bound to a signal; its first option does not filter."},
 			),
+		),
+		section("Filters and a menu in the titles",
+			example(
+				ui.Box(titledGrid).Attr("data-testid", "titles-demo"),
+				`
+grid := ui.DataGrid(view.Rows(), key, columns...).Sort(view.Sort())
+
+ui.HeaderFilters(grid, map[string]ui.HeaderFilter{
+    "account": ui.FilterByText(view.Filter("account")),          // contains, starts with, is equal to...
+    "city":    ui.FilterByChoice(view.Filter("city"), cities...), // one of a few values
+    "amount":  ui.FilterByNumber(view.Filter("amount")),         // at least, less than, between...
+})
+ui.ColumnMenu(grid) // sort, pin to a side, hide`),
+			prose("`ui.HeaderFilters` puts a funnel in the title of each column that has a filter. It opens the condition, the value and the buttons that apply and clear it, and stays marked while the filter is in use. The row of filters of `ui.ColumnFilters` is the other way: controls that are always in sight. A grid can have either."),
+			list(
+				"`ui.FilterByText` offers contains, starts with, ends with, is equal to and does not contain. The condition is written before the text, as `^ana`, `$son`, `=Ana Souza` or `!test`, which is what a `Text` field of a DataView reads; `ui.MatchText` is the same rule for a filter of your own.",
+				"`ui.FilterByNumber` offers is equal to, at least, greater than, at most, less than and between, written as a `Number` field reads them: `120`, `>=100`, `100..200`.",
+				"`ui.FilterByChoice` keeps one of the values given.",
+				"The filter is a signal of text, as the others are: on a server, send it as it is and let the server read the condition.",
+			),
+			prose("`ui.ColumnMenu` adds to each title a menu of what can be done with the column: sort it one way or the other, when the grid has `Sort` and the column sorts; keep it in view at the start or at the end while the grid scrolls sideways, or let it go; and hide it, unless it is `Locked`. A column pinned by the user takes the width it has on screen. Give the grid a `ColumnChooser` too, so that a hidden column can come back."),
 		),
 		section("With virtual rows",
 			example(

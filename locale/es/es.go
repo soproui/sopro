@@ -53,6 +53,13 @@ var Locale = ui.Locale{
 	PageOf: func(page, pages int) string {
 		return "Página " + strconv.Itoa(page) + " de " + strconv.Itoa(pages)
 	},
+	FilterColumn: func(title string) string { return "Filtrar " + title },
+	ColumnMenu:   func(title string) string { return "Opciones de " + title },
+	FilterApply:  "Filtrar", FilterCondition: "Condición", FilterValue: "Valor", FilterUpTo: "Hasta", FilterAny: "Cualquiera",
+	TextConditions:   [5]string{"Contiene", "Empieza por", "Termina en", "Es igual a", "No contiene"},
+	NumberConditions: [6]string{"Es igual a", "Como mínimo", "Mayor que", "Como máximo", "Menor que", "Entre"},
+	SortAscending:    "Orden ascendente", SortDescending: "Orden descendente",
+	PinToStart: "Fijar al inicio", PinToEnd: "Fijar al final", Unpin: "Soltar", HideColumn: "Ocultar la columna",
 	FirstPage: "Primera página", LastPage: "Última página", ItemsPerPage: "elementos por página",
 	PageNumber: func(page int) string { return "Página " + strconv.Itoa(page) },
 	ItemsOf: func(from, to, total int) string {

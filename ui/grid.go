@@ -185,6 +185,9 @@ type GridEl[T comparable, K comparable] struct {
 	// and what the table is built again for.
 	heads   []func(ctx *core.Context, th *html.Element, info headInfo)
 	rebuild func(sc *reactive.Scope) reactive.Value[string]
+	// Set by ColumnMenu: counts the changes the user made to the columns,
+	// which build the table again.
+	changed *reactive.Signal[int]
 }
 
 // gridView is what one mounted grid shares between its container and its
@@ -488,6 +491,12 @@ func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 	columns := reactive.Value[string](g.hidden)
 	if g.rebuild != nil {
 		columns = g.rebuild(ctx.Scope())
+	}
+	if g.changed != nil {
+		base := columns
+		columns = reactive.NewComputed(ctx.Scope(), func() string {
+			return base.Get() + "#" + strconv.Itoa(g.changed.Get())
+		}, base, g.changed)
 	}
 	wrap := html.Div(core.Switch(columns, func(string) Component {
 		return core.Func(func(c *core.Context) core.Component { return g.table(c, v) })
