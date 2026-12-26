@@ -25,6 +25,9 @@ scenario(async () => {
   // Navigation writes the base into the address and keeps it out of the routes.
   w.__marker = 1;
   openMenu(d);
+  // The page is in another area: its menu comes with the area.
+  q("areas", d).querySelectorAll("a")[1].click();
+  openMenu(d);
   menu(d, base + "/ui/grid").click();
   equal(title(d), "Data grid", "a page by its menu item");
   equal(w.location.pathname, base + "/ui/grid", "the address of the page");

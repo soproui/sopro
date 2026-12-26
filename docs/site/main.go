@@ -77,6 +77,7 @@ func main() {
 	// The part of the menu that holds the page opens with it, however the
 	// page was reached: a link, the back button, an address typed.
 	reactive.NewEffect(reactive.NewScope(), func() { reveal(app.Path().Get()) }, app.Path())
+	openArea = reactive.NewComputed(nil, func() string { return areaOf(app.Path().Get()).id }, app.Path())
 
 	// The tutor is written in English, and its other languages are catalogs
 	// that give each English text in them (see tr.go). The language is the
@@ -91,6 +92,9 @@ func main() {
 	}, func(error) { mount(root) })
 	select {} // keep the program alive to receive events
 }
+
+// openArea is the area of the page that is open.
+var openArea reactive.Value[string]
 
 // languageKey is where the language the reader chose is kept.
 const languageKey = "sopro-docs-language"
@@ -127,7 +131,20 @@ func mount(root dom.Node) {
 					name := reactive.NewComputed(ctx.Scope(), func() string { return tr("Filter pages") }, i18n.Language())
 					return filterBox.BindAttr("placeholder", name).BindAttr("aria-label", name)
 				}),
-				core.Switch(i18n.Language(), func(string) core.Component { return core.Switch(filter, menu) }),
+				// On a phone the areas are here, since the bar has no room.
+				ui.Box(core.Switch(i18n.Language(), func(string) core.Component { return areaLinks("areas-menu") })).
+					Class("doc-areas-side", "sopro-sidebar-hide"),
+				core.Switch(i18n.Language(), func(string) core.Component {
+					return core.Switch(openArea, func(now string) core.Component {
+						in := areas[0]
+						for _, a := range areas {
+							if a.id == now {
+								in = a
+							}
+						}
+						return core.Switch(filter, func(q string) core.Component { return menu(in, q) })
+					})
+				}),
 			).Collapsed(collapsed).MobileDrawer(drawer).Width(ui.Px(250)),
 			ui.VBox(
 				core.Switch(shell, func(string) core.Component { return appBar() }),
@@ -147,7 +164,7 @@ func appBar() core.Component {
 	return admin.AppBar(
 		ui.IconButton(icons.Menu()).Label(tr("Toggle menu")).Variant(ui.Ghost).
 			OnClick(admin.ToggleSidebar(collapsed, drawer)),
-		ui.Text(tr("Documentation")).Muted().Class("doc-bar-title"),
+		ui.Box(areaLinks("areas")).Class("doc-bar-areas"),
 		ui.Spacer(),
 		searchButton(),
 		installAction(),

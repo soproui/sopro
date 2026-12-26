@@ -34,41 +34,55 @@ scenario(async () => {
   // ---- The menu: on a first visit, only the part of the page is open ----
   const groups = () => [...document.querySelectorAll("button.sopro-nav-group")];
   const open = () => groups().filter((g) => g.getAttribute("aria-expanded") === "true").map((g) => g.textContent.trim());
-  equal(groups().length, 8, "the parts of the tutor");
-  equal(open().join(), "Start", "only the part of the first page is open");
+  equal(groups().length, 4, "the parts of the area that is open");
+  equal(open().join(), "Introduction", "only the part of the first page is open");
   equal([...document.querySelectorAll("a.sopro-nav-item")].filter((a) => !a.closest(".is-closed")).map((a) => a.getAttribute("href")).join(), "/", "and only its pages are listed");
   assert(!q("crumbs"), "the first page has no trail");
-  openMenu();
 
-  // ---- Every page, in order, through the "next" links ----
-  const links = [...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href"));
-  assert(links.length >= 40, `the menu lists every page (${links.length})`);
-  equal([...document.querySelectorAll(".doc-nav-category")].map((c) => c.textContent).join(),
-    "Actions,Display,Forms,Dates and times,Navigation,Data,Feedback,Overlays,Administration", "the library is listed by category");
-  const visited = [];
-  for (;;) {
-    visited.push(location.pathname);
-    equal(document.querySelectorAll("h1").length, 1, `one h1 at ${location.pathname}`);
-    const current = document.querySelector('a.sopro-nav-item[aria-current="page"]');
-    equal(current && current.getAttribute("href"), location.pathname, "menu item of the current page");
-    for (const pre of document.querySelectorAll("pre.doc-code")) {
-      assert(pre.textContent.trim().length > 20 && !pre.textContent.startsWith("\n"), "code block has content");
-      assert(["go", "shell", "css", "html", "json", "sql", "js", "text"].includes(pre.dataset.lang), `a block of code says its language at ${location.pathname}: ${pre.dataset.lang}`);
-      equal(getComputedStyle(pre).backgroundColor, "rgb(18, 26, 35)", `code is on a dark background at ${location.pathname}`);
-      if (pre.dataset.lang !== "text") assert(pre.querySelector("span[class^=tk-]"), `code is colored at ${location.pathname}: ${pre.textContent.slice(0, 30)}`);
+  // ---- The areas: four places at the top, each with a menu of its own ----
+  const areaLinks = () => [...q("areas").querySelectorAll("a")];
+  equal(areaLinks().map((a) => a.textContent).join(), "Learn,Components,Guides,Reference", "the areas of the tutor");
+  equal(areaLinks().filter((a) => a.getAttribute("aria-current")).map((a) => a.textContent).join(), "Learn", "the one of the page is marked");
+
+  // ---- Every page, in order, through the "next" links, area by area ----
+  const links = [];
+  for (const name of ["Learn", "Components", "Guides", "Reference"]) {
+    areaLinks().find((a) => a.textContent === name).click();
+    equal(areaLinks().filter((a) => a.getAttribute("aria-current")).map((a) => a.textContent).join(), name, "an area opens at its first page");
+    openMenu();
+    const menu = [...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href"));
+    if (name === "Components") {
+      equal(groups().map((g) => g.textContent.trim()).join(),
+        "Actions,Display,Forms,Dates and times,Navigation,Data,Feedback,Overlays,Administration", "the components are listed by category");
+      equal(menu[0], "/library", "after the page that lists them all");
     }
-    if (location.pathname !== "/") {
-      equal(q("crumbs").querySelector("[aria-current=page]").textContent, current.textContent.trim().replace(/^./, ""), `the trail ends at ${location.pathname}`);
+    const visited = [];
+    for (;;) {
+      visited.push(location.pathname);
+      equal(document.querySelectorAll("h1").length, 1, `one h1 at ${location.pathname}`);
+      const current = document.querySelector('a.sopro-nav-item[aria-current="page"]');
+      equal(current && current.getAttribute("href"), location.pathname, "menu item of the current page");
+      for (const pre of document.querySelectorAll("pre.doc-code")) {
+        assert(pre.textContent.trim().length > 20 && !pre.textContent.startsWith("\n"), "code block has content");
+        assert(["go", "shell", "css", "html", "json", "sql", "js", "text"].includes(pre.dataset.lang), `a block of code says its language at ${location.pathname}: ${pre.dataset.lang}`);
+        if (!pre.closest("[hidden]")) equal(getComputedStyle(pre).backgroundColor, "rgb(18, 26, 35)", `code is on a dark background at ${location.pathname}`);
+        if (pre.dataset.lang !== "text") assert(pre.querySelector("span[class^=tk-]"), `code is colored at ${location.pathname}: ${pre.textContent.slice(0, 30)}`);
+      }
+      if (location.pathname !== "/" && location.pathname !== "/library") {
+        equal(q("crumbs").querySelector("[aria-current=page]").textContent, current.textContent.trim().replace(/^./, ""), `the trail ends at ${location.pathname}`);
+      }
+      const ids = [...document.querySelectorAll(".doc-text h2[id]")].map((h) => h.id);
+      equal(new Set(ids).size, ids.length, `the sections of ${location.pathname} have different addresses: ${ids}`);
+      a11y(location.pathname);
+      const next = q("next");
+      if (!next) break;
+      next.click();
+      assert(document.activeElement === document.querySelector("main"), "a new page starts at the main region");
     }
-    const ids = [...document.querySelectorAll(".doc-text h2[id]")].map((h) => h.id);
-    equal(new Set(ids).size, ids.length, `the sections of ${location.pathname} have different addresses: ${ids}`);
-    a11y(location.pathname);
-    const next = q("next");
-    if (!next) break;
-    next.click();
-    assert(document.activeElement === document.querySelector("main"), "a new page starts at the main region");
+    equal(visited.join(), menu.join(), `the next links walk the menu of ${name} in order`);
+    links.push(...menu);
   }
-  equal(visited.join(), links.join(), "the next links walk the menu in order");
+  assert(links.length >= 40, `the menus list every page (${links.length})`);
   equal(window.__marker, 1, "no reload while browsing");
 
   // ---- Live examples ----
@@ -713,21 +727,24 @@ scenario(async () => {
     type(q("filter"), "zzz");
     assert(q("no-match") && items().length === 0, "nothing matches");
     type(q("filter"), "");
-    equal(items().join(), links.join(), "the whole menu again");
+    assert(items().length > 1 && items().every((l) => links.includes(l)), "the menu of the area again");
     navLinkTo("/").click();
     // The first page: where to start, the path, and what the examples weigh.
     const cards = [...document.querySelectorAll(".doc-text a.doc-card")].map((a) => a.getAttribute("href"));
-    equal(cards.slice(0, 12).join(), links.filter((l) => l.startsWith("/learn/") || l === "/tutorial").join(), "the path is on the first page, in order");
-    assert(cards.length <= 16, "and the first page does not list the whole tutor again: " + cards.length);
-    equal(q("weights").querySelectorAll("tbody tr").length, 5, "what the examples weigh");
+    assert(cards.includes("/learn/meet") && cards.includes("/library") && cards.includes("/forms"), "the first page says where to go next: " + cards);
+    assert(cards.length <= 10, "and does not list the whole tutor again: " + cards.length);
     a11y("the first page");
+    q("all-components").click();
+    equal(title(), "All components", "one action leads to every component");
+    navLinkTo("/").click();
     q("start-now").click();
     equal(title(), "1. Meet Sopro", "the first action starts the path");
     equal(window.__marker, 1, "without reloading");
+    equal(q("weights").querySelectorAll("tbody tr").length, 5, "what the examples weigh");
     q("meet-count").closest("[data-testid=demo]").querySelector("button").click();
     equal(q("meet-count").textContent, "1", "the example of the first lesson runs");
     [...document.querySelectorAll(".doc-text a.doc-card")].find((a) => a.getAttribute("href") === "/library").click();
-    equal(title(), "Library", "a lesson ends with where to go further");
+    equal(title(), "All components", "a lesson ends with where to go further");
   }
 
   // ---- Blocks of code: dark, colored, copied exactly, never run ----
@@ -804,17 +821,17 @@ scenario(async () => {
   // ---- Where a page is: the menu, the trail and the sections ----
   {
     const kept = localStorage.getItem("sopro-docs-menu");
-    assert(kept.split(",").length === 8, "what is open in the menu is kept: " + kept);
+    assert(kept.split(",").length >= 8, "what is open in the menu is kept: " + kept);
     localStorage.removeItem("sopro-docs-menu");
     let f = await loadFrame(1500, "/ui/grid", "page-title");
     let d = f.contentDocument, w = f.contentWindow;
     const expanded = () => [...d.querySelectorAll('button.sopro-nav-group[aria-expanded="true"]')].map((g) => g.textContent.trim());
-    equal(expanded().join(), "Library", "a page opened by its address opens its part of the menu");
+    equal(expanded().join(), "Data", "a page opened by its address opens its group of the menu");
     equal(d.querySelector('a.sopro-nav-item[aria-current="page"]').getAttribute("href"), "/ui/grid", "and is the current item");
     assert(!d.querySelector('a.sopro-nav-item[aria-current="true"]'), "no other item is marked as holding it");
     const trail = q("crumbs", d);
-    equal([...trail.querySelectorAll("li")].map((li) => li.textContent).join(" > "), "Library > Data > Data grid", "the trail");
-    equal(trail.querySelector("a").getAttribute("href"), "/library", "the library is a page");
+    equal([...trail.querySelectorAll("li")].map((li) => li.textContent).join(" > "), "Components > Data > Data grid", "the trail");
+    equal(trail.querySelector("a").getAttribute("href"), "/library", "the list of the components is a page");
     equal(trail.querySelectorAll("a").length, 1, "a category is not");
 
     // The sections: each with an address, listed beside the page.
@@ -835,22 +852,30 @@ scenario(async () => {
 
     // Another part, opened by hand, stays open; one closed stays closed.
     const group = (name) => [...d.querySelectorAll("button.sopro-nav-group")].find((g) => g.textContent.trim() === name);
-    group("Recipes").click();
-    equal(expanded().join(), "Library,Recipes", "a part opened by hand");
-    [...d.querySelectorAll("a.sopro-nav-item")].find((a) => a.getAttribute("href") === "/recipes/query").click();
-    equal(q("page-title", d).textContent, "Recipe: a query screen with bulk operations", "a page of it");
-    equal([...q("crumbs", d).querySelectorAll("li")].map((li) => li.textContent).join(" > "), "Recipes > Query and bulk operations", "the trail of a page with no category");
-    group("Library").click();
-    equal(expanded().join(), "Recipes", "a part closed by hand");
+    group("Forms").click();
+    equal(expanded().join(), "Forms,Data", "a group opened by hand");
+    [...d.querySelectorAll("a.sopro-nav-item")].find((a) => a.getAttribute("href") === "/ui/numbers").click();
+    equal(q("page-title", d).textContent, "Numbers and currency", "a page of it");
+    group("Data").click();
+    equal(expanded().join(), "Forms", "a group closed by hand");
     w.history.back();
     await until(() => q("page-title", d).textContent === "Data grid", "the back button");
-    equal(expanded().join(), "Library,Recipes", "going to a page opens its part again");
+    equal(expanded().join(), "Forms,Data", "going to a page opens its group again");
+    f.remove();
+
+    // A page of another area: its menu, and a trail with no category.
+    f = await loadFrame(1500, "/recipes/query", "page-title");
+    d = f.contentDocument;
+    equal([...q("crumbs", d).querySelectorAll("li")].map((li) => li.textContent).join(" > "), "Recipes > Query and bulk operations", "the trail of a page with no category");
+    equal([...q("areas", d).querySelectorAll("a[aria-current]")].map((a) => a.textContent).join(), "Guides", "its area is the one marked");
+    assert(!d.querySelector('a.sopro-nav-item[href="/ui/grid"]'), "and the menu lists that area only");
     f.remove();
 
     // An address with a section: the page opens at it.
     f = await loadFrame(1500, "/ui/grid#" + heads[1].id, "page-title");
     d = f.contentDocument; w = f.contentWindow;
     equal([...d.querySelectorAll('button.sopro-nav-group[aria-expanded="true"]')].length, 2, "what was open in the menu is kept between visits");
+    assert(f.contentWindow.getComputedStyle(q("areas", d)).display !== "none", "the areas are in the bar on a wide screen");
     const target = d.getElementById(heads[1].id);
     await until(() => w.scrollY > 0 && Math.abs(target.getBoundingClientRect().top) < 120, "an address with a section opens at it: " + target.getBoundingClientRect().top);
     f.remove();
@@ -859,33 +884,46 @@ scenario(async () => {
     f = await loadFrame(380, "/ui/grid", "page-title");
     d = f.contentDocument;
     equal(f.contentWindow.getComputedStyle(q("index", d)).display, "none", "no index on a phone");
+    equal(f.contentWindow.getComputedStyle(q("areas", d).parentElement).display, "none", "on a phone the areas leave the bar");
+    equal(q("areas-menu", d).querySelectorAll("a").length, 4, "and are in the menu");
     assert(d.documentElement.scrollWidth <= 380, "the trail and the headings fit a phone: " + d.documentElement.scrollWidth);
     f.remove();
 
-    // The library by category.
-    f = await loadFrame(1100, "/library", "page-title");
+    // Every component, by category, found by its name.
+    f = await loadFrame(1100, "/library", "catalog");
     d = f.contentDocument;
-    equal([...d.querySelectorAll(".doc-text h2")].map((h) => h.textContent).join(),
-      "Actions,Display,Forms,Dates and times,Navigation,Data,Feedback,Overlays,Administration", "the categories of the library");
-    equal(d.querySelectorAll("a.doc-card").length, links.filter((l) => l.startsWith("/ui/")).length, "every page of the library is in one category");
-    a11y("the library", d);
+    equal([...d.querySelectorAll(".doc-catalog h2")].map((h) => h.textContent).join(),
+      "Actions,Display,Forms,Dates and times,Navigation,Data,Feedback,Overlays,Administration", "the categories of the components");
+    equal(d.querySelectorAll("a.doc-card").length, links.filter((l) => l.startsWith("/ui/")).length, "every component is in one category");
+    for (const group of d.querySelectorAll(".doc-catalog section")) {
+      const names = [...group.querySelectorAll(".doc-card-title")].map((t) => t.textContent.toLowerCase());
+      equal(names.join(), [...names].sort().join(), "in alphabetical order");
+    }
+    a11y("every component", d);
+    const find = q("find-component", d);
+    find.value = "GRID";
+    find.dispatchEvent(new f.contentWindow.Event("input", { bubbles: true }));
+    equal([...d.querySelectorAll("a.doc-card")].map((a) => a.getAttribute("href")).join(), "/ui/grid", "a component is found by its name");
+    find.value = "zzz";
+    find.dispatchEvent(new f.contentWindow.Event("input", { bubbles: true }));
+    assert(q("no-component", d) && !d.querySelector("a.doc-card"), "and a name of none says so");
     f.remove();
     localStorage.setItem("sopro-docs-menu", kept);
   }
 
   // ---- The menu, collapsed: a rail of icons, and the items of a part beside it ----
   {
-    const f = await loadFrame(1100, "/ui/button", "page-title");
+    const f = await loadFrame(1100, "/learn/layout", "page-title");
     const d = f.contentDocument, w = f.contentWindow;
     const side = d.querySelector(".sopro-sidebar");
     const tops = () => [...side.querySelectorAll(".sopro-nav > .sopro-nav-list > li")];
     const shown = (el) => w.getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width > 1;
     d.querySelector('button[aria-label="Toggle menu"]').click();
     await until(() => side.classList.contains("is-collapsed") && side.getBoundingClientRect().width < 80, "the menu collapses to a rail");
-    equal(tops().length, 8, "the rail has the eight parts");
+    equal(tops().length, 4, "the rail has the parts of the area");
     assert(tops().every((li) => li.querySelector(":scope > button svg")), "each with an icon");
     assert(tops().every((li) => !shown(li.querySelector(":scope > .sopro-nav-sub"))), "and none of their pages, open or not");
-    const library = tops().find((li) => li.querySelector('a[href="/ui/button"]'));
+    const library = tops().find((li) => li.querySelector('a[href="/learn/layout"]'));
     equal(w.getComputedStyle(library.querySelector(":scope > button")).color, w.getComputedStyle(library.querySelector(".is-active")).color,
       "the part of the current page is marked in the rail");
     // The pointer cannot be put on something from here; the focus can, and
@@ -900,7 +938,7 @@ scenario(async () => {
       await until(() => shown(panel), "the pages of a part are shown beside the rail, though the part is closed");
       const rail = side.getBoundingClientRect(), box = panel.getBoundingClientRect();
       assert(Math.abs(box.left - rail.right) <= 2 && box.width > 150 && box.height > 300, "beside it, as tall as the menu: " + JSON.stringify(box));
-      const item = panel.querySelector('a[href="/learn/layout"]');
+      const item = panel.querySelector('a[href="/learn/first-interface"]');
       const label = item.querySelector(".sopro-nav-label").getBoundingClientRect();
       assert(label.width > 30 && label.left >= box.left && label.right <= box.right, "with the names of the pages");
       assert(d.elementFromPoint(box.left + 40, 20) && panel.contains(d.elementFromPoint(box.left + 40, 20)), "above the bar at the top of the page");
@@ -908,7 +946,7 @@ scenario(async () => {
       item.focus();
       assert(shown(panel), "the panel stays while the focus is in it");
       item.click();
-      await until(() => q("page-title", d).textContent === "4. Layout", "an item of the panel opens its page");
+      await until(() => q("page-title", d).textContent === "3. A first interface", "an item of the panel opens its page");
     }
     assert(side.classList.contains("is-collapsed"), "and the menu stays collapsed");
     f.remove();
@@ -939,7 +977,7 @@ scenario(async () => {
     await until(() => dialog().open && d.activeElement === input(), "the keys open the search, with the focus in its field");
     // Nothing typed: where a reader starts.
     assert(options().length > 5 && options().every((o) => group(o) === "Pages"), "with nothing typed, the pages to start with");
-    equal(label(options()[0]), "Home", "the first of them");
+    equal(label(options()[0]), "Overview", "the first of them");
 
     // The index arrives: what is inside the pages is found, not only them.
     typeIn("maxsize");
@@ -979,8 +1017,8 @@ scenario(async () => {
     opener.click();
     await until(() => dialog().open, "the button opens the search");
     equal(input().value, "", "empty");
-    typeIn("home");
-    await until(() => options().length > 0 && label(options()[0]) === "Home", "the first page is found");
+    typeIn("overview");
+    await until(() => options().length > 0 && label(options()[0]) === "Overview", "the first page is found");
     options()[0].click();
     await until(() => !dialog().open && q("page-title", d).textContent === "Sopro UI", "a click opens a result");
     f.remove();
@@ -1092,9 +1130,9 @@ scenario(async () => {
     assert(d.querySelector(".doc-code-box pre").textContent.startsWith('ui.Button("Send")'), "the code is the same in every language");
     equal(anchors(), ids, "the sections keep their addresses");
     equal(d.documentElement.lang, "pt-BR", "the page says its language");
-    await until(() => parts().includes("Biblioteca") && parts().includes("Aprender"), "the menu in Portuguese: " + parts());
+    await until(() => parts().includes("Ações") && q("areas", d).textContent.includes("Aprender") && q("areas", d).textContent.includes("Componentes"), "the menu and the areas in Portuguese: " + parts());
     equal(q("language", d).value, "pt-BR", "the choice, made again with the bar, shows the new language");
-    assert(q("crumbs", d).textContent.includes("Biblioteca"), "the trail in Portuguese: " + q("crumbs", d).textContent);
+    assert(q("crumbs", d).textContent.includes("Componentes"), "the trail in Portuguese: " + q("crumbs", d).textContent);
     assert(q("search-open", d).textContent.includes("Buscar"), "the search in Portuguese");
     equal(q("filter", d).placeholder, "Filtrar páginas", "the filter of the menu too");
     equal(q("index", d).getAttribute("aria-label"), "Nesta página", "and the names read aloud");
@@ -1112,7 +1150,7 @@ scenario(async () => {
     speak("es");
     await until(() => title() === "Botón", "the page in Spanish");
     assert(q("page-title", d) === heading, "still the same page");
-    await until(() => parts().includes("Recetas"), "the menu in Spanish: " + parts());
+    await until(() => parts().includes("Acciones"), "the menu in Spanish: " + parts());
     f.remove();
 
     // An address may ask for a language, for that visit only.
@@ -2226,7 +2264,9 @@ scenario(async () => {
     assert(within(1, mid.top, box(opener).bottom + 4) && within(1, mid.left, box(opener).left), `under its button, from its start: ${mid.left},${mid.top}`);
     equal(shown.dataset.side, "bottom", "the side it is on");
     const scroller = d.scrollingElement, was = scroller.scrollTop;
+    // Down, or up when the page is already at its end.
     scroller.scrollTop += 60;
+    if (scroller.scrollTop === was) scroller.scrollTop -= 60;
     assert(scroller.scrollTop !== was, "the page scrolled");
     await until(() => within(1, box(shown).top, box(opener).bottom + 4), "the menu to follow its button when the page scrolls");
     key("Escape");
@@ -3318,9 +3358,16 @@ scenario(async () => {
   equal(title(frame.contentDocument), "Page not found", "unknown page");
   frame.remove();
 
-  return { readyMs, pages: visited.length, a11yRuns: a11yStats.runs, textsChecked: a11yStats.texts };
+  return { readyMs, pages: links.length, a11yRuns: a11yStats.runs, textsChecked: a11yStats.texts };
 });
 
+// The item of the menu that leads to a page; for a page of another area,
+// which the menu does not list, something that goes to it by its address.
 function navLinkTo(href) {
-  return [...document.querySelectorAll("a.sopro-nav-item")].find((a) => a.getAttribute("href") === href);
+  return [...document.querySelectorAll("a.sopro-nav-item")].find((a) => a.getAttribute("href") === href) || {
+    click() {
+      history.pushState(null, "", href);
+      dispatchEvent(new PopStateEvent("popstate"));
+    },
+  };
 }

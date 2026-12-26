@@ -14,8 +14,8 @@ func home() ui.Component {
 	return page("Sopro UI",
 		"Write the interface of a web application in Go. It compiles to WebAssembly, builds real HTML and CSS, and ships no JavaScript framework.",
 		ui.HBox(
-			button("Start now").Variant(ui.Primary).Attr("data-testid", "start-now").OnClick(func() { navigate("/learn/meet") }),
-			button("Explore the components").OnClick(func() { navigate("/library") }),
+			button("Getting started").Variant(ui.Primary).Attr("data-testid", "start-now").OnClick(func() { navigate("/learn/meet") }),
+			button("All components").Attr("data-testid", "all-components").OnClick(func() { navigate("/library") }),
 			html.A(said("Source on GitHub")).Class("doc-out").Attr("href", "https://github.com/soproui/sopro").Attr("rel", "noopener"),
 		).Gap(12).Align(ui.AlignCenter).Wrap(),
 		ui.Alert(ui.Warning, html.Span(
@@ -47,16 +47,8 @@ func Counter() ui.Component {
 				"Components tested with plain `go test`, on a DOM kept in memory.",
 			),
 		),
-		section("What it weighs",
-			prose("What a first visit downloads, compressed with Brotli, for the examples of the repository built with TinyGo. Measured at version 0.3.0; the method and the rest of the numbers are in `docs/benchmarks/v0.3-baseline.md`."),
-			weights(),
-		),
-		section("The path",
-			prose("Eleven short lessons, in order, each with code that runs on the page."),
-			cards(lessons()),
-		),
-		section("Or go straight to",
-			cards(byID("library", "recipe-registry", "cli", "tutorial")),
+		section("Where to go next",
+			cards(byID("learn-meet", "library", "forms", "data", "translations", "pwa", "recipe-registry", "cli")),
 		),
 	)
 }

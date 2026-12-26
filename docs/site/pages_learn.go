@@ -61,6 +61,10 @@ ui.HBox(
 				"The server can be anything that answers HTTP: the application asks it for data, as JSON.",
 			),
 		),
+		section("What it weighs",
+			prose("What a first visit downloads, compressed with Brotli, for the examples of the repository built with TinyGo. Measured at version 0.3.0; the method and the rest of the numbers are in `docs/benchmarks/v0.3-baseline.md`."),
+			weights(),
+		),
 		section("What it is for, and what it is not",
 			list(
 				"It is made for administrative applications: lists, forms, dashboards, back offices. The library grows in that direction.",

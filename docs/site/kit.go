@@ -9,8 +9,11 @@ import (
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
+	"github.com/soproui/sopro/i18n"
 	"github.com/soproui/sopro/internal/highlight"
+	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
+	"github.com/soproui/sopro/ui/icons"
 )
 
 // The pieces the pages are written with. They are ordinary components made
@@ -232,12 +235,51 @@ func colored(lang, src string) core.Component {
 	return out
 }
 
-// example shows a live component above the code that produces it.
+// example shows a live component and, under it, a bar that opens the code
+// that produces it and copies that code. The code is in the page from the
+// start, so that it is found and copied without being opened.
 func example(live ui.Component, src string) ui.Component {
-	return ui.VBox(
+	src = strings.Trim(src, "\n")
+	lang := highlight.Detect(src)
+	open := reactive.NewSignal(false)
+	copied := reactive.NewSignal(false)
+	box := html.Pre(html.Code(colored(lang, src))).Class("doc-code").
+		Attr("tabindex", "0").Attr("role", "region").Attr("data-lang", lang)
+	label := languageName(lang)
+	return html.Div(
 		ui.Box(live).Class("doc-demo").Attr("data-testid", "demo"),
-		code(src),
-	).Gap(8)
+		core.Switch(i18n.Language(), func(string) core.Component {
+			return html.Div(
+				core.Switch(open, func(is bool) core.Component {
+					text := tr("View code")
+					if is {
+						text = tr("Hide code")
+					}
+					b := ui.Button(text).Size(ui.Small).Variant(ui.Ghost).Icon(icons.Code()).Class("doc-example-toggle").
+						OnClick(func() { open.Set(!is) })
+					if is {
+						return b.Attr("aria-expanded", "true")
+					}
+					return b.Attr("aria-expanded", "false")
+				}),
+				ui.Button(tr("Copy")).Size(ui.Small).Variant(ui.Ghost).Class("doc-copy").Label(tr("Copy the code")).
+					Icon(core.If(copied, icons.Check(), icons.Copy())).
+					OnClick(func() {
+						dom.CopyText(src, func(ok bool) {
+							if !ok {
+								toasts.Error(tr("The browser did not allow copying"))
+								return
+							}
+							toasts.Success(tr("Code copied"))
+							copied.Set(true)
+							dom.SetTimeout(2000, func() { copied.Set(false) })
+						})
+					}),
+			).Class("doc-example-bar")
+		}),
+		html.Div(named(box, "aria-label", "code", func(word string) string { return label + ": " + word })).
+			Class("doc-example-code").BindAttrWhen("hidden", "", reactive.NewComputed(nil, func() bool { return !open.Get() }, open)),
+	).Class("doc-example")
 }
 
 // pageLink is a link to another page of this site.

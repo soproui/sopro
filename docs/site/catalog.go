@@ -3,6 +3,7 @@
 package main
 
 import (
+	"sort"
 	"strings"
 
 	"github.com/soproui/sopro/core"
@@ -47,13 +48,15 @@ type part struct {
 // links, the page of the library and the cards of the first page all come
 // from it, so a page is described once.
 var catalog = []part{
-	{"start", "Start", "What Sopro is and where to go next.", []entry{
-		{id: "home", path: "/", title: "Home", summary: "What Sopro is and where to go next.", render: home},
+	{"start", "Introduction", "What Sopro is and where to go next.", []entry{
+		{id: "home", path: "/", title: "Overview", summary: "What Sopro is and where to go next.", render: home},
 	}},
-	{"learn", "Learn", "Eleven lessons, in order, from what Sopro is to an application on a server.", []entry{
+	{"first", "Getting started", "The first three lessons: what Sopro is, the tools, and a first interface.", []entry{
 		{id: "learn-meet", path: "/learn/meet", title: "1. Meet Sopro", summary: "What it is, where your code runs, and what the browser receives.", render: lessonMeet},
 		{id: "learn-environment", path: "/learn/environment", title: "2. Your environment", summary: "Install the tools, create an application and see it in the browser.", render: lessonEnvironment, old: []string{"/start"}},
 		{id: "learn-first", path: "/learn/first-interface", title: "3. A first interface", summary: "Read the program that was created, change it, and watch the page follow.", render: lessonFirst},
+	}},
+	{"course", "Course", "The lessons that follow, in order, up to an application on a server.", []entry{
 		{id: "learn-layout", path: "/learn/layout", title: "4. Layout", summary: "Rows, columns and grids that fit a phone and a wide screen.", render: lessonLayout},
 		{id: "learn-reactivity", path: "/learn/reactivity", title: "5. State that the page follows", summary: "A signal, a value derived from it, and what is shown by it.", render: lessonReactivity},
 		{id: "learn-forms", path: "/learn/forms", title: "6. Forms", summary: "A field, a control, a check and a submission that waits for its answer.", render: lessonForms},
@@ -64,27 +67,15 @@ var catalog = []part{
 		{id: "learn-further", path: "/learn/further", title: "10. Going further", summary: "Other languages, data in the browser, and working without a network.", render: lessonFurther},
 		{id: "learn-publish", path: "/learn/publishing", title: "11. Publishing", summary: "Build what goes to a server, see what it weighs, and host it.", render: lessonPublish},
 	}},
-	{"fundamentals", "Fundamentals", "The two ideas everything else is made of.", []entry{
-		{id: "reactivity", path: "/reactivity", title: "Reactivity", summary: "Signals, computed values and effects.", render: reactivity},
+	{"fundamentals", "Fundamentals", "The ideas everything else is made of.", []entry{
 		{id: "components", path: "/components", title: "Components", summary: "Functions that return a tree, with state and cleanup.", render: componentsPage},
-	}},
-	{"looks", "Layout and looks", "Where things go and how they look.", []entry{
 		{id: "layout", path: "/layout", title: "Layout", summary: "Rows, columns and grids that respond to the viewport.", render: layoutPage},
+		{id: "reactivity", path: "/reactivity", title: "Reactivity", summary: "Signals, computed values and effects.", render: reactivity},
 		{id: "theming", path: "/theming", title: "Theming", summary: "Colors, corners, density and fonts, changed at run time.", render: theming},
-	}},
-	{"applications", "Building applications", "What an application needs around its screens.", []entry{
 		{id: "routing", path: "/routing", title: "Routing", summary: "Pages with addresses, parameters, layouts and guards.", render: routing},
-		{id: "data", path: "/data", title: "Data and JSON", summary: "Requests, cancellation and asynchronous loads.", render: dataPage},
-		{id: "network", path: "/network", title: "Network", summary: "Whether there is a network, and whether a server answers.", render: networkPage},
-		{id: "storage", path: "/storage", title: "Storage", summary: "Preferences and data kept in the browser, in boxes and in a database.", render: storagePage},
-		{id: "pwa", path: "/pwa", title: "Installing and working offline", summary: "An application that installs, opens without a network and updates itself safely.", render: pwaPage},
-		{id: "forms", path: "/forms", title: "Forms", summary: "Fields, validation and submission.", render: formsPage},
-		{id: "localization", path: "/localization", title: "Localization", summary: "What the components say, and how dates and numbers are written.", render: localePage},
-		{id: "translations", path: "/translations", title: "Translations", summary: "The texts of the application in several languages, changed while it runs.", render: translationsPage},
-		{id: "accessibility", path: "/accessibility", title: "Accessibility", summary: "What the components do for you, and what was not tested.", render: accessibility},
 	}},
-	{"library", "Library", "Every component, live, with the properties you can change.", []entry{
-		{id: "library", path: "/library", title: "Overview", summary: "The components, by what they are for.", render: libraryPage},
+	{"library", "Components", "Every component, live, with the properties you can change.", []entry{
+		{id: "library", path: "/library", title: "All components", summary: "Every component, by what it is for, found by its name.", render: libraryPage},
 		{id: "button", path: "/ui/button", title: "Button", summary: "Variants, sizes, icons and state.", render: buttonPage, category: "actions"},
 		{id: "display", path: "/ui/display", title: "Display", summary: "Card, badge, avatar, alert, progress and skeleton.", render: displayPage, category: "display"},
 		{id: "accordion", path: "/ui/accordion", title: "Accordion", summary: "Sections that open and close.", render: accordionPage, category: "display"},
@@ -111,6 +102,16 @@ var catalog = []part{
 		{id: "admin", path: "/ui/admin", title: "Admin kit", summary: "Sidebar, app bar, navigation and user menu.", render: adminPage, category: "administration", pkg: "ui/admin"},
 		{id: "workspace", path: "/ui/workspace", title: "Workspace tabs", summary: "Each open screen in a tab that keeps its state.", render: workspacePage, category: "administration", pkg: "ui/admin"},
 	}},
+	{"guides", "Guides", "What an application needs around its screens, one task at a time.", []entry{
+		{id: "forms", path: "/forms", title: "Forms", summary: "Fields, validation and submission.", render: formsPage},
+		{id: "data", path: "/data", title: "Data and JSON", summary: "Requests, cancellation and asynchronous loads.", render: dataPage},
+		{id: "network", path: "/network", title: "Network", summary: "Whether there is a network, and whether a server answers.", render: networkPage},
+		{id: "storage", path: "/storage", title: "Storage", summary: "Preferences and data kept in the browser, in boxes and in a database.", render: storagePage},
+		{id: "translations", path: "/translations", title: "Translations", summary: "The texts of the application in several languages, changed while it runs.", render: translationsPage},
+		{id: "localization", path: "/localization", title: "Localization", summary: "What the components say, and how dates and numbers are written.", render: localePage},
+		{id: "pwa", path: "/pwa", title: "Installing and working offline", summary: "An application that installs, opens without a network and updates itself safely.", render: pwaPage},
+		{id: "accessibility", path: "/accessibility", title: "Accessibility", summary: "What the components do for you, and what was not tested.", render: accessibility},
+	}},
 	{"recipes", "Recipes", "Complete small screens that put the components together.", []entry{
 		{id: "recipe-registry", path: "/recipes/registry", title: "A registry", summary: "A list, a form in a drawer and a confirmation before deleting.", render: registryRecipe},
 		{id: "recipe-master-detail", path: "/recipes/master-detail", title: "Master and detail", summary: "A list beside what belongs to the chosen row.", render: masterDetailRecipe},
@@ -122,6 +123,38 @@ var catalog = []part{
 		{id: "build", path: "/build", title: "Build and hosting", summary: "What a build holds, a base path, the policy of the page and static files.", render: buildPage},
 		{id: "splash", path: "/splash", title: "Splash screen", summary: "What is shown while the application loads, and how its start is told.", render: splashPage},
 	}},
+}
+
+// area is one of the few places of the tutor, chosen at the top of every
+// page: the menu at the side lists only the parts of the one that is open.
+type area struct {
+	id, title string
+	// home is the page an area opens at.
+	home  string
+	parts []string
+}
+
+// The areas, in the order of the bar: learning in sequence, looking a
+// component up, getting a task done, and checking a detail.
+var areas = []area{
+	{"learn", tr0("Learn"), "/", []string{"start", "first", "course", "fundamentals"}},
+	{"components", tr0("Components"), "/library", []string{"library"}},
+	{"guides", tr0("Guides"), "/forms", []string{"guides", "recipes"}},
+	{"reference", tr0("Reference"), "/cli", []string{"reference"}},
+}
+
+// areaOf is the area a page is in: the first, for an address of no page.
+func areaOf(path string) area {
+	if p := partOf[path]; p != nil {
+		for _, a := range areas {
+			for _, id := range a.parts {
+				if id == p.id {
+					return a
+				}
+			}
+		}
+	}
+	return areas[0]
 }
 
 // category is a part of the library: what a group of components is for.
@@ -209,66 +242,125 @@ const menuKey = "sopro-docs-menu"
 
 var opened = map[string]*reactive.Signal[bool]{}
 
-// loadMenu opens the parts the user had open, or, on a first visit, only
-// the part of the page in the address.
+// groupOf is the group of the menu a page is listed in: its category, for
+// a page of the library, and its part, for any other.
+func groupOf(path string) string {
+	p := partOf[path]
+	if p == nil {
+		return ""
+	}
+	if p.id == "library" {
+		for _, e := range p.entries {
+			if e.path == path && e.category != "" {
+				return "category-" + e.category
+			}
+		}
+		return ""
+	}
+	return p.id
+}
+
+// loadMenu opens the groups the user had open, or, on a first visit, only
+// the group of the page in the address.
 func loadMenu(path string) {
 	kept, visited := dom.StorageGet(menuKey)
+	keep := func(id string) {
+		open := visited && strings.Contains(","+kept+",", ","+id+",")
+		opened[id] = reactive.NewSignal(open)
+		opened[id].Subscribe(saveMenu)
+	}
 	for _, p := range parts {
-		open := visited && strings.Contains(","+kept+",", ","+p.id+",")
-		opened[p.id] = reactive.NewSignal(open)
-		opened[p.id].Subscribe(saveMenu)
+		keep(p.id)
+	}
+	for _, c := range categories {
+		keep("category-" + c.id)
 	}
 	reveal(path)
 }
 
 func saveMenu() {
 	var open []string
-	for _, p := range parts {
-		if opened[p.id].Get() {
-			open = append(open, p.id)
+	for id, is := range opened {
+		if is.Get() {
+			open = append(open, id)
 		}
 	}
+	sort.Strings(open)
 	dom.StorageSet(menuKey, strings.Join(open, ","))
 }
 
-// reveal opens the part of the menu that holds a page.
+// reveal opens the group of the menu that holds a page.
 func reveal(path string) {
-	if p := partOf[path]; p != nil {
-		opened[p.id].Set(true)
+	if is := opened[groupOf(path)]; is != nil {
+		is.Set(true)
 	}
 }
 
-// menu lists the parts and their pages. With a filter, it lists the pages
-// whose title contains it, whatever is open.
-func menu(query string) core.Component {
+// menu lists the parts of an area and their pages; in the area of the
+// components, the categories and theirs. With a filter, it lists the pages
+// of the whole tutor whose title contains it, whatever is open.
+func menu(in area, query string) core.Component {
 	var groups []core.Component
-	for _, p := range parts {
+	group := func(id, title string, entries []entry) {
 		var items []core.Component
-		last := ""
-		for _, e := range p.entries {
-			if !ui.ContainsFold(tr(e.title), query) {
-				continue
+		for _, e := range entries {
+			if ui.ContainsFold(tr(e.title), query) {
+				items = append(items, admin.NavItem(tr(e.title), e.path))
 			}
-			if e.category != last {
-				last = e.category
-				items = append(items, html.Li(html.Text(tr(categoryOf(e.category).title))).
-					Class("doc-nav-category", "sopro-sidebar-hide"))
-			}
-			items = append(items, admin.NavItem(tr(e.title), e.path))
 		}
 		if len(items) == 0 {
+			return
+		}
+		g := admin.NavGroup(tr(title), items...).Icon(partIcon(id))
+		if query == "" {
+			g.Open(opened[id])
+		}
+		groups = append(groups, g)
+	}
+	for _, p := range parts {
+		if query == "" && areaOf(p.entries[0].path).id != in.id {
 			continue
 		}
-		group := admin.NavGroup(tr(p.title), items...).Icon(partIcon(p.id))
-		if query == "" {
-			group.Open(opened[p.id])
+		if p.id != "library" || query != "" {
+			group(p.id, p.title, p.entries)
+			continue
 		}
-		groups = append(groups, group)
+		// The components: the page that lists them all, then a group for
+		// each category.
+		groups = append(groups, admin.NavItem(tr(p.entries[0].title), p.entries[0].path).Icon(icons.Grid()))
+		for _, c := range categories {
+			var of []entry
+			for _, e := range p.entries {
+				if e.category == c.id {
+					of = append(of, e)
+				}
+			}
+			group("category-"+c.id, c.title, of)
+		}
 	}
 	if len(groups) == 0 {
 		return ui.Box(ui.Text(tr("No page matches.")).Muted()).Padding(8).Attr("data-testid", "no-match")
 	}
 	return admin.NavMenu(groups...).Label(tr("Documentation")).Current(app.Path()).OnNavigate(navigate)
+}
+
+// areaLinks is the areas of the tutor as links, the one that is open
+// marked. It is in the bar at the top and, on a phone, in the menu.
+func areaLinks(testID string) core.Component {
+	return core.Func(func(ctx *core.Context) core.Component {
+		current := reactive.NewComputed(ctx.Scope(), func() string { return areaOf(app.Path().Get()).id }, app.Path())
+		return core.Switch(current, func(now string) core.Component {
+			nav := html.El("nav").Class("doc-areas").Attr("aria-label", tr("Areas of the documentation")).Attr("data-testid", testID)
+			for _, a := range areas {
+				link := pageLink(a.home, html.Text(tr(a.title))).Class("doc-area")
+				if a.id == now {
+					link.Attr("aria-current", "true")
+				}
+				nav.Add(link)
+			}
+			return nav
+		})
+	})
 }
 
 // partIcon is the icon of a part of the tutor, which is what a collapsed
@@ -277,18 +369,19 @@ func partIcon(id string) core.Component {
 	switch id {
 	case "start":
 		return icons.Home()
-	case "learn":
+	case "first", "course":
 		return icons.Book()
 	case "fundamentals":
 		return icons.Code()
-	case "looks":
-		return icons.Sun()
-	case "applications":
+	case "guides":
 		return icons.Folder()
 	case "library":
 		return icons.Grid()
 	case "recipes":
 		return icons.Pencil()
+	}
+	if strings.HasPrefix(id, "category-") {
+		return icons.Grid()
 	}
 	return icons.Search()
 }
@@ -331,7 +424,6 @@ func crumbs(e entry) ui.Component {
 	case p.id != "library":
 		trail = append(trail, admin.Crumb(tr(p.title), ""))
 	case e.path == "/library":
-		trail = append(trail, admin.Crumb(tr(p.title), ""))
 	default:
 		trail = append(trail, admin.Crumb(tr(p.title), "/library"), admin.Crumb(tr(categoryOf(e.category).title), ""))
 	}
@@ -341,8 +433,18 @@ func crumbs(e entry) ui.Component {
 }
 
 // pager is the links to the pages before and after a page.
+func allPages() []entry { return pages }
+
 func pager(e entry) ui.Component {
 	var links []ui.Component
+	// The pages of the area, in the order of its menu: the links do not
+	// lead from one area into another.
+	var pages []entry
+	for _, f := range allPages() {
+		if areaOf(f.path).id == areaOf(e.path).id {
+			pages = append(pages, f)
+		}
+	}
 	for i, f := range pages {
 		if f.path != e.path {
 			continue
@@ -374,20 +476,45 @@ func cards(entries []entry) *html.Element {
 	return grid
 }
 
-// libraryPage is the library by category: what each one is for and the
-// pages in it. The components themselves are described on their pages.
+// libraryPage is every component, by category and by name: a field finds
+// one by what is typed, and each leads to its page.
 func libraryPage() ui.Component {
-	var body []ui.Component
-	for _, c := range categories {
-		var in []entry
-		for _, e := range pages {
-			if e.category == c.id {
-				in = append(in, e)
-			}
-		}
-		body = append(body, section(c.title, prose(c.summary), cards(in)))
-	}
-	return page("Library",
-		"The components, by what they are for. Each page shows the real component running, lets you change its properties and gives the code for what you see.",
-		body...)
+	query := reactive.NewSignal("")
+	find := html.Input("search").Class("sopro-input", "doc-find").Attr("data-testid", "find-component").
+		On("input", func(e dom.Event) { query.Set(e.Value()) })
+	return page("All components",
+		"Every component of Sopro, by what it is for and in alphabetical order. Each page shows the component running, the code of what you see, and its properties, methods and events.",
+		core.Func(func(ctx *core.Context) core.Component {
+			name := reactive.NewComputed(ctx.Scope(), func() string { return tr("Find a component by its name") }, i18n.Language())
+			return find.BindAttr("placeholder", name).BindAttr("aria-label", name)
+		}),
+		core.Switch(i18n.Language(), func(string) core.Component {
+			return core.Switch(query, func(q string) core.Component {
+				list := html.Div().Class("doc-catalog").Attr("data-testid", "catalog")
+				shown := 0
+				for _, c := range categories {
+					var in []entry
+					for _, e := range pages {
+						if e.category == c.id && (ui.ContainsFold(e.title, q) || ui.ContainsFold(tr(e.title), q)) {
+							in = append(in, e)
+						}
+					}
+					if len(in) == 0 {
+						continue
+					}
+					shown++
+					sort.Slice(in, func(i, j int) bool { return strings.ToLower(in[i].title) < strings.ToLower(in[j].title) })
+					list.Add(html.El("section",
+						html.H2(html.Text(tr(c.title))).Class("sopro-heading", "doc-catalog-title"),
+						html.P(html.Text(tr(c.summary))).Class("doc-muted"),
+						cards(in),
+					).Attr("data-category", c.id))
+				}
+				if shown == 0 {
+					return html.P(html.Text(tr("No component has this name."))).Class("doc-muted").Attr("data-testid", "no-component")
+				}
+				return list
+			})
+		}),
+	)
 }
