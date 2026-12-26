@@ -2041,6 +2041,106 @@ scenario(async () => {
     narrow.remove();
   }
 
+  // ---- File upload: chosen, dropped, refused, removed; nothing is sent ----
+  {
+    const f = await loadFrame(1000, "/ui/upload", "upload-summary");
+    const d = f.contentDocument, w = f.contentWindow;
+    const input = () => d.querySelector(".sopro-upload-input"), zone = () => d.querySelector(".sopro-upload-zone");
+    const items = () => [...d.querySelectorAll(".sopro-upload-item")];
+    const listed = () => items().map((li) => li.querySelector(".sopro-upload-name").textContent).join();
+    const problems = () => d.querySelector(".sopro-upload .sopro-field-error").textContent.split("\n").join("|");
+    // A real picture, so that the preview has something to decode.
+    const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
+    const file = (name, type, content) => new w.File([content], name, { type });
+    const transfer = (...files) => {
+      const t = new w.DataTransfer();
+      for (const one of files) t.items.add(one);
+      return t;
+    };
+    const choose = (...files) => {
+      input().files = transfer(...files).files;
+      input().dispatchEvent(new w.Event("change", { bubbles: true }));
+    };
+    // What went to the network; a preview is read from the browser itself.
+    const requests = () => w.performance.getEntriesByType("resource").filter((r) => !r.name.startsWith("blob:")).map((r) => r.name).join(" ");
+    a11y("file upload, empty", d);
+    equal(d.activeElement === input() ? "" : zone().getAttribute("for"), input().id, "the area is the label of the input");
+    assert(input().multiple && !input().accept, "the input follows the properties");
+    assert(q("upload-send", d).disabled, "nothing to send yet");
+    await until(() => [...d.images].every((img) => img.complete), "the pictures of the page itself");
+    const before = requests();
+
+    choose(file("notes.txt", "text/plain", "hello"), file("pixel.png", "image/png", png), file("big.bin", "", new Uint8Array(1024 * 1024 + 1)));
+    equal(listed(), "notes.txt,pixel.png", "the files chosen, without the one too large");
+    equal(problems(), "big.bin is larger than 1 MB", "why a file was left out");
+    equal(q("upload-summary", d).textContent, `2 chosen, ${5 + png.length} B`, "the application reads the list");
+    equal(items()[0].querySelector(".sopro-upload-size").textContent, "5 B", "size of a file");
+    assert(!items()[0].querySelector("img"), "a text file has no picture");
+    const picture = items()[1].querySelector("img");
+    await until(() => picture.complete && picture.naturalWidth === 1, "the preview to show the picture");
+    equal(picture.alt, "", "the preview is decoration: the name is beside it");
+    a11y("file upload, with files", d);
+
+    // Dropping: the browser would otherwise open the file in place of the page.
+    const drag = (kind, t) => {
+      const e = new w.DragEvent(kind, { bubbles: true, cancelable: true, dataTransfer: t });
+      zone().dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const dropped = transfer(file("contract.pdf", "application/pdf", "%PDF-1.4"));
+    assert(drag("dragover", dropped) && zone().classList.contains("is-over"), "dragging over the area is taken and shown");
+    assert(drag("drop", dropped) && !zone().classList.contains("is-over"), "the drop is taken");
+    equal(listed(), "notes.txt,pixel.png,contract.pdf", "a dropped file joins the list");
+    equal(problems(), "", "the old refusal is gone");
+
+    // Removing by the keyboard: the button is named after its file.
+    const remove = items()[0].querySelector("button");
+    equal(remove.getAttribute("aria-label"), "Remove notes.txt", "name of the remove button");
+    remove.focus();
+    remove.click();
+    equal(listed(), "pixel.png,contract.pdf", "the file was taken out");
+    assert(d.activeElement === input(), "focus stays in the control");
+    const ring = w.getComputedStyle(zone());
+    if (focusIsReal() && input().matches(":focus")) {
+      assert(ring.outlineStyle !== "none" && parseFloat(ring.outlineWidth) >= 2, "the area shows the focus of its input");
+    }
+
+    // Types: checked for dropped files too, which the input does not filter.
+    knobOf(d, "Accept images only").click();
+    await until(() => input().accept === "image/*" && listed() === "", "the example with images only");
+    drag("drop", transfer(file("contract.pdf", "application/pdf", "%PDF"), file("pixel.PNG", "image/png", png)));
+    equal(listed(), "pixel.PNG", "only the image gets in");
+    equal(problems(), "contract.pdf is not of an accepted type", "why the other did not");
+
+    // One file: a new choice takes the place of the old.
+    knobOf(d, "Accept images only").click();
+    knobOf(d, "Multiple").click();
+    await until(() => !input().multiple && listed() === "", "the example with one file");
+    choose(file("a.txt", "text/plain", "a"));
+    choose(file("b.txt", "text/plain", "b"));
+    equal(listed(), "b.txt", "one file at a time");
+    choose(file("b.txt", "text/plain", "b"));
+    equal(listed(), "b.txt", "the same file can be chosen again");
+
+    // The application decides when the files go; here it empties the list.
+    equal(requests(), before, "choosing, dropping and removing made no request");
+    q("upload-send", d).click();
+    equal(listed(), "", "the list after the application took the files");
+    assert(q("upload-send", d).disabled, "nothing left to send");
+
+    knobOf(d, "Disabled").click();
+    await until(() => input().disabled, "the disabled example");
+    drag("drop", transfer(file("late.txt", "text/plain", "x")));
+    equal(listed(), "", "a disabled control takes no drop");
+    a11y("file upload, disabled", d);
+    f.remove();
+
+    const phone = await loadFrame(380, "/ui/upload", "upload-summary");
+    const pd = phone.contentDocument;
+    assert(pd.documentElement.scrollWidth <= pd.documentElement.clientWidth, "file upload: no sideways scroll on a phone");
+    phone.remove();
+  }
+
   // ---- Tree ----
   {
     const f = await loadFrame(1000, "/ui/tree", "tree-value");

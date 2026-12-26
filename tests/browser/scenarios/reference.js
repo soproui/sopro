@@ -438,13 +438,16 @@ scenario(async () => {
   const pickFile = (name, bytes) => {
     const chosen = new DataTransfer();
     chosen.items.add(new File([bytes], name, { type: "application/octet-stream" }));
-    q("file").files = chosen.files;
-    q("file").dispatchEvent(new Event("change", { bubbles: true }));
+    fileInput().files = chosen.files;
+    fileInput().dispatchEvent(new Event("change", { bubbles: true }));
   };
+  const fileInput = () => document.querySelector(".ref-upload .sopro-upload-input");
+  const chosenFile = () => [...document.querySelectorAll(".ref-upload .sopro-upload-item")].map((li) =>
+    li.querySelector(".sopro-upload-name").textContent + " · " + li.querySelector(".sopro-upload-size").textContent).join();
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
   const data = bytesOf(300 * 1024);
   pickFile("dados çã.bin", data);
-  equal(q("file-chosen").textContent, "dados çã.bin · 300 KB", "the chosen file");
+  equal(chosenFile(), "dados çã.bin · 300 KB", "the chosen file");
   await sleep(100);
   equal(rowsOf("files-table").length, 1, "choosing a file sends nothing");
   a11y("files");
@@ -453,12 +456,13 @@ scenario(async () => {
   before = (await stats()).requests;
   q("file-send").click();
   await until(() => q("file-progress") && q("file-progress").textContent !== "0%", "the progress to move");
-  assert(q("file").disabled && q("file-send").disabled && !q("file-cancel").disabled, "while sending: only Cancel is offered");
+  assert(fileInput().disabled && q("file-send").disabled && !q("file-cancel").disabled, "while sending: only Cancel is offered");
+  assert(document.querySelector(".ref-upload .sopro-upload-remove").disabled, "while sending: the file stays in the list");
   equal(document.querySelector(".sopro-progress").getAttribute("aria-label"), "Sending the file", "the bar has a name");
   await until(() => rowsOf("files-table").length === 2, "the file sent to show in the list");
   await toast("dados çã.bin was sent");
   equal((await stats()).requests - before, 1, "requests for sending a file");
-  assert(!q("file-progress") && q("file").value === "" && q("file-chosen").textContent === "", "the card is ready for another");
+  assert(!q("file-progress") && chosenFile() === "" && q("file-send").disabled, "the card is ready for another");
   equal(rowsOf("files-table")[1].cells[0].textContent + " " + rowsOf("files-table")[1].cells[1].textContent,
     "dados çã.bin 300 KB", "the row of the file");
   await control("delay_ms=0");
@@ -489,13 +493,14 @@ scenario(async () => {
   q("file-send").click();
   await until(() => q("file-error"), "the refusal");
   equal(q("file-error").textContent, "Could not send big.bin: Files can have up to 2 MB", "message for a file too large");
-  assert(!q("file-send").disabled && q("file-chosen").textContent.startsWith("big.bin"), "the file is still chosen");
+  assert(!q("file-send").disabled && chosenFile().startsWith("big.bin"), "the file is still chosen");
 
   // Giving up: the request is aborted and nothing comes of it.
   await control("delay_ms=3000");
   before = (await stats()).canceled;
   await fetch("/api/files"); // so that the last request is not the upload before this one
   pickFile("slow.bin", data);
+  equal(chosenFile(), "slow.bin · 300 KB", "a new choice takes the place of the old");
   assert(!q("file-error"), "choosing again clears the message");
   q("file-send").click();
   await until(() => q("file-progress"), "the progress of the second file");

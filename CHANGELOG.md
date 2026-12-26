@@ -11,6 +11,9 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `Window(open, title, body...)`: a floating panel that does not block the page. The user moves it by its title bar and resizes it by its corner, with the pointer or the keyboard; it stays in the viewport, comes to the front when touched and opens again where it was left. `Size`, `At`, `FixedSize`.
 
 - `client.Upload(api, path, file, done)` sends a file as a form and returns the transfer: `Progress()` is a reactive value from 0 to 100, `Cancel()` stops it, `Field(name, value)` adds values to the form. `client.UploadTo` decodes a JSON answer. The files come from `dom.Event.Files()`, in the `change` of a file input or in a `drop`; a `dom.File` has `Name`, `Size` and `Type`.
+- `FileUpload(files)`: an area to choose files by clicking, with the keyboard or by dropping them, over the file input of the browser, and the list of what was chosen, each with a button to take it out. `Accept`, `Multiple`, `MaxSize`, `Previews`, `Disabled`, `Help`, `Prompt`. A file left out is named with the reason. It sends nothing: `ui.NewFiles()` is the list the application reads (`Get`, `Remove`, `Clear`) and sends with `client.Upload`. `ui.FileSize` writes a number of bytes.
+- `dom.File.URL()` and `dom.RevokeURL`: an address for the content of a chosen file, for a picture of it in the page.
+- `ui.Locale` gained `ChooseFiles`, `FileTooLarge` and `FileNotAccepted`. A locale copied from `ui.English` has them in English.
 - `client.Download(api, path, name, done)` requests a file as the client requests anything else, with its headers and its handling of errors, and gives it to the user to save.
 - `Client.Timeout`: a request that takes longer is aborted and fails with a `*client.TimeoutError`. For an upload it is the longest silence, not the time for the whole file. Not set, nothing changes.
 - The reference application has a Files page, and the example API the endpoints under `/api/files`.

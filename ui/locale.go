@@ -49,6 +49,10 @@ type Locale struct {
 	StepDone, StepInvalid string
 	// DataGrid.
 	SelectAllRows, SelectRow, ShowDetails string
+	// FileUpload: what the drop zone says, and why a file was left out.
+	ChooseFiles     string
+	FileTooLarge    func(name, limit string) string
+	FileNotAccepted func(name string) string
 	// Admin kit landmarks.
 	MainNavigation, Breadcrumb, Sidebar string
 	Notifications                       func(unread int) string
@@ -76,7 +80,10 @@ var English = Locale{
 	CloseOthers: "Close others", CloseAll: "Close all",
 	StepDone: "completed", StepInvalid: "needs attention",
 	SelectAllRows: "Select all rows", SelectRow: "Select row", ShowDetails: "Show details",
-	MainNavigation: "Main", Breadcrumb: "Breadcrumb", Sidebar: "Sidebar",
+	ChooseFiles:     "Choose a file or drop it here",
+	FileTooLarge:    func(name, limit string) string { return name + " is larger than " + limit },
+	FileNotAccepted: func(name string) string { return name + " is not of an accepted type" },
+	MainNavigation:  "Main", Breadcrumb: "Breadcrumb", Sidebar: "Sidebar",
 	Notifications: func(unread int) string {
 		if unread == 0 {
 			return "Notifications"

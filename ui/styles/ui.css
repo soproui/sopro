@@ -1088,6 +1088,62 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-input-clear > svg { width: 0.9em; height: 0.9em; }
 .sopro-input[readonly] { background: var(--sopro-subtle); }
 
+/* ---- File upload ---- */
+/* @when sopro-upload */
+.sopro-upload-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: calc(20px * var(--sopro-density)) 16px;
+  border: var(--sopro-border-width) dashed var(--sopro-border);
+  border-radius: var(--sopro-radius-md);
+  background: var(--sopro-surface);
+  color: var(--sopro-muted);
+  text-align: center;
+  cursor: pointer;
+}
+.sopro-upload-zone > svg { width: 1.5em; height: 1.5em; }
+.sopro-upload-zone:hover, .sopro-upload-zone.is-over { border-color: var(--sopro-primary); color: var(--sopro-foreground); }
+.sopro-upload-zone.is-over { background: var(--sopro-subtle); }
+.sopro-upload-zone:focus-within { outline: 2px solid var(--sopro-focus); outline-offset: 1px; }
+.sopro-upload-zone.is-disabled { cursor: not-allowed; opacity: 0.6; }
+/* The input stays in the page, so that the keyboard reaches it. */
+.sopro-upload-input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; clip-path: inset(50%); }
+.sopro-upload-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.sopro-upload-list:empty { display: none; }
+.sopro-upload-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 4px 4px 10px;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-md);
+}
+.sopro-upload-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sopro-upload-size { flex: none; color: var(--sopro-muted); font-size: 0.9em; font-variant-numeric: tabular-nums; }
+.sopro-upload-preview { flex: none; width: 32px; height: 32px; border-radius: var(--sopro-radius-sm, 4px); object-fit: cover; }
+.sopro-upload-remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75em;
+  height: 1.75em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sopro-muted);
+  cursor: pointer;
+}
+.sopro-upload-remove:hover { background: var(--sopro-subtle); color: var(--sopro-foreground); }
+.sopro-upload-remove:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 1px; }
+.sopro-upload-remove > svg { width: 0.9em; height: 0.9em; }
+.sopro-upload-problems { white-space: pre-line; }
+
 /* ---- Counter under a control ---- */
 /* @when sopro-counter */
 .sopro-counter {

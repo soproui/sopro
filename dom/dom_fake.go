@@ -667,6 +667,15 @@ func (f File) Size() int64 { return int64(len(f.content)) }
 // Type is the MIME type of the file, empty when unknown.
 func (f File) Type() string { return f.mime }
 
+// URL returns an address for the content of the file; see LiveURLs.
+func (f File) URL() string {
+	liveURLs++
+	return "blob:" + f.name
+}
+
+// RevokeURL gives back an address made by File.URL.
+func RevokeURL(string) { liveURLs-- }
+
 // Files returns the files of the event.
 func (e Event) Files() []File { return e.TargetFiles }
 
@@ -691,6 +700,11 @@ type Sent struct {
 }
 
 var uploads []*Sent
+
+var liveURLs int
+
+// LiveURLs reports how many addresses made by File.URL were not given back.
+func LiveURLs() int { return liveURLs }
 
 // Uploads returns the calls of SendFile since the last Reset.
 func Uploads() []*Sent { return uploads }
@@ -747,7 +761,7 @@ func Reset() {
 	liveCallbacks -= len(mediaListeners)
 	clear(mediaListeners)
 	clear(storage)
-	downloads, uploads = nil, nil
+	downloads, uploads, liveURLs = nil, nil, 0
 	apple = false
 	for _, t := range timers {
 		if !t.done {

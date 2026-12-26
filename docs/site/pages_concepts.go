@@ -245,11 +245,9 @@ api.OnRequest = func(req *dom.Request) { /* add a header to every request */ }
 api.OnError = func(err error) { /* seen first, for what is common: a 401 goes to the login */ }`),
 		),
 		section("Files",
-			prose("A file the user chose arrives in the event of the file input, or of a drop. `client.Upload` sends it as a form and tells how much has gone:"),
+			prose("`ui.FileUpload` gives the files the user chose, each a `dom.File` (see File upload). `client.Upload` sends one as a form and tells how much has gone:"),
 			code(`
-html.Input("file").On("change", func(e dom.Event) {
-    files := e.Files() // each has Name(), Size() and Type()
-})
+file := files.Get()[0] // files := ui.NewFiles(), filled by ui.FileUpload(files)
 
 up := client.Upload(api, "/customers/7/files", file, func(err error) {
     // called once, unless up.Cancel() ran first

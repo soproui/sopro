@@ -33,7 +33,10 @@ var Locale = ui.Locale{
 	CloseOthers: "Fechar as outras", CloseAll: "Fechar todas",
 	StepDone: "concluída", StepInvalid: "requer atenção",
 	SelectAllRows: "Selecionar todas as linhas", SelectRow: "Selecionar linha", ShowDetails: "Mostrar detalhes",
-	MainNavigation: "Principal", Breadcrumb: "Trilha de navegação", Sidebar: "Barra lateral",
+	ChooseFiles:     "Escolha um arquivo ou solte-o aqui",
+	FileTooLarge:    func(name, limit string) string { return name + " é maior que " + limit },
+	FileNotAccepted: func(name string) string { return name + " não é de um tipo aceito" },
+	MainNavigation:  "Principal", Breadcrumb: "Trilha de navegação", Sidebar: "Barra lateral",
 	Notifications: func(unread int) string {
 		switch unread {
 		case 0:

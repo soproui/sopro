@@ -725,6 +725,16 @@ func (f File) Size() int64 { return int64(f.v.Get("size").Float()) }
 // found none.
 func (f File) Type() string { return f.v.Get("type").String() }
 
+// URL returns an address for the content of the file, good for the src of
+// an image in this page and for nothing outside it. The browser keeps the
+// file reachable until the address is given to RevokeURL.
+func (f File) URL() string {
+	return js.Global().Get("URL").Call("createObjectURL", f.v).String()
+}
+
+// RevokeURL gives back an address made by File.URL.
+func RevokeURL(url string) { js.Global().Get("URL").Call("revokeObjectURL", url) }
+
 // Files returns the files of the event: the ones chosen in a file input
 // for "change", the ones dropped for "drop".
 func (e Event) Files() []File {

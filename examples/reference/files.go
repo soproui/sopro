@@ -7,8 +7,6 @@ import (
 
 	"github.com/soproui/sopro/client"
 	"github.com/soproui/sopro/core"
-	"github.com/soproui/sopro/dom"
-	"github.com/soproui/sopro/html"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
 	"github.com/soproui/sopro/ui/admin"
@@ -36,7 +34,7 @@ func filesPage() ui.Component {
 				return ui.Box(ui.Table(items, func(d Document) string { return strconv.Itoa(d.ID) },
 					ui.Column[Document]{Title: "Name", Cell: func(d Document) ui.Component { return ui.Text(d.Name) }},
 					ui.Column[Document]{Title: "Size", End: true, Cell: func(d Document) ui.Component {
-						return ui.Text(fileSize(d.Size)).Class("ref-num")
+						return ui.Text(ui.FileSize(int64(d.Size))).Class("ref-num")
 					}},
 					ui.Column[Document]{Title: "", End: true, Cell: func(d Document) ui.Component {
 						return ui.Button("Download").Size(ui.Small).Label("Download " + d.Name).Attr(testID("download")).
@@ -61,9 +59,7 @@ func filesPage() ui.Component {
 func sendFile(sent func(Document)) ui.Component {
 	return core.Func(func(ctx *core.Context) ui.Component {
 		sc := ctx.Scope()
-		var chosen dom.File
-		var input dom.Node
-		name := reactive.NewSignal("") // of the chosen file; empty when there is none
+		files := ui.NewFiles()
 		failure := reactive.NewSignal("")
 		sending := reactive.NewSignalFunc[*client.Transfer](nil, nil)
 		ctx.OnCleanup(func() {
@@ -71,39 +67,27 @@ func sendFile(sent func(Document)) ui.Component {
 				up.Cancel()
 			}
 		})
+		reactive.NewEffect(sc, func() { failure.Set("") }, files) // another choice, another try
 		idle := reactive.NewComputed(sc, func() bool { return sending.Get() == nil }, sending)
-		ready := reactive.NewComputed(sc, func() bool { return name.Get() != "" && sending.Get() == nil }, name, sending)
+		ready := reactive.NewComputed(sc, func() bool { return len(files.Get()) > 0 && sending.Get() == nil }, files, sending)
 
 		send := func() {
+			file := files.Get()[0]
 			failure.Set("")
-			sending.Set(client.UploadTo(api, "/files", chosen, func(d Document, err error) {
+			sending.Set(client.UploadTo(api, "/files", file, func(d Document, err error) {
 				sending.Set(nil)
 				if err != nil {
-					failure.Set("Could not send " + chosen.Name() + ": " + err.Error())
+					failure.Set("Could not send " + file.Name() + ": " + err.Error())
 					return
 				}
-				name.Set("")
-				input.SetProp("value", "") // the same file can be chosen again
+				files.Clear()
 				sent(d)
 			}).Field("kind", "other"))
 		}
 
 		return ui.Card(
-			html.Label(
-				ui.Text("File to send").Bold(),
-				html.Input("file").Attr(testID("file")).BindBoolProp("disabled", not(ctx, idle)).
-					Use(func(_ *core.Context, n dom.Node) { input = n }).
-					On("change", func(e dom.Event) {
-						failure.Set("")
-						if files := e.Files(); len(files) > 0 {
-							chosen = files[0]
-							name.Set(chosen.Name() + " · " + fileSize(int(chosen.Size())))
-						} else {
-							name.Set("")
-						}
-					}),
-			).Class("sopro-v", "ref-file"),
-			ui.TextValue(name).Muted().Attr(testID("file-chosen")),
+			ui.FileUpload(files).Label("File to send").Help("One file, up to 2 MB").
+				Disabled(not(ctx, idle)).Class("ref-upload"),
 			core.Switch(sending, func(up *client.Transfer) ui.Component {
 				if up == nil {
 					return nil
@@ -128,16 +112,4 @@ func sendFile(sent func(Document)) ui.Component {
 			).Gap(8).Wrap(),
 		).Class("sopro-v").Gap(12)
 	})
-}
-
-// fileSize writes a number of bytes the way file managers do.
-func fileSize(n int) string {
-	switch {
-	case n < 1024:
-		return strconv.Itoa(n) + " B"
-	case n < 1024*1024:
-		return strconv.Itoa((n+512)/1024) + " KB"
-	}
-	tenths := (n*10 + 512*1024) / (1024 * 1024)
-	return strconv.Itoa(tenths/10) + "." + strconv.Itoa(tenths%10) + " MB"
 }
