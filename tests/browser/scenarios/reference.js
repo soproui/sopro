@@ -152,7 +152,8 @@ scenario(async () => {
       return t && t.getAttribute("aria-busy") !== "true" && t.querySelector("tbody a") && t;
     }, "the latest orders of the customer");
     equal([...peek.querySelectorAll("tbody a")].map((a) => a.textContent).join(), expected.join(), "the detail lists that customer's orders");
-    equal((await stats()).requests - before, 1, "expanding a row sends one request");
+    const after = await stats();
+    equal(after.requests - before, 1, `expanding a row sends one request (the last ones: ${after.recent.join(", ")})`);
     equal(rowsOf("customers-table").length, 10, "the detail is not counted as a row");
     a11y("customers, a row expanded");
     expand.click();
@@ -353,12 +354,12 @@ scenario(async () => {
     await page("Dashboard");
     goTo("/orders?customer=2&from=2027-01-01&to=2027-01-31");
     await page("Orders");
-    const restored = await until(() => {
-      const el = document.querySelector("input[role=combobox]");
-      return el && el.value !== "" && el;
-    }, "the name of the customer in the URL");
+    // Until the customer is loaded the control shows the id, so wait for the name.
     const second = (await (await fetch("/api/customers/2")).json()).name;
-    equal(restored.value, second, "the autocomplete shows the customer of the link");
+    await until(() => {
+      const el = document.querySelector("input[role=combobox]");
+      return el && el.value === second;
+    }, "the autocomplete shows the customer of the link");
     equal([...document.querySelectorAll(".sopro-date-input")].map((i) => i.value).join(), "2027-01-01,2027-01-31", "the dates of the link");
     await until(async () => q("total").textContent === says(await total("customer=2&from=2027-01-01&to=2027-01-31")), "the orders of the link");
     a11y("orders, filtered by customer and dates");

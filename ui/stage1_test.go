@@ -165,7 +165,7 @@ func TestDrawer(t *testing.T) {
 		first(t, dialog, "sopro-dialog-title").Text() != "Edit customer" {
 		t.Fatalf("open drawer: %s", n.HTML())
 	}
-	dialog.Dispatch("close", dom.Event{}) // Escape
+	dialog.CloseDialog() // Escape
 	if open.Get() {
 		t.Fatal("closing the dialog must reset open")
 	}

@@ -4,7 +4,23 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- `Drawer(...).Top()` and `.Bottom()`, with `.Height(length)`: a drawer comes from any of the four edges.
+- `BottomSheet(open, title, body...)`: a panel at the bottom, as tall as its content, that can also be dragged down to close.
+- `Window(open, title, body...)`: a floating panel that does not block the page. The user moves it by its title bar and resizes it by its corner, with the pointer or the keyboard; it stays in the viewport, comes to the front when touched and opens again where it was left. `Size`, `At`, `FixedSize`.
+
+- Each item of a `Tree` carries the ID of its node in `data-id`, so that a `ContextMenu` around the tree knows which item it was opened on. The tree page of the tutor shows it.
+
+### Fixed
+
+- `sopro build` left out the styles of `ContextMenu`, `SubMenu`, `MenuSeparator` and `MenuItemKeys` when the application had no `MenuBar`, the styles of the filters of a `DataGrid` when it did not sort by several columns, and the bars that resize columns when the columns could not also be moved. A section of the stylesheet with several conditions kept only the last one.
+- A `Dialog` (and so a `Drawer` or a `CommandPalette`) closed and opened again in the same turn stayed closed: the browser's late report of the close was taken for the user closing it.
+- An application with a `Dialog` and no `Drawer` no longer carries the styles of the drawer.
+
+### Changed
+
+- The tutor is published when a version is tagged, not on every push, so the public site shows the last release.
 
 ## v0.2.0 — 2026-12-25
 

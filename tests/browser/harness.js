@@ -61,6 +61,8 @@ const loadFrame = async (width, url, readyId) => {
   frame.style.cssText = `width:${width}px;height:700px;border:0`;
   frame.src = url;
   document.body.append(frame);
+  // In view: Safari does not run the animations of a frame that is not.
+  frame.scrollIntoView();
   await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
   sendFocusEvents(frame.contentWindow);
   await ready(readyId, frame.contentDocument);

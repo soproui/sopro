@@ -1543,6 +1543,168 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- Drawers on the top and the bottom, a bottom sheet and windows ----
+  {
+    let f = await loadFrame(1000, "/ui/windows", "open-top");
+    let d = f.contentDocument, w = f.contentWindow;
+    const box = (el) => el.getBoundingClientRect();
+    const vw = () => d.documentElement.clientWidth, vh = () => w.innerHeight;
+    const near = (a, b) => Math.abs(a - b) < 2;
+    const pointer = (target, kind, x, y) => target.dispatchEvent(new w.PointerEvent(kind,
+      { clientX: x, clientY: y, bubbles: true, cancelable: true, pointerId: 1, isPrimary: true }));
+    const key = (target, name, shift) => {
+      const e = new w.KeyboardEvent("keydown", { key: name, shiftKey: !!shift, bubbles: true, cancelable: true });
+      target.dispatchEvent(e);
+      return e;
+    };
+    const dialog = () => d.querySelector("dialog[open]");
+
+    // The slide-in has ended when the panel rests on its edge.
+    const rests = (edge) => until(() => dialog() && near(edge === "top" ? box(dialog()).top : box(dialog()).bottom, edge === "top" ? 0 : vh()),
+      "the panel to come in from the " + edge);
+    q("open-top", d).click();
+    await rests("top");
+    let r = box(dialog());
+    assert(near(r.top, 0) && near(r.left, 0) && near(r.width, vw()) && near(r.height, 200),
+      `a drawer on the top edge, as wide as the viewport (${r.left},${r.top},${r.width}x${r.height})`);
+    assert(dialog().contains(d.activeElement), "focus moved into the top drawer");
+    a11y("drawer on the top", d);
+    dialog().close();
+    assert(!dialog(), "the top drawer closes");
+
+    q("open-bottom", d).click();
+    await rests("bottom");
+    r = box(dialog());
+    assert(near(r.bottom, vh()) && near(r.left, 0) && near(r.width, vw()) && near(r.height, 320),
+      `a drawer on the bottom edge (${r.left},${r.top},${r.width}x${r.height}, viewport ${vh()})`);
+    a11y("drawer on the bottom", d);
+    [...dialog().querySelectorAll("button")].find((b) => b.textContent === "Done").click();
+    assert(!dialog(), "the bottom drawer closes");
+
+    // The sheet: at the bottom, centered, as tall as its content.
+    q("open-sheet", d).click();
+    await rests("bottom");
+    const sheet = dialog();
+    r = box(sheet);
+    assert(sheet.classList.contains("sopro-sheet") && near(r.bottom, vh()) && near(r.width, 640) &&
+      near(r.left + r.width / 2, vw() / 2) && r.height < 320,
+      `the sheet sits at the bottom, centered and as tall as its content (${r.left},${r.top},${r.width}x${r.height})`);
+    a11y("bottom sheet", d);
+    const grip = sheet.querySelector(".sopro-sheet-grip");
+    equal(getComputedStyle(grip).touchAction, "none", "a finger on the handle drags the sheet, not the page");
+    const gx = r.left + r.width / 2, gy = box(grip).top + 5;
+    pointer(grip, "pointerdown", gx, gy);
+    pointer(d.body, "pointermove", gx, gy + 30);
+    assert(near(box(sheet).top, r.top + 30), `the sheet follows the pointer (${box(sheet).top}, from ${r.top})`);
+    pointer(d.body, "pointermove", gx, gy - 200);
+    assert(near(box(sheet).top, r.top), "but not upwards");
+    pointer(d.body, "pointermove", gx, gy + 30);
+    pointer(d.body, "pointerup", gx, gy + 30);
+    await until(() => near(box(sheet).top, r.top), "a short pull springs back");
+    assert(dialog() === sheet, "and leaves the sheet open");
+    pointer(grip, "pointerdown", gx, gy);
+    pointer(d.body, "pointermove", gx, gy + r.height / 2);
+    pointer(d.body, "pointerup", gx, gy + r.height / 2);
+    assert(!dialog(), "a long pull closes the sheet");
+    q("open-sheet", d).click();
+    await rests("bottom");
+    assert(near(box(dialog()).top, r.top), "and it opens again in place");
+    [...dialog().querySelectorAll("button")].find((b) => b.textContent === "Send by e-mail").click();
+    assert(!dialog() && q("shared", d).textContent.endsWith("Send by e-mail"), "an action of the sheet runs and closes it");
+
+    // Windows float over the page without blocking it.
+    const windows = () => [...d.querySelectorAll(".sopro-window")];
+    const win = (title) => windows().find((x) => x.querySelector(".sopro-window-title").textContent === title);
+    const z = (el) => Number(getComputedStyle(el).zIndex);
+    q("open-notes", d).focus();
+    q("open-notes", d).click();
+    const notes = win("Notes");
+    r = box(notes);
+    assert(near(r.width, 360) && near(r.height, 260) && near(r.left + 180, vw() / 2) && near(r.top + 130, vh() / 2),
+      `a window opens centered at its size (${r.left},${r.top},${r.width}x${r.height})`);
+    equal(getComputedStyle(notes).position, "fixed", "it floats over the page");
+    assert(notes.getAttribute("role") === "dialog" && !notes.hasAttribute("aria-modal") &&
+      d.getElementById(notes.getAttribute("aria-labelledby")).textContent === "Notes", "a dialog that is not modal, named by its title");
+    assert(d.activeElement === notes, "opening moves focus to it");
+    a11y("a window", d);
+    q("open-calc", d).click();
+    const calc = win("Calculator");
+    assert(near(box(calc).left - 24, (vw() - 280) / 2), "the next one opens a step away");
+    assert(z(calc) > z(notes), "and in front");
+    assert(!calc.querySelector(".sopro-window-resize") && notes.querySelector(".sopro-window-resize"), "a fixed size has no corner to drag");
+    pointer(notes, "pointerdown", r.left + 20, r.top + 100);
+    assert(z(notes) > z(calc), "touching a window brings it to the front");
+
+    // The title bar moves it; it stays in the viewport.
+    const bar = notes.querySelector(".sopro-window-bar");
+    pointer(bar, "pointerdown", r.left + 50, r.top + 10);
+    pointer(d.body, "pointermove", r.left + 150, r.top - 40);
+    assert(near(box(notes).left, r.left + 100) && near(box(notes).top, r.top - 50), "the title bar moves the window");
+    pointer(d.body, "pointermove", 9000, 9000);
+    assert(near(box(notes).right, vw()) && near(box(notes).bottom, vh()), `it stops at the edges (${box(notes).right},${box(notes).bottom})`);
+    pointer(d.body, "pointermove", -9000, -9000);
+    assert(near(box(notes).left, 0) && near(box(notes).top, 0), "on every side");
+    pointer(d.body, "pointerup", 0, 0);
+    pointer(d.body, "pointermove", 300, 300);
+    assert(near(box(notes).left, 0), "releasing ends the move");
+
+    // The corner resizes it.
+    const corner = notes.querySelector(".sopro-window-resize");
+    pointer(corner, "pointerdown", 355, 255);
+    pointer(d.body, "pointermove", 455, 305);
+    assert(near(box(notes).width, 460) && near(box(notes).height, 310), "the corner resizes the window");
+    pointer(d.body, "pointermove", 9000, 9000);
+    assert(near(box(notes).width, vw()) && near(box(notes).height, vh()), "up to the viewport");
+    pointer(d.body, "pointermove", -9000, -9000);
+    assert(near(box(notes).width, 200) && near(box(notes).height, 120), "down to its smallest size");
+    pointer(d.body, "pointerup", 0, 0);
+
+    // The keyboard, from the title bar.
+    bar.focus();
+    assert(key(bar, "ArrowRight").defaultPrevented, "an arrow on the title bar does not scroll the page");
+    key(bar, "ArrowDown");
+    assert(near(box(notes).left, 16) && near(box(notes).top, 16), "the arrows move the window");
+    key(bar, "ArrowRight", true);
+    key(bar, "ArrowDown", true);
+    assert(near(box(notes).width, 216) && near(box(notes).height, 136), "Shift and an arrow resize it");
+    key(bar, "ArrowRight", true);
+    equal(box(calc).width, 280, "the other window is left alone");
+    a11y("two windows", d);
+
+    // The page behind still works, and what is typed in a window can be kept.
+    const area = notes.querySelector("textarea");
+    area.value = "call Ana";
+    area.dispatchEvent(new w.Event("input", { bubbles: true }));
+    q("open-top", d).click();
+    assert(dialog(), "the page behind a window is not blocked");
+    dialog().close();
+    area.focus();
+    key(area, "Escape");
+    assert(!win("Notes") && win("Calculator"), "Escape closes the window that has the focus");
+    assert(d.activeElement === q("open-notes", d), "and focus returns to where it was");
+    q("open-notes", d).click();
+    assert(near(box(win("Notes")).left, 16) && near(box(win("Notes")).width, 232), "a window opens again where it was left");
+    equal(win("Notes").querySelector("textarea").value, "call Ana", "with the note that was kept outside");
+    win("Calculator").querySelector(".sopro-window-head button").click();
+    assert(!win("Calculator"), "the close button closes a window");
+    f.remove();
+
+    // On a phone nothing is wider than the viewport.
+    f = await loadFrame(380, "/ui/windows", "open-top");
+    d = f.contentDocument;
+    q("open-notes", d).click();
+    r = d.querySelector(".sopro-window").getBoundingClientRect();
+    assert(r.left >= 0 && r.right <= d.documentElement.clientWidth + 1, `a window fits a phone (${r.left}..${r.right})`);
+    d.querySelector(".sopro-window-head button").click();
+    q("open-sheet", d).click();
+    await until(() => near(d.querySelector("dialog[open]").getBoundingClientRect().bottom, f.contentWindow.innerHeight), "the sheet to come in on a phone");
+    r = d.querySelector("dialog[open]").getBoundingClientRect();
+    assert(near(r.left, 0) && near(r.width, d.documentElement.clientWidth), `the sheet takes the width of a phone (${r.left},${r.width})`);
+    a11y("bottom sheet on a phone", d);
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "sheets and windows: no sideways scroll on a phone");
+    f.remove();
+  }
+
   // ---- Tabs ----
   {
     let f = await loadFrame(1000, "/ui/tabs", "tabs-demo");
@@ -1893,6 +2055,28 @@ scenario(async () => {
     press("Enter");
     equal(q("tree-value", d).textContent, "Selected: 2025", "Enter selects");
     a11y("tree expanded", d);
+
+    // Wrapped in a context menu: the actions are for the item under the pointer.
+    const secondary = (id) => {
+      const row = d.querySelector(`[role=treeitem][data-id="${id}"] > .sopro-tree-row`);
+      const b = row.getBoundingClientRect();
+      const e = new w.MouseEvent("contextmenu", { clientX: b.left + 5, clientY: b.top + 5, bubbles: true, cancelable: true });
+      row.dispatchEvent(e);
+      return e;
+    };
+    const menu = () => d.querySelector(".sopro-context-menu");
+    const choose = (text) => [...menu().querySelectorAll("[role=menuitem]")].find((i) => i.textContent.startsWith(text)).click();
+    assert(secondary("readme").defaultPrevented && menu(), "the secondary button on an item opens its menu");
+    a11y("the menu of a tree item", d);
+    choose("Rename");
+    equal(q("tree-action", d).textContent, "Last action: Rename readme", "the action is for the item clicked");
+    secondary("2026");
+    choose("Open");
+    equal(q("tree-value", d).textContent, "Selected: 2026", "an item inside others is itself, not the one that holds it");
+    knobOf(d, "Context menu").click();
+    await until(() => !q("tree-action", d), "the tree without a menu");
+    assert(!secondary("readme").defaultPrevented && !menu(), "without it the browser's menu is left alone");
+    equal(q("tree-value", d).textContent, "Selected: 2026", "and the selection survived the change");
     f.remove();
   }
 

@@ -56,6 +56,7 @@ var contents = []group{
 		{"/ui/button", "Button", "Variants, sizes, icons and state.", buttonPage},
 		{"/ui/display", "Display", "Card, badge, avatar, alert, progress and skeleton.", displayPage},
 		{"/ui/overlays", "Overlays", "Dialog, drawer, popover, tooltip and menu.", overlaysPage},
+		{"/ui/windows", "Sheets and windows", "Drawers on any edge, a bottom sheet and floating windows.", windowsPage},
 		{"/ui/menus", "Menus", "Menu bar, context menu and menus inside menus.", menusPage},
 		{"/ui/tabs", "Tabs", "Panels switched by a row of tabs.", tabsPage},
 		{"/ui/stepper", "Stepper", "The steps of a task, in order.", stepperPage},

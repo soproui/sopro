@@ -412,17 +412,20 @@ func (n Node) ShowModal() {
 		return
 	}
 	n.SetAttr("open", "")
+	n.SetBoolProp("open", true)
 	if f := n.Focusables(); len(f) > 0 {
 		f[0].Focus()
 	}
 }
 
-// CloseDialog closes a <dialog> element and fires its "close" event.
+// CloseDialog closes a <dialog> element and fires its "close" event. A test
+// calls it for what Escape does in a browser.
 func (n Node) CloseDialog() {
 	if !n.p.has("open") {
 		return
 	}
 	n.RemoveAttr("open")
+	n.SetBoolProp("open", false)
 	n.Dispatch("close", Event{})
 }
 

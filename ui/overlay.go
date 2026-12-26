@@ -170,8 +170,10 @@ type DialogEl struct {
 	body       []Component
 	footer     []Component
 	closeLabel string
-	classes    []string // of the <dialog>, set by Drawer
+	classes    []string  // of the <dialog>, set by Drawer and BottomSheet
+	head       Component // before the content, set by BottomSheet
 	width      Length
+	height     Length
 }
 
 // Dialog returns a modal dialog shown while open is true. The body is
@@ -210,13 +212,22 @@ func (d *DialogEl) Mount(ctx *core.Context) dom.Node {
 	}
 
 	var n dom.Node
-	el := html.El("dialog", core.If(d.open, content, nil)).Class("sopro-dialog").Class(d.classes...)
+	el := html.El("dialog", d.head, core.If(d.open, content, nil)).Class("sopro-dialog").Class(d.classes...)
 	if d.width != "" {
-		el.Style("--sopro-drawer-width", string(d.width))
+		el.Style("--sopro-panel-width", string(d.width))
+	}
+	if d.height != "" {
+		el.Style("--sopro-panel-height", string(d.height))
 	}
 	n = el.
-		BindAttrWhen("aria-labelledby", titleID, d.open).   // the title exists only while open
-		On("close", func(dom.Event) { d.open.Set(false) }). // Escape, or CloseDialog below
+		BindAttrWhen("aria-labelledby", titleID, d.open). // the title exists only while open
+		On("close", func(dom.Event) {
+			// Escape, or CloseDialog below. The browser tells of a close
+			// later, when the dialog may have been opened again.
+			if !n.BoolProp("open") {
+				d.open.Set(false)
+			}
+		}).
 		On("click", func(e dom.Event) {
 			if e.TargetIs(n) { // the dialog itself has no padding: this is the backdrop
 				d.open.Set(false)
@@ -249,11 +260,12 @@ func (d *DialogEl) Mount(ctx *core.Context) dom.Node {
 // DrawerEl is the result of Drawer.
 type DrawerEl struct {
 	dialog *DialogEl
-	start  bool
+	side   []string // the classes of the edge; set by the methods, so that an edge never asked for costs nothing
 }
 
-// Drawer returns a panel that slides in from the edge of the viewport and
-// takes its full height, shown while open is true. Use it for a form or the
+// Drawer returns a panel that slides in from an edge of the viewport and
+// takes that whole edge, shown while open is true. It comes from the end
+// edge unless Start, Top or Bottom says otherwise. Use it for a form or the
 // details of a record that should not take the user away from the page.
 //
 // It behaves as Dialog does: focus moves into it, the page behind is inert,
@@ -266,10 +278,26 @@ func Drawer(open *reactive.Signal[bool], title string, body ...Component) *Drawe
 
 // Start makes the drawer come from the start edge (the left, in
 // left-to-right text) instead of the end edge.
-func (d *DrawerEl) Start() *DrawerEl { d.start = true; return d }
+func (d *DrawerEl) Start() *DrawerEl { d.side = []string{"sopro-drawer--start"}; return d }
 
-// Width sets the width (default 420px). It never exceeds the viewport.
+// Top makes the drawer come down from the top edge, as wide as the
+// viewport. Use it for filters or a search that belong to the whole page.
+func (d *DrawerEl) Top() *DrawerEl {
+	d.side = []string{"sopro-drawer--block", "sopro-drawer--top"}
+	return d
+}
+
+// Bottom makes the drawer come up from the bottom edge, as wide as the
+// viewport. BottomSheet is the narrower panel that can be dragged away.
+func (d *DrawerEl) Bottom() *DrawerEl { d.side = []string{"sopro-drawer--block"}; return d }
+
+// Width sets the width of a drawer on the start or the end edge (default
+// 420px). It never exceeds the viewport.
 func (d *DrawerEl) Width(l Length) *DrawerEl { d.dialog.width = l; return d }
+
+// Height sets the height of a drawer on the top or the bottom edge (default
+// 320px). It never exceeds the viewport.
+func (d *DrawerEl) Height(l Length) *DrawerEl { d.dialog.height = l; return d }
 
 // Footer sets the content of the footer, usually the action buttons.
 func (d *DrawerEl) Footer(children ...Component) *DrawerEl { d.dialog.Footer(children...); return d }
@@ -281,9 +309,6 @@ func (d *DrawerEl) CloseLabel(text string) *DrawerEl { d.dialog.CloseLabel(text)
 //
 //go:noinline
 func (d *DrawerEl) Mount(ctx *core.Context) dom.Node {
-	d.dialog.classes = []string{"sopro-drawer"}
-	if d.start {
-		d.dialog.classes = append(d.dialog.classes, "sopro-drawer--start")
-	}
+	d.dialog.classes = append([]string{"sopro-drawer"}, d.side...)
 	return d.dialog.Mount(ctx)
 }

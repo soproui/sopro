@@ -144,7 +144,7 @@ func (t *TreeEl) Mount(ctx *core.Context) dom.Node {
 				row.Add(html.Span(html.Text(n.Label)).Class("sopro-tree-label"))
 
 				var self html.Ref
-				li := html.Li(row).Class("sopro-tree-item").Attr("role", "treeitem").Ref(&self).
+				li := html.Li(row).Class("sopro-tree-item").Attr("role", "treeitem").Attr("data-id", id).Ref(&self).
 					Attr("aria-level", strconv.Itoa(level)).
 					Attr("aria-posinset", strconv.Itoa(i+1)).Attr("aria-setsize", strconv.Itoa(len(nodes))).
 					BindAttr("aria-selected", reactive.NewComputed(sc, func() string { return text(selected.Get() == id) }, selected)).

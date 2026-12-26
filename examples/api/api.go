@@ -49,6 +49,7 @@ type Server struct {
 	failNext int             // how many of the next requests answer 500
 	requests int
 	canceled int
+	recent   []string // the last requests, newest last, for a test to say what it saw
 }
 
 // New returns a server with the initial data and no authentication, which
@@ -87,7 +88,7 @@ func (s *Server) reset() {
 	s.nextID = len(s.customers) + 1
 	s.resetAccount()
 	s.resetOrders()
-	s.delay, s.delays, s.failNext, s.requests, s.canceled = 0, nil, 0, 0, 0
+	s.delay, s.delays, s.failNext, s.requests, s.canceled, s.recent = 0, nil, 0, 0, 0, nil
 }
 
 // ServeHTTP implements http.Handler for everything under /api/.
@@ -100,6 +101,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	s.mu.Lock()
 	s.requests++
+	if s.recent = append(s.recent, r.Method+" "+r.URL.RequestURI()); len(s.recent) > 8 {
+		s.recent = s.recent[1:]
+	}
 	wait := s.delay
 	if len(s.delays) > 0 {
 		wait, s.delays = s.delays[0], s.delays[1:]
@@ -354,9 +358,9 @@ func (s *Server) testControl(w http.ResponseWriter, r *http.Request, name string
 		writeError(w, http.StatusNotFound, "No such test control", nil)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]int{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"requests": s.requests, "canceled": s.canceled, "customers": len(s.customers),
-		"orders": len(s.orders), "sessions": len(s.sessions),
+		"orders": len(s.orders), "sessions": len(s.sessions), "recent": s.recent,
 	})
 }
 

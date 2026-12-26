@@ -45,7 +45,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 | Dates and times | Calendar, and pickers for a date, a period, a month, a year and a time |
 | Data | Table; data grid with pinned columns, selection, rows that expand, cards on a phone, column filters, totals, sorting by several columns, columns the user resizes and moves, cells edited in place and CSV export; a data view that filters, sorts and pages rows in memory; lists and grids with virtual rows; pagination |
 | Navigation | Tabs, stepper, dropdown, menu bar, context menu, menus inside menus, command palette and keyboard shortcuts |
-| Overlays and feedback | Dialog, drawer, popover, tooltip, toast and confirmation |
+| Overlays and feedback | Dialog, drawer on any edge, bottom sheet, floating window, popover, tooltip, toast and confirmation |
 | Admin kit | Sidebar, app bar, navigation, breadcrumb, user menu, notification bell and workspace tabs, where each open screen keeps its state |
 | Look | A theme of tokens changed at run time, light and dark schemes, ready-made themes and original line icons |
 | Localization | One place for texts, dates and numbers; Brazilian Portuguese with its masks and document checks |

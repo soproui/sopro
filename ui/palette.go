@@ -188,7 +188,11 @@ func (p *PaletteEl) Mount(ctx *core.Context) dom.Node {
 	var n dom.Node
 	n = html.El("dialog", core.If(p.open, content, nil)).Class("sopro-dialog", "sopro-palette").
 		Attr("aria-label", p.label).
-		On("close", func(dom.Event) { p.open.Set(false) }). // Escape, or CloseDialog below
+		On("close", func(dom.Event) { // Escape, or CloseDialog below; not a close from before it was opened again
+			if !n.BoolProp("open") {
+				p.open.Set(false)
+			}
+		}).
 		On("click", func(e dom.Event) {
 			if e.TargetIs(n) { // the backdrop
 				p.open.Set(false)

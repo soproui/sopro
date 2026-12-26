@@ -46,8 +46,7 @@ scenario(async () => {
 
   // ---- Collapse to icons; labels stay in the accessibility tree ----
   q("menu-button").click();
-  await sleep(300);
-  assert(rect(aside).width < 80, `collapsed sidebar is narrow (${rect(aside).width}px)`);
+  await until(() => rect(aside).width < 80, "the sidebar to collapse to icons"); // however long the transition takes
   const label = navLink("/customers").querySelector(".sopro-nav-label");
   assert(rect(label).width <= 1 && label.textContent === "Customers", "label is visually hidden, not removed");
   equal(navLink("/customers").title, "Customers", "collapsed item has a tooltip");
@@ -218,8 +217,7 @@ scenario(async () => {
     button.click();
     await sleep(300);
     backdrop.click();
-    await sleep(300);
-    assert(hidden(), `${side}: the backdrop closes the drawer`);
+    await until(hidden, `${side}: the backdrop closes the drawer`); // however long the slide takes
 
     button.click();
     await sleep(300);

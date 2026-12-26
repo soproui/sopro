@@ -6,6 +6,8 @@ import (
 	"strconv"
 
 	"github.com/soproui/sopro/core"
+	"github.com/soproui/sopro/dom"
+	"github.com/soproui/sopro/html"
 	"github.com/soproui/sopro/locale/ptbr"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
@@ -231,7 +233,7 @@ ui.Drawer(open, "Edit customer", form.View(save, fields...)).
     Footer(ui.Button("Cancel").OnClick(cancel), ui.SubmitButton(form, "Save"))
 
 ui.Drawer(open, "Filters", filters).Start() // from the start edge`),
-			prose("A drawer is a `Dialog` attached to the edge of the viewport: the same focus handling, the same ways of closing. It comes from the end edge, or from the start edge with `Start()`."),
+			prose("A drawer is a `Dialog` attached to the edge of the viewport: the same focus handling, the same ways of closing. It comes from the end edge, or from the start edge with `Start()`; the top and the bottom edge, the bottom sheet and the floating window are on the page Sheets and windows."),
 		),
 		section("Popover",
 			example(
@@ -528,40 +530,99 @@ ui.CurrencyInput(price).Label("Price").Format(",", ".").Symbol("R$")`),
 }
 
 func treePage() ui.Component {
+	// What must survive a change of property lives outside the playground.
 	selected := reactive.NewSignal("invoices")
+	last := reactive.NewSignal("none yet")
 	folder := func() ui.Component { return icons.Folder() }
 	file := func() ui.Component { return icons.File() }
-	return page("Tree",
-		"A hierarchy of items that expand and collapse.",
-		section("Example",
-			example(
-				ui.VBox(
-					ui.Tree(
-						ui.TreeNode{ID: "finance", Label: "Finance", Icon: folder, Open: true, Children: []ui.TreeNode{
-							{ID: "invoices", Label: "Invoices", Icon: file},
-							{ID: "taxes", Label: "Taxes", Icon: folder, Children: []ui.TreeNode{
-								{ID: "2025", Label: "2025", Icon: file},
-								{ID: "2026", Label: "2026", Icon: file},
-							}},
-						}},
-						ui.TreeNode{ID: "people", Label: "People", Icon: folder, Children: []ui.TreeNode{
-							{ID: "contracts", Label: "Contracts", Icon: file},
-						}},
-						ui.TreeNode{ID: "readme", Label: "Read me", Icon: file},
-					).Selected(selected).Label("Documents"),
-					ui.TextFunc(selected, func(v string) string { return "Selected: " + v }).Muted().Attr("data-testid", "tree-value"),
-				).Gap(8).MaxWidth(ui.Px(320)),
-				`
-selected := reactive.NewSignal("invoices")
 
-ui.Tree(
+	k := newKnobs()
+	menu := k.flag("Context menu", true)
+
+	render := func(withMenu bool) ui.Component {
+		var tree ui.Component = ui.Tree(
+			ui.TreeNode{ID: "finance", Label: "Finance", Icon: folder, Open: true, Children: []ui.TreeNode{
+				{ID: "invoices", Label: "Invoices", Icon: file},
+				{ID: "taxes", Label: "Taxes", Icon: folder, Children: []ui.TreeNode{
+					{ID: "2025", Label: "2025", Icon: file},
+					{ID: "2026", Label: "2026", Icon: file},
+				}},
+			}},
+			ui.TreeNode{ID: "people", Label: "People", Icon: folder, Children: []ui.TreeNode{
+				{ID: "contracts", Label: "Contracts", Icon: file},
+			}},
+			ui.TreeNode{ID: "readme", Label: "Read me", Icon: file},
+		).Selected(selected).Label("Documents")
+		if withMenu {
+			// The item under the pointer, or the one with the focus when the
+			// menu is opened from the keyboard.
+			var root html.Ref
+			target := ""
+			act := func(what string) func() { return func() { last.Set(what + " " + target) } }
+			tree = html.Div(ui.ContextMenu("Actions on the item", tree,
+				ui.MenuItem("Open").OnClick(func() { selected.Set(target) }),
+				ui.MenuItemKeys("Rename", "F2").OnClick(act("Rename")),
+				ui.MenuItem("Duplicate").OnClick(act("Duplicate")),
+				ui.MenuSeparator(),
+				ui.MenuItem("Delete").Variant(ui.Danger).OnClick(act("Delete")),
+			).OnOpen(func(e dom.Event) bool {
+				n, _ := root.Node()
+				items := n.ByRole("treeitem")
+				for i := len(items) - 1; i >= 0; i-- { // the innermost first
+					if e.TargetWithin(items[i]) {
+						target = items[i].Attr("data-id")
+						return true
+					}
+				}
+				return false
+			})).Ref(&root)
+		}
+		box := ui.VBox(
+			tree,
+			ui.TextFunc(selected, func(v string) string { return "Selected: " + v }).Muted().Attr("data-testid", "tree-value"),
+		).Gap(8).MaxWidth(ui.Px(320))
+		if withMenu {
+			box.Element().Add(ui.TextFunc(last, func(v string) string { return "Last action: " + v }).
+				Muted().Attr("data-testid", "tree-action"))
+		}
+		return box
+	}
+	source := func(withMenu bool) string {
+		tree := `ui.Tree(
     ui.TreeNode{ID: "finance", Label: "Finance", Open: true, Children: []ui.TreeNode{
         {ID: "invoices", Label: "Invoices"},
         {ID: "taxes", Label: "Taxes", Children: taxYears},
     }},
     ui.TreeNode{ID: "readme", Label: "Read me"},
-).Selected(selected).Label("Documents")`),
+).Selected(selected).Label("Documents")`
+		if !withMenu {
+			return "selected := reactive.NewSignal(\"invoices\")\n\n" + tree
+		}
+		return "selected := reactive.NewSignal(\"invoices\")\n\ntree := " + tree + `
+
+// The same items for every node; OnOpen says which one they act on.
+ui.ContextMenu("Actions on the item", tree,
+    ui.MenuItem("Open").OnClick(func() { selected.Set(target) }),
+    ui.MenuItemKeys("Rename", "F2").OnClick(rename),
+    ui.MenuSeparator(),
+    ui.MenuItem("Delete").Variant(ui.Danger).OnClick(remove),
+).OnOpen(func(e dom.Event) bool {
+    for _, item := range innermostFirst(treeItems()) {
+        if e.TargetWithin(item) {
+            target = item.Attr("data-id") // the ID of the TreeNode
+            return true
+        }
+    }
+    return false // not over an item: the browser's own menu
+})`
+	}
+
+	return page("Tree",
+		"A hierarchy of items that expand and collapse.",
+		section("Example",
+			playground("tree-demo", k, menu.Get, render, source),
 			prose("The tree is one stop in the Tab order. The up and down arrows move between the visible items, the right arrow expands or goes to the first child, the left arrow collapses or goes to the parent, Enter or Space selects. The children of a collapsed item are not mounted."),
+			prose("A tree has no menu of its own: wrap it in a `ContextMenu`. Each item carries the ID of its node in `data-id`, which is how `OnOpen` learns what was clicked with the secondary button, or which item has the focus when the menu is opened with Shift+F10."),
 		),
 	)
 }
