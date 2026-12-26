@@ -8,7 +8,9 @@
 //	.sopro-table { ... }
 //
 // A section with an @when line is kept only when one of the listed class
-// names occurs in the compiled WebAssembly binary. Both compilers drop the
+// names occurs in the compiled WebAssembly binary. A section may have
+// several @when lines: each one is the condition of the rules between it
+// and the next. Both compilers drop the
 // code of widgets the application never calls, and with it the class names
 // that code would write, so the binary itself says which widgets are used.
 // Sections without @when are always kept.
@@ -34,24 +36,40 @@ func Parse(css string) []Section {
 	var sections []Section
 	cur := Section{Name: "base"}
 	var body strings.Builder
+	rules := false   // the section has something besides comments
+	comment := false // the line is inside a comment that began on another
 	flush := func() {
 		cur.CSS = body.String()
 		if strings.TrimSpace(cur.CSS) != "" || len(sections) > 0 {
 			sections = append(sections, cur)
 		}
 		body.Reset()
+		rules = false
 	}
 	for _, line := range strings.SplitAfter(css, "\n") {
 		trimmed := strings.TrimSpace(line)
+		wasComment := comment
+		if comment || strings.HasPrefix(trimmed, "/*") {
+			comment = !strings.Contains(trimmed, "*/")
+		}
 		switch {
+		case wasComment:
 		case strings.HasPrefix(trimmed, headerPrefix):
 			flush()
 			name := strings.TrimPrefix(trimmed, headerPrefix)
 			name, _, _ = strings.Cut(name, " ----")
 			cur = Section{Name: name}
 		case strings.HasPrefix(trimmed, "/* @when ") && strings.HasSuffix(trimmed, "*/"):
+			// A condition after rules is for the rules that follow it: the
+			// ones before keep theirs.
+			if rules {
+				flush()
+				cur = Section{Name: cur.Name}
+			}
 			cur.When = strings.Fields(strings.TrimSuffix(strings.TrimPrefix(trimmed, "/* @when "), "*/"))
 			continue
+		case trimmed != "" && !strings.HasPrefix(trimmed, "/*"):
+			rules = true
 		}
 		body.WriteString(line)
 	}

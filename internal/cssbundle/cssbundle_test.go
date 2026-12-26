@@ -47,6 +47,30 @@ func TestSelectAndCompact(t *testing.T) {
 	}
 }
 
+// A section with several conditions: each is for the rules that follow it.
+func TestSeveralConditionsInASection(t *testing.T) {
+	const menus = `/* ---- Menus ----
+ * Notes. */
+/* @when sopro-separator */
+.sopro-separator { height: 1px; }
+/* A comment between rules. */
+/* @when sopro-context */
+.sopro-context { position: fixed; }
+/* @when sopro-menubar */
+.sopro-menubar { display: flex; }
+`
+	for binary, want := range map[string]string{
+		"sopro-context":                 ".sopro-context { position: fixed; }\n",
+		"sopro-separator sopro-menubar": ".sopro-separator { height: 1px; }\n.sopro-menubar { display: flex; }\n",
+		"nothing":                       "",
+	} {
+		kept, _ := Select(menus, []byte(binary))
+		if got := Compact(kept); got != want {
+			t.Errorf("with %q: got %q, want %q", binary, got, want)
+		}
+	}
+}
+
 // Every class a real stylesheet section styles must be reachable through
 // its @when list, or the section could be dropped while still needed.
 func TestRealStylesheetsAreWellFormed(t *testing.T) {
