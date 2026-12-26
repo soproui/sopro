@@ -131,3 +131,6 @@ func Check() core.Component { return Icon("M5 12l5 5 9-10") }
 
 // Clock is a clock face, for a time.
 func Clock() core.Component { return Icon("M12 3a9 9 0 100 18 9 9 0 000-18z", "M12 7v5l3 2") }
+
+// Drop is a drop of paint: colors.
+func Drop() core.Component { return Icon("M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z") }

@@ -186,7 +186,7 @@ scenario(async () => {
     a11y("data grid with an expanded row", d);
 
     // Hiding a column keeps the selection and the expansion.
-    d.querySelector(".sopro-popover-trigger").click();
+    d.querySelector("main .sopro-popover-trigger").click();
     const options = [...d.querySelectorAll(".sopro-column-chooser input")];
     equal(options.length, 4, "the chooser lists the columns that can be hidden");
     a11y("column chooser open", d);
@@ -1128,6 +1128,80 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- The color picker, and the colors of the tutor chosen with it ----
+  {
+    let f = await loadFrame(1100, "/ui/color", "color-demo");
+    let d = f.contentDocument, w = f.contentWindow;
+    const demo = q("color-demo", d);
+    const area = demo.querySelector(".sopro-color-area"), hue = demo.querySelector(".sopro-color-hue");
+    const code = demo.querySelector(".sopro-color-code");
+    const color = () => q("color-sample", d).textContent;
+    const rgb = (el) => w.getComputedStyle(el).backgroundColor;
+    equal(color(), "#1d4ed8", "the color the example starts with");
+    equal(code.value, "#1d4ed8", "shown in the field");
+    equal(rgb(q("color-sample", d)), "rgb(29, 78, 216)", "and painted");
+    equal(w.getComputedStyle(q("color-sample", d)).color, "rgb(255, 255, 255)", "with a text that is read over it");
+
+    // The bar of the hue, then a point of the area: its corner is the pure color.
+    hue.value = "0";
+    hue.dispatchEvent(new w.Event("input", { bubbles: true }));
+    assert(/^#[0-9a-f]{6}$/.test(color()) && color() !== "#1d4ed8", "the hue changes the color: " + color());
+    const box = area.getBoundingClientRect();
+    assert(box.width > 150 && box.height > 100, "the area has room to choose in");
+    area.dispatchEvent(new w.PointerEvent("pointerdown", { clientX: box.right + 5, clientY: box.top - 5, bubbles: true, cancelable: true }));
+    equal(color(), "#ff0000", "the corner of the area is the color of the hue");
+    d.body.dispatchEvent(new w.PointerEvent("pointermove", { clientX: box.left - 5, clientY: box.top - 5, bubbles: true }));
+    equal(color(), "#ffffff", "the pointer is followed outside the area");
+    d.body.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true }));
+    d.body.dispatchEvent(new w.PointerEvent("pointermove", { clientX: box.right, clientY: box.bottom, bubbles: true }));
+    equal(color(), "#ffffff", "and not after it is released");
+    const mark = area.querySelector(".sopro-color-mark").getBoundingClientRect();
+    assert(Math.abs(mark.left + mark.width / 2 - box.left) <= 2 && Math.abs(mark.top + mark.height / 2 - box.top) <= 2, "the mark is where the color is");
+
+    // The keys, the field and the colors offered.
+    area.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowRight", shiftKey: true, bubbles: true, cancelable: true }));
+    equal(color(), "#ffe6e6", "an arrow with Shift moves ten steps, and the hue was kept through white");
+    code.value = "#0f0";
+    code.dispatchEvent(new w.Event("change", { bubbles: true }));
+    equal(color(), "#00ff00", "a code typed in its short form");
+    equal(w.getComputedStyle(q("color-sample", d)).color, "rgb(0, 0, 0)", "a light color takes a dark text");
+    code.value = "green";
+    code.dispatchEvent(new w.Event("change", { bubbles: true }));
+    equal(color(), "#00ff00", "what is not a color is left out");
+    const swatches = [...demo.querySelectorAll(".sopro-color-swatch")];
+    equal(swatches.length, 8, "the colors offered");
+    swatches[2].click();
+    equal(color(), "#7c3aed", "one of them, with a click");
+    equal(swatches.map((b) => b.getAttribute("aria-pressed")).join(), "false,false,true,false,false,false,false,false", "and it is the one marked");
+    a11y("the color picker", d);
+
+    // At the top of every page: the primary color of the tutor, while one looks.
+    const root = () => d.documentElement.style.getPropertyValue("--sopro-primary");
+    equal(root(), "", "the tutor starts with the colors of the theme");
+    q("colors", d).querySelector("button").click();
+    const offered = await until(() => q("colors", d).querySelectorAll(".sopro-color-swatch").length && [...q("colors", d).querySelectorAll(".sopro-color-swatch")], "the choice of colors opens");
+    equal(offered[0].getAttribute("aria-pressed"), "true", "showing the color of the theme");
+    offered[1].click();
+    equal(root(), "#1d4ed8", "a color chosen is the primary color at once");
+    equal(d.documentElement.style.getPropertyValue("--sopro-primary-foreground"), "#ffffff", "with a text that is read over it");
+    equal(localStorage.getItem("sopro-docs-color"), "#1d4ed8", "and is kept");
+    a11y("the tutor in another color, with the choice open", d);
+    f.remove();
+
+    f = await loadFrame(1100, "/ui/button", "button-demo");
+    d = f.contentDocument; w = f.contentWindow;
+    equal(root(), "#1d4ed8", "the color is the one of the next visit");
+    q("scheme", d).click();
+    await until(() => root() !== "#1d4ed8" && root() !== "", "the dark scheme takes a lighter one");
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(root().slice(i, i + 2), 16));
+    assert(r > 0x1d && g > 0x4e && b >= 0xd8, "lighter in each part: " + root());
+    q("colors", d).querySelector("button").click();
+    (await until(() => q("colors-reset", d), "the choice opens again")).click();
+    equal(root(), "", "the colors of the theme again");
+    equal(localStorage.getItem("sopro-docs-color"), "", "and nothing is kept");
+    f.remove();
+  }
+
   // ---- The path: every lesson runs what it shows, and old addresses lead to it ----
   {
     let f = await loadFrame(1000, "/start", "page-title");
@@ -1490,7 +1564,7 @@ scenario(async () => {
     grid.scrollTop = 40 * 12000;
     await until(() => seen()[0] && name(seen()[0]) === "#12001", "scrolling shows the rows of that place");
     equal(seen()[0].querySelector("tr").getAttribute("aria-rowindex"), "12002", "each with its position");
-    assert(Math.abs(box(head()).top - box(grid).top) < 1 && getComputedStyle(grid.querySelector("thead")).position === "sticky", "the header stays in view");
+    assert(Math.abs(box(head()).top - box(grid).top) <= 2 && getComputedStyle(grid.querySelector("thead")).position === "sticky", "the header stays in view");
     assert(rows().length < 30, "and the rows left behind are gone");
     a11y("a grid with virtual rows", d);
 

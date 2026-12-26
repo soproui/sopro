@@ -89,6 +89,7 @@ var catalog = []part{
 		{id: "choices", path: "/ui/choices", title: "Combobox and multi-select", summary: "One choice among many, or several, typed or picked.", render: choicesPage, category: "forms", old: []string{"/ui/pickers"}},
 		{id: "numbers", path: "/ui/numbers", title: "Numbers and currency", summary: "A quantity and an amount of money, held as whole numbers.", render: numbersPage, category: "forms"},
 		{id: "form-structure", path: "/ui/form-structure", title: "Form structure", summary: "Fieldset, form section, checkbox group and joined controls.", render: groupsPage, category: "forms"},
+		{id: "color", path: "/ui/color", title: "Color picker", summary: "A color chosen by eye, by its code or among a few.", render: colorPage, category: "forms"},
 		{id: "upload", path: "/ui/upload", title: "File upload", summary: "Files chosen or dropped, listed before they are sent.", render: uploadPage, category: "forms"},
 		{id: "dates", path: "/ui/dates", title: "Dates and times", summary: "Calendar, date, period, month, year and time.", render: datesPage, category: "dates"},
 		{id: "menus", path: "/ui/menus", title: "Menus", summary: "Menu bar, context menu and menus inside menus.", render: menusPage, category: "navigation"},

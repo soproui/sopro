@@ -72,6 +72,7 @@ func main() {
 	}))
 	app = router.New(all...)
 	loadMenu(app.Path().Get())
+	loadBrand()
 	// The part of the menu that holds the page opens with it, however the
 	// page was reached: a link, the back button, an address typed.
 	reactive.NewEffect(reactive.NewScope(), func() { reveal(app.Path().Get()) }, app.Path())
@@ -148,6 +149,7 @@ func appBar() core.Component {
 		ui.Spacer(),
 		searchButton(),
 		languageSelect(),
+		colorChoice(),
 		core.Switch(dark, func(on bool) ui.Component {
 			if on {
 				return ui.IconButton(icons.Sun()).Label(tr("Use the light scheme")).Variant(ui.Ghost).
@@ -198,22 +200,92 @@ func setDark(on bool) {
 
 func applyTheme(name string) {
 	themeName.Set(name)
+	var t *ui.Theme
 	switch name {
 	case "contrast":
+		// The colors of this theme are the point of it: the color the
+		// reader chose is left out.
 		if dark.Get() {
 			ui.SetTheme(themes.HighContrastDark())
 		} else {
 			ui.SetTheme(themes.HighContrast())
 		}
+		return
 	case "square":
-		ui.SetTheme(themes.Square())
+		t = themes.Square()
 	case "rounded":
-		ui.SetTheme(themes.Rounded())
+		t = themes.Rounded()
 	case "dense":
-		ui.SetTheme(themes.Dense())
-	default:
-		ui.SetTheme(nil)
+		t = themes.Dense()
 	}
+	if c := brand.Get(); c != "" {
+		if t == nil {
+			t = ui.NewTheme()
+		}
+		if dark.Get() {
+			c = lighter(c)
+		}
+		t.Primary(c).PrimaryForeground(ui.ReadableOn(c))
+	}
+	ui.SetTheme(t)
+}
+
+// brand is the primary color the reader chose for the tutor, as #rrggbb;
+// empty is the one of the theme. It is kept between visits.
+var brand = reactive.NewSignal("")
+
+const (
+	brandKey     = "sopro-docs-color"
+	brandDefault = "#0f766e"
+)
+
+func loadBrand() {
+	if kept, ok := dom.StorageGet(brandKey); ok {
+		if r, g, b, ok := ui.ParseColor(kept); ok {
+			brand.Set(ui.FormatColor(r, g, b))
+			applyTheme(themeName.Get())
+		}
+	}
+}
+
+func setBrand(color string) {
+	brand.Set(color)
+	dom.StorageSet(brandKey, color)
+	applyTheme(themeName.Get())
+}
+
+// lighter is a color brought towards white, for the dark scheme: what is
+// read well on white is too dark to be read on black.
+func lighter(color string) string {
+	r, g, b, _ := ui.ParseColor(color)
+	up := func(v int) int { return v + (255-v)*45/100 }
+	return ui.FormatColor(up(r), up(g), up(b))
+}
+
+// colorChoice opens a color picker that sets the primary color of the
+// tutor while one looks.
+func colorChoice() core.Component {
+	return core.Func(func(ctx *core.Context) core.Component {
+		start := brand.Get()
+		if start == "" {
+			start = brandDefault
+		}
+		pick := reactive.NewSignal(start)
+		reactive.NewEffect(ctx.Scope(), func() {
+			if c := pick.Get(); c != brand.Get() && !(c == brandDefault && brand.Get() == "") {
+				setBrand(c)
+			}
+		}, pick)
+		return html.Span(ui.Popover(icons.Drop(), ui.VBox(
+			ui.Text(tr("Primary color")).Bold(),
+			ui.ColorPicker(pick).Label(tr("Primary color")).
+				Swatches(brandDefault, "#1d4ed8", "#7c3aed", "#be185d", "#b91c1c", "#c2410c", "#15803d", "#334155"),
+			button("Colors of the theme").Size(ui.Small).Attr("data-testid", "colors-reset").OnClick(func() {
+				setBrand("")
+				pick.Set(brandDefault)
+			}),
+		).Gap(10)).Label(tr("Change the colors"))).Class("doc-colors").Attr("data-testid", "colors")
+	})
 }
 
 // versionLine says which Sopro this tutor was built from: the version of

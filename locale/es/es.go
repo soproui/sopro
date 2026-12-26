@@ -44,6 +44,7 @@ var Locale = ui.Locale{
 	Decimal: ",", Group: ".",
 	Close: "Cerrar", Dismiss: "Descartar", Confirm: "Confirmar", Cancel: "Cancelar", Clear: "Limpiar",
 	Resize:     "Redimensionar",
+	ColorShade: "Saturación y brillo", ColorHue: "Tono", ColorCode: "Código del color",
 	Loading:    "Cargando",
 	ChooseTime: "Elegir hora", DatePart: "Fecha", TimePart: "Hora",
 	NoResults:  "Sin resultados",

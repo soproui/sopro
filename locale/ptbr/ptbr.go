@@ -33,6 +33,7 @@ var Locale = ui.Locale{
 	Decimal: ",", Group: ".", Currency: "R$",
 	Close: "Fechar", Dismiss: "Dispensar", Confirm: "Confirmar", Cancel: "Cancelar", Clear: "Limpar",
 	Resize:     "Redimensionar",
+	ColorShade: "Saturação e brilho", ColorHue: "Matiz", ColorCode: "Código da cor",
 	Loading:    "Carregando",
 	ChooseTime: "Escolher horário", DatePart: "Data", TimePart: "Hora",
 	NoResults:  "Nenhum resultado",

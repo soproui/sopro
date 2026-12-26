@@ -181,3 +181,6 @@
 /* The list of the "Long lists" page. */
 .doc-list { border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); }
 .doc-row { padding-inline: 12px; border-bottom: var(--sopro-border-width) solid var(--sopro-border); }
+
+.doc-colors { display: inline-flex; flex: none; }
+.doc-color-sample { display: grid; place-items: center; width: 160px; height: 148px; border-radius: var(--sopro-radius-md); font-family: var(--sopro-font-mono); font-weight: var(--sopro-font-weight-bold); }
