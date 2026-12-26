@@ -188,6 +188,14 @@ type GridEl[T comparable, K comparable] struct {
 	// Set by ColumnMenu: counts the changes the user made to the columns,
 	// which build the table again.
 	changed *reactive.Signal[int]
+	// Set by GroupRows: its state, the band over the titles, what builds
+	// the table again, the body with the groups and the item it gives the
+	// menu of a column.
+	groups    *rowGroups[T]
+	band      Component
+	regroup   reactive.Value[string]
+	groupBody func(ctx *core.Context, table *html.Element, cols any, role func(*html.Element, string) *html.Element)
+	groupItem func(id string) Component
 }
 
 // gridView is what one mounted grid shares between its container and its
@@ -498,6 +506,12 @@ func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 			return base.Get() + "#" + strconv.Itoa(g.changed.Get())
 		}, base, g.changed)
 	}
+	if g.regroup != nil {
+		base := columns
+		columns = reactive.NewComputed(ctx.Scope(), func() string {
+			return base.Get() + "~" + g.regroup.Get()
+		}, base, g.regroup)
+	}
 	wrap := html.Div(core.Switch(columns, func(string) Component {
 		return core.Func(func(c *core.Context) core.Component { return g.table(c, v) })
 	})).Class("sopro-table-wrap", "sopro-datagrid-wrap").Class(g.classes...)
@@ -517,6 +531,9 @@ func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 	frame := html.Div().Class("sopro-datagrid-frame")
 	if len(g.toolbar) > 0 {
 		frame.Add(html.Div(g.toolbar...).Class("sopro-datagrid-bar", "sopro-datagrid-bar--top"))
+	}
+	if g.band != nil {
+		frame.Add(g.band)
 	}
 	frame.Add(wrap)
 	if len(g.footer) > 0 {
@@ -594,6 +611,8 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 	}
 	if g.body != nil {
 		g.body(ctx, v, table, cols, role)
+	} else if g.groupBody != nil {
+		g.groupBody(ctx, table, cols, role)
 	} else {
 		table.Add(core.For(g.rows, g.key, func(row T) Component {
 			return g.row(row, -1, cols, role)

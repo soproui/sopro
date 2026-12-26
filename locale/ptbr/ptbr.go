@@ -49,6 +49,7 @@ var Locale = ui.Locale{
 	NumberConditions: [6]string{"É igual a", "No mínimo", "Maior que", "No máximo", "Menor que", "Entre"},
 	SortAscending:    "Ordem crescente", SortDescending: "Ordem decrescente",
 	PinToStart: "Fixar no início", PinToEnd: "Fixar no fim", Unpin: "Soltar", HideColumn: "Ocultar a coluna",
+	GroupHint: "Arraste o título de uma coluna para cá para agrupar por ela", GroupByColumn: "Agrupar por esta coluna", Ungroup: "Parar de agrupar por esta coluna",
 	FirstPage: "Primeira página", LastPage: "Última página", ItemsPerPage: "itens por página",
 	PageNumber: func(page int) string { return "Página " + strconv.Itoa(page) },
 	ItemsOf: func(from, to, total int) string {

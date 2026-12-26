@@ -64,6 +64,13 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
   `ui.FilterByNumber` and `ui.FilterByChoice` are the kinds of filter.
 - `ui.ColumnMenu(grid)`: a menu in each title to sort the column, pin it to
   the start or the end, let it go and hide it.
+- `ui.GroupRows(grid, by, values)`: a band over the titles where a title is
+  dropped to group the rows by its column, and a second one to group inside
+  the groups. Each group has a row with its value and its count that opens
+  and closes it; the band shows the grouping and removes a column from it,
+  and the menu of `ui.ColumnMenu` groups too. `ui.GroupTotals(grid, totals)`
+  adds a row of totals under each group. The locale gained `GroupHint`,
+  `GroupByColumn` and `Ungroup`.
 - `ui.MatchText`, and with it the filter of a `Text` field of a `DataView`,
   reads a condition written before the text: `^` starts with, `$` ends
   with, `=` is equal to, `!` does not contain.

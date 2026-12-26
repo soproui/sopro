@@ -60,6 +60,7 @@ var Locale = ui.Locale{
 	NumberConditions: [6]string{"Es igual a", "Como mínimo", "Mayor que", "Como máximo", "Menor que", "Entre"},
 	SortAscending:    "Orden ascendente", SortDescending: "Orden descendente",
 	PinToStart: "Fijar al inicio", PinToEnd: "Fijar al final", Unpin: "Soltar", HideColumn: "Ocultar la columna",
+	GroupHint: "Arrastre el título de una columna aquí para agrupar por ella", GroupByColumn: "Agrupar por esta columna", Ungroup: "Dejar de agrupar por esta columna",
 	FirstPage: "Primera página", LastPage: "Última página", ItemsPerPage: "elementos por página",
 	PageNumber: func(page int) string { return "Página " + strconv.Itoa(page) },
 	ItemsOf: func(from, to, total int) string {

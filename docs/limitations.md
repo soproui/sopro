@@ -43,6 +43,16 @@ This is the list to read before deciding to build something with Sopro. The mile
   menu of a column sorts by one column only, and what the user pins or
   hides from it is not remembered unless the application keeps
   `HiddenColumns`.
+- Groups of rows (`ui.GroupRows`): the rows grouped are the ones the grid
+  was given, so with pages a group holds the rows of the page and its count
+  and totals are those of the page; grouping every row of a list on a server
+  is the application's. Groups are gathered by a text and come in the order
+  of their first rows, not sorted on their own. There is no button that
+  opens or closes every group, the columns grouped by stay in the table,
+  and the order of the columns in the band is changed by removing and
+  adding. Not with `VirtualRows`. Dragging a title to the band was tried
+  with a mouse; on a screen that is touched, the menu of the column is the
+  way.
 - Network: `network.Online()` repeats what the browser knows, which is only
   that the machine has no network at all; with one, it reads true even when
   nothing can be reached. `network.Watch` tells about one address at one

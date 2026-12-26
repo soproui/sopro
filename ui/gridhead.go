@@ -222,6 +222,11 @@ func ColumnMenu[T comparable, K comparable](g *GridEl[T, K]) *GridEl[T, K] {
 		if col.Pin != PinNone {
 			items = append(items, MenuItem(locale.Unpin).OnClick(pin(PinNone)))
 		}
+		if g.groupItem != nil {
+			if item := g.groupItem(info.id); item != nil {
+				items = append(items, item)
+			}
+		}
 		if !col.Locked {
 			items = append(items, MenuItem(locale.HideColumn).OnClick(func() { g.setHidden(info.id, true) }))
 		}

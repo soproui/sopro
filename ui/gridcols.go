@@ -400,7 +400,7 @@ func (r *colOrder) head(ctx *core.Context, th *html.Element, info headInfo) {
 		doc := dom.Root()
 		release = []func(){
 			doc.On("pointermove", func(e dom.Event) {
-				x, _ := e.Point()
+				x, y := e.Point()
 				if !dragging {
 					if d := x - from; d > -6 && d < 6 {
 						return // a click that trembled
@@ -414,7 +414,9 @@ func (r *colOrder) head(ctx *core.Context, th *html.Element, info headInfo) {
 					if !ok || other == h {
 						continue
 					}
-					if left, _, width, _ := n.Box(); x >= left && x < left+width {
+					// Above the titles is not among them: that is where a
+					// title is taken to group the rows.
+					if left, top, width, _ := n.Box(); x >= left && x < left+width && y >= top {
 						target, after = other, (x >= left+width/2) != rtl()
 						if after {
 							mark(other, "is-drop-after", true)

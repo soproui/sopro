@@ -58,6 +58,9 @@ type Locale struct {
 	NumberConditions                                      [6]string
 	SortAscending, SortDescending                         string
 	PinToStart, PinToEnd, Unpin, HideColumn               string
+	// The grouping of the rows of a grid: the invitation in the band over
+	// the titles, and the two items of the menu of a column.
+	GroupHint, GroupByColumn, Ungroup string
 	// The pages as numbers, the ends, the size of a page and what it shows.
 	FirstPage, LastPage, ItemsPerPage string
 	PageNumber                        func(page int) string
@@ -106,6 +109,7 @@ var English = Locale{
 	NumberConditions: [6]string{"Is equal to", "At least", "Greater than", "At most", "Less than", "Between"},
 	SortAscending:    "Sort ascending", SortDescending: "Sort descending",
 	PinToStart: "Pin to the start", PinToEnd: "Pin to the end", Unpin: "Unpin", HideColumn: "Hide the column",
+	GroupHint: "Drag a column title here to group by it", GroupByColumn: "Group by this column", Ungroup: "Stop grouping by this column",
 	FirstPage: "First page", LastPage: "Last page", ItemsPerPage: "items per page",
 	PageNumber: func(page int) string { return "Page " + strconv.Itoa(page) },
 	ItemsOf: func(from, to, total int) string {

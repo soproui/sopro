@@ -86,6 +86,25 @@ func dataViewPage() ui.Component {
 	})
 	ui.ColumnMenu(titledGrid)
 
+	// Rows in groups.
+	grouped := ledgerView(reactive.NewSignalFunc(ledger(500), never))
+	grouped.PageSize().Set(25)
+	groupedGrid := ui.DataGrid(grouped.Rows(), func(e ledgerEntry) int { return e.ID }, ledgerColumns()...).
+		Caption("Ledger in groups").Sort(grouped.Sort()).Striped().MinWidth(ui.Px(720)).MaxHeight(ui.Px(420)).
+		Footer(ui.Pager(grouped.Page(), grouped.Pages()).Items(grouped.Count(), grouped.PageSize()))
+	ui.GroupRows(groupedGrid, reactive.NewSignal("city"), map[string]func(ledgerEntry) string{
+		"account": func(e ledgerEntry) string { return e.Account },
+		"city":    func(e ledgerEntry) string { return e.City },
+	})
+	ui.GroupTotals(groupedGrid, func(rows []ledgerEntry) ui.ColumnParts {
+		total := 0
+		for _, e := range rows {
+			total += e.Amount
+		}
+		return ui.ColumnParts{"amount": ui.Text(strconv.Itoa(total))}
+	})
+	ui.ColumnMenu(groupedGrid)
+
 	// Virtual rows.
 	long := ledgerView(reactive.NewSignalFunc(ledger(20000), never))
 	longFilters, longFooters := ledgerParts(long)
@@ -175,6 +194,29 @@ ui.ColumnMenu(grid) // sort, pin to a side, hide`),
 				"The filter is a signal of text, as the others are: on a server, send it as it is and let the server read the condition.",
 			),
 			prose("`ui.ColumnMenu` adds to each title a menu of what can be done with the column: sort it one way or the other, when the grid has `Sort` and the column sorts; keep it in view at the start or at the end while the grid scrolls sideways, or let it go; and hide it, unless it is `Locked`. A column pinned by the user takes the width it has on screen. Give the grid a `ColumnChooser` too, so that a hidden column can come back."),
+		),
+		section("Rows in groups",
+			example(
+				ui.Box(groupedGrid).Attr("data-testid", "groups-demo"),
+				`
+grid := ui.DataGrid(view.Rows(), key, columns...).Sort(view.Sort())
+
+by := reactive.NewSignal("city") // starts grouped by the city
+ui.GroupRows(grid, by, map[string]func(Entry) string{
+    "account": func(e Entry) string { return e.Account },
+    "city":    func(e Entry) string { return e.City },
+})
+ui.GroupTotals(grid, func(rows []Entry) ui.ColumnParts {
+    return ui.ColumnParts{"amount": ui.Text(sum(rows))}
+})
+ui.ColumnMenu(grid) // its menu groups too, without dragging`),
+			prose("`ui.GroupRows` gives the grid a band over its titles. A title dragged there groups the rows by its column, and a second one groups them again inside each group. Each group has a row with its value and how many rows it holds, which opens and closes it; the band shows what the rows are grouped by, and takes a column out. With `ui.ColumnMenu`, the menu of a column groups and stops grouping, for the keyboard and for a screen that is touched."),
+			list(
+				"The map says which columns can group, by the ID of the column, and the text their rows are gathered by.",
+				"The signal holds the IDs of the columns in use, separated by commas: read it to remember the grouping, set it to choose one. `nil` is for a grid that does not remember.",
+				"`ui.GroupTotals` adds a row under each group, with what each column shows for the rows of that group. It stays in view while the group is closed, so closing every group leaves a summary.",
+				"The rows grouped are the ones the grid has: with pages, those of the page. Groups come in the order of their first rows, so sorting by the column sorts the groups.",
+			),
 		),
 		section("With virtual rows",
 			example(

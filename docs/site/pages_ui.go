@@ -866,6 +866,8 @@ func gridPage() ui.Component {
 				prop{"ui.ReorderColumns(grid, order)", "Titles are dragged onto one another, or moved with Alt and the arrows. `order` is a signal with the IDs in order; nil for a grid that does not remember."},
 				prop{"ui.HeaderFilters(grid, filters)", "A funnel in the title of a column opens its filter, with conditions by the kind of value: see “Filters and totals”."},
 				prop{"ui.ColumnMenu(grid)", "A menu in each title: sort, pin to a side and hide: see “Filters and totals”."},
+				prop{"ui.GroupRows(grid, by, values)", "A band over the titles where a title is dropped to group the rows by its column, with groups that open and close: see “Filters and totals”."},
+				prop{"ui.GroupTotals(grid, totals)", "A row of totals under each group."},
 				prop{"ui.ColumnFilters, ui.ColumnFooters, ui.SortMany", "Filters under the titles, totals under the rows and sorting by several columns: see “Filters and totals”."},
 				prop{"ui.VirtualRows(grid, rowHeight, height)", "Only the rows in view are built: see “Long lists”."},
 			),

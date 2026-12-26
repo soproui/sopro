@@ -1841,6 +1841,64 @@ scenario(async () => {
       await until(() => t.querySelector("thead th").textContent.startsWith("Account"), "a column is hidden from its menu");
     }
 
+    // Rows in groups.
+    {
+      const g = q("groups-demo", d);
+      const groups = () => [...g.querySelectorAll("tbody.sopro-datagrid-group")];
+      const names = () => groups().map((b) => b.textContent);
+      const dataRows = () => g.querySelectorAll("tbody.sopro-datagrid-row").length;
+      const band = () => g.querySelector(".sopro-datagrid-groups");
+      const chips = () => [...g.querySelectorAll(".sopro-group-chip")].map((c) => c.textContent).join("|");
+      equal(chips(), "City", "the band says what the rows are grouped by");
+      equal(names().join("|"), "City: Lisbon5|City: Porto5|City: Recife5|City: Curitiba5|City: Manaus5", "a group for each city of the page, with how many rows it has");
+      equal(dataRows(), 25, "every row of the page under its group");
+      equal(g.querySelector("tbody.sopro-datagrid-group-foot").textContent, "2350", "each group has its total");
+      const body = [...g.querySelector("table").children].filter((b) => b.tagName === "TBODY");
+      assert(body[0].classList.contains("sopro-datagrid-group") && body[6].classList.contains("sopro-datagrid-group-foot") && body[7].classList.contains("sopro-datagrid-group"),
+        "a group is its title, its rows and its totals, in this order");
+      const toggle = () => groups()[0].querySelector("button");
+      equal(toggle().getAttribute("aria-expanded"), "true", "a group starts open");
+      toggle().click();
+      await until(() => dataRows() === 20 && toggle().getAttribute("aria-expanded") === "false", "closing a group hides its rows");
+      equal(g.querySelectorAll("tbody.sopro-datagrid-group-foot").length, 5, "and keeps its totals");
+      a11y("a grid with its rows in groups", d);
+      toggle().click();
+      await until(() => dataRows() === 25, "opening brings them back");
+
+      // A title dragged to the band groups inside the groups.
+      const th = (name) => [...g.querySelectorAll("thead th")].find((h) => h.textContent.startsWith(name));
+      const at = (el) => { const r = box(el); return [r.left + r.width / 2, r.top + r.height / 2]; };
+      const pointer = (target, kind, [x, y]) => target.dispatchEvent(new w.PointerEvent(kind, { clientX: x, clientY: y, bubbles: true, cancelable: true, pointerId: 1, isPrimary: true }));
+      const from = at(th("Account"));
+      pointer(th("Account"), "pointerdown", from);
+      pointer(d.body, "pointermove", [from[0] + 40, from[1]]);
+      assert(band().classList.contains("is-inviting") && !band().classList.contains("is-over"), "a drag makes the band invite");
+      pointer(d.body, "pointermove", at(band()));
+      assert(band().classList.contains("is-over"), "and shows when the title is over it");
+      pointer(d.body, "pointerup", at(band()));
+      await until(() => chips() === "City|Account", "dropping groups by that column too: " + chips());
+      equal(names().slice(0, 2).join("|"), "City: Lisbon5|Account: Amber Supplies 11", "groups inside groups");
+      assert(!band().classList.contains("is-inviting"), "the invitation ends with the drag");
+      pointer(th("Amount"), "pointerdown", at(th("Amount")));
+      pointer(d.body, "pointermove", at(band()));
+      pointer(d.body, "pointerup", at(band()));
+      equal(chips(), "City|Account", "a column that does not group is not taken");
+
+      // The band takes a column out, and the menu of a column groups too.
+      g.querySelector("[aria-label='Remove City']").click();
+      await until(() => chips() === "Account" && groups().length === 25, "removing a column from the band");
+      const menu = async (name, item) => {
+        g.querySelector(`[aria-label='Options of ${name}']`).click();
+        const found = await until(() => [...d.querySelectorAll("[role=menuitem]")].find((m) => m.textContent === item), "the menu of " + name + " has " + item);
+        found.click();
+      };
+      await menu("Account", "Stop grouping by this column");
+      await until(() => groups().length === 0 && dataRows() === 25, "the menu ends the grouping");
+      equal(band().textContent, "Drag a column title here to group by it", "and the band invites again");
+      await menu("City", "Group by this column");
+      await until(() => chips() === "City" && groups().length === 5, "and the menu groups");
+    }
+
     // Several orders.
     title("City").click();
     equal(sorts(), "- none ascending none", "a click sorts by one column");

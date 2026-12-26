@@ -1688,6 +1688,88 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-head-filter .sopro-filter { box-sizing: border-box; width: 100%; }
 .sopro-head-filter-actions { display: flex; gap: 8px; }
 
+/* ---- Rows gathered in groups ---- */
+/* @when sopro-datagrid-groups */
+.sopro-datagrid-groups { min-height: calc(40px * var(--sopro-density)); box-sizing: border-box; color: var(--sopro-muted); font-size: 13px; }
+.sopro-datagrid-groups.is-inviting { outline: 2px dashed color-mix(in srgb, var(--sopro-primary) 55%, transparent); outline-offset: -4px; }
+.sopro-datagrid-groups.is-over { background: color-mix(in srgb, var(--sopro-primary) 14%, var(--sopro-surface)); }
+.sopro-datagrid-groups-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sopro-group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 10px;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-sm);
+  background: var(--sopro-surface);
+  color: var(--sopro-foreground);
+  font-weight: 600;
+}
+.sopro-group-chip + .sopro-group-chip { position: relative; margin-inline-start: 12px; }
+.sopro-group-chip + .sopro-group-chip::before { content: "›"; position: absolute; inset-inline-start: -13px; color: var(--sopro-muted); font-weight: normal; }
+.sopro-group-chip + .sopro-group-chip:dir(rtl)::before { content: "‹"; }
+.sopro-group-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sopro-radius-sm);
+  background: none;
+  color: var(--sopro-muted);
+  cursor: pointer;
+}
+.sopro-group-chip-remove:hover { background: var(--sopro-subtle); color: var(--sopro-foreground); }
+.sopro-group-chip-remove:focus-visible { outline: 2px solid var(--sopro-focus); }
+.sopro-group-chip-remove .sopro-icon { width: 12px; height: 12px; }
+.sopro-col-group { cursor: grab; user-select: none; -webkit-user-select: none; }
+.sopro-col-group.is-grouping { opacity: 0.5; cursor: grabbing; }
+.sopro-datagrid .sopro-datagrid-group > tr > td,
+.sopro-datagrid .sopro-datagrid-group > tr:hover > td {
+  padding-block: calc(4px * var(--sopro-density));
+  padding-inline-start: calc(6px + var(--sopro-group-level, 0) * 22px);
+  background: color-mix(in srgb, var(--sopro-datagrid-head) 70%, var(--sopro-datagrid-background, var(--sopro-surface)));
+}
+.sopro-datagrid-group-toggle {
+  position: sticky;
+  inset-inline-start: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--sopro-radius-sm);
+  background: none;
+  color: var(--sopro-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.sopro-datagrid-group-toggle:hover { background: color-mix(in srgb, var(--sopro-foreground) 7%, transparent); }
+.sopro-datagrid-group-toggle:focus-visible { outline: 2px solid var(--sopro-focus); }
+.sopro-datagrid-group-toggle .sopro-icon { width: 16px; height: 16px; color: var(--sopro-muted); transition: transform var(--sopro-duration); }
+.sopro-datagrid-group-toggle:dir(rtl) .sopro-icon { transform: scaleX(-1); }
+.sopro-datagrid-group.is-open .sopro-datagrid-group-toggle .sopro-icon { transform: rotate(90deg); }
+.sopro-datagrid-group-name { color: var(--sopro-muted); }
+.sopro-datagrid-group-value { font-weight: 600; }
+.sopro-datagrid-group-count {
+  min-width: 1.5em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sopro-foreground) 9%, transparent);
+  color: var(--sopro-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.sopro-datagrid .sopro-datagrid-group-foot > tr > td,
+.sopro-datagrid .sopro-datagrid-group-foot > tr:hover > td {
+  background: color-mix(in srgb, var(--sopro-datagrid-head) 30%, var(--sopro-datagrid-background, var(--sopro-surface)));
+  font-weight: 600;
+}
+.sopro-datagrid--cards.is-cards .sopro-datagrid-group > tr > td { display: block; }
+
 /* ---- Columns the user resizes and reorders ---- */
 /* @when sopro-col-resize */
 .sopro-datagrid:has(.sopro-col-resize) { table-layout: fixed; }
