@@ -55,6 +55,11 @@ type Config struct {
 	// Remember is the key under which the choice of the user is kept in the
 	// browser, with dom.StorageSet. Empty keeps nothing.
 	Remember string
+	// Initial is a language asked for in this visit by other means, such
+	// as the address of the page. When the application has it, it is the
+	// language Start chooses, and it is not kept as the choice of the user:
+	// a link someone shared does not change what they prefer.
+	Initial string
 	// Changed is called when the language changes, and once at the start,
 	// before any text on screen follows: the place to call ui.SetLocale.
 	Changed func(lang string)
@@ -106,9 +111,10 @@ var (
 )
 
 // Start chooses the language and loads its texts, then calls ready: the
-// moment to build the interface. The language is the one the user chose
-// before, if Remember is set, or the first of the languages of the browser
-// that the application has, or the first of Config.Languages.
+// moment to build the interface. The language is Config.Initial, when the
+// application has it; or the one the user chose before, if Remember is
+// set; or the first of the languages of the browser that the application
+// has; or the first of Config.Languages.
 //
 // ready gets an error when a catalog could not be loaded. The application
 // can still be shown: texts come from the catalogs that did load, and a
@@ -117,7 +123,10 @@ func Start(c Config, ready func(error)) {
 	config = c
 	catalogs, loaded, needed = map[string]map[string]string{}, map[string]bool{}, nil
 	lang := ""
-	if c.Remember != "" {
+	if c.Initial != "" {
+		lang = Match([]string{c.Initial}, c.Languages)
+	}
+	if lang == "" && c.Remember != "" {
 		if kept, ok := dom.StorageGet(c.Remember); ok {
 			lang = Match([]string{kept}, c.Languages)
 		}

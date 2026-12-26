@@ -103,6 +103,19 @@ func TestStartChoosesTheLanguage(t *testing.T) {
 	if Language().Get() != "es" {
 		t.Fatalf("language %q, want the one kept", Language().Get())
 	}
+	// A language asked for in this visit wins, and is not what is kept.
+	language.Set("")
+	Start(Config{Languages: []string{"en", "es", "pt-BR"}, Remember: "lang", Initial: "pt",
+		Load: func(lang, ns string, done func(string, error)) { done(files[lang], nil) }}, func(error) {})
+	if kept, _ := dom.StorageGet("lang"); Language().Get() != "pt-BR" || kept != "es" {
+		t.Fatalf("language %q, kept %q: want the one asked for, and the choice as it was", Language().Get(), kept)
+	}
+	language.Set("")
+	Start(Config{Languages: []string{"en", "es", "pt-BR"}, Remember: "lang", Initial: "zz",
+		Load: func(lang, ns string, done func(string, error)) { done(files[lang], nil) }}, func(error) {})
+	if Language().Get() != "es" {
+		t.Fatalf("language %q: one the application does not have is not asked for", Language().Get())
+	}
 	// A language kept that the application no longer has is not one.
 	dom.StorageSet("lang", "it")
 	language.Set("")

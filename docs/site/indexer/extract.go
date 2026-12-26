@@ -17,21 +17,44 @@ const (
 	kindAPI     = "a" // a line of a table of properties: a function, a method, an option
 )
 
-// item is one thing the search finds.
+// item is one thing the search finds, as the source has it: in English,
+// with its texts apart, so that each can be given in another language.
 type item struct {
 	kind string
 	// path is the address of the page, and anchor the section of it to
 	// scroll to, when the item is in one that has an address.
 	path, anchor string
-	// title is what the item is called, where says what it is in, and text
-	// is what is written about it.
-	title, where, text string
+	// title is what the item is called, where the titles of what it is in,
+	// from the outside in, and text the pieces written about it.
+	title string
+	where []string
+	text  []string
+}
+
+// row is an item as the index of a language holds it.
+func (it item) row(tr func(string) string) []string {
+	title := it.title
+	if it.kind != kindAPI {
+		title = tr(title) // a function is called the same in every language
+	}
+	where := make([]string, len(it.where))
+	for i, w := range it.where {
+		where[i] = tr(w)
+	}
+	text := make([]string, len(it.text))
+	for i, t := range it.text {
+		text[i] = plain(tr(t))
+	}
+	return []string{it.kind, it.path, it.anchor, plain(title), strings.Join(where, " › "), strings.Join(text, " ")}
 }
 
 // source is the tutor as the parser read it.
 type source struct {
 	funcs   map[string]*ast.FuncDecl
 	catalog *ast.CompositeLit
+	// categories is the list of the categories of the library.
+	categories *ast.CompositeLit
+	files      []*ast.File
 }
 
 // read parses the Go files of the tutor in dir.
@@ -51,6 +74,7 @@ func read(dir string) (*source, error) {
 		}
 		sort.Strings(names)
 		for _, name := range names {
+			src.files = append(src.files, pkg.Files[name])
 			for _, decl := range pkg.Files[name].Decls {
 				switch d := decl.(type) {
 				case *ast.FuncDecl:
@@ -60,11 +84,16 @@ func read(dir string) (*source, error) {
 				case *ast.GenDecl:
 					for _, spec := range d.Specs {
 						v, ok := spec.(*ast.ValueSpec)
-						if !ok || len(v.Names) != 1 || v.Names[0].Name != "catalog" || len(v.Values) != 1 {
+						if !ok || len(v.Names) != 1 || len(v.Values) != 1 {
 							continue
 						}
 						if lit, ok := v.Values[0].(*ast.CompositeLit); ok {
-							src.catalog = lit
+							switch v.Names[0].Name {
+							case "catalog":
+								src.catalog = lit
+							case "categories":
+								src.categories = lit
+							}
 						}
 					}
 				}
@@ -116,7 +145,7 @@ func extract(src *source) ([]item, error) {
 				return nil, fmt.Errorf("catalog: %s: the function %s was not found", path, render.Name)
 			}
 			w := &walker{src: src, path: path, title: title, seen: map[string]bool{render.Name: true}, taken: map[string]bool{}}
-			w.items = append(w.items, item{kind: kindPage, path: path, title: title, where: partTitle, text: summary})
+			w.items = append(w.items, item{kind: kindPage, path: path, title: title, where: []string{partTitle}, text: []string{summary}})
 			w.stmts(fn.Body.List)
 			if !w.found {
 				return nil, fmt.Errorf("%s: the function %s does not call page or lesson", path, render.Name)
@@ -164,6 +193,13 @@ func (w *walker) walk(n ast.Node, cur int) {
 				// own: it is found at the one it is in.
 				w.section(x, cur, false)
 				return false
+			case "note":
+				if len(x.Args) == 2 {
+					if s, ok := text(x.Args[1]); ok {
+						w.add(cur, s)
+					}
+					return false
+				}
 			case "prose", "list":
 				for _, a := range x.Args {
 					if s, ok := text(a); ok {
@@ -180,7 +216,7 @@ func (w *walker) walk(n ast.Node, cur int) {
 				desc, _ := text(value(x.Elts[1]))
 				if name != "" {
 					w.items = append(w.items, item{kind: kindAPI, path: w.path, anchor: w.items[cur].anchor,
-						title: name, where: w.where(cur), text: plain(desc)})
+						title: name, where: w.where(cur), text: []string{desc}})
 				}
 				return false
 			}
@@ -297,19 +333,15 @@ func (w *walker) section(call *ast.CallExpr, cur int, anchored bool) {
 }
 
 // where says what the things inside the item at cur are in.
-func (w *walker) where(cur int) string {
+func (w *walker) where(cur int) []string {
 	if cur == 0 {
-		return w.title
+		return []string{w.title}
 	}
-	return w.title + " › " + w.items[cur].title
+	return []string{w.title, w.items[cur].title}
 }
 
 func (w *walker) add(cur int, s string) {
-	s = plain(s)
-	if w.items[cur].text != "" {
-		s = w.items[cur].text + " " + s
-	}
-	w.items[cur].text = s
+	w.items[cur].text = append(w.items[cur].text, s)
 }
 
 // value is the value of an element of a literal, written with its name or
@@ -373,4 +405,109 @@ func slug(title string) string {
 		return "section"
 	}
 	return b.String()
+}
+
+// textKey is the name of a text in the catalogs: eight hexadecimal digits
+// made from the English text (FNV-1a, 32 bits). It has to stay the same as
+// the function textKey of the tutor.
+func textKey(text string) string {
+	h := uint32(2166136261)
+	for i := 0; i < len(text); i++ {
+		h = (h ^ uint32(text[i])) * 16777619
+	}
+	return fmt.Sprintf("%08x", h)
+}
+
+// said says which arguments of a function of the tutor are texts shown to
+// the reader, and so translated: from the first listed on, when rest.
+var said = map[string]struct {
+	args []int
+	rest bool
+}{
+	"page": {args: []int{0, 1}}, "lesson": {args: []int{1, 2}}, "section": {args: []int{0}},
+	"prose": {args: []int{0}, rest: true}, "list": {args: []int{0}, rest: true}, "props": {args: []int{0}},
+	"tr": {args: []int{0}}, "tr0": {args: []int{0}}, "said": {args: []int{0}}, "saidInline": {args: []int{0}},
+	"button": {args: []int{0}}, "note": {args: []int{1}}, "named": {args: []int{2}},
+}
+
+// texts returns every text of the tutor that is shown to the reader, each
+// once, in the order of the source: the catalog first, then the files by
+// name. Two texts that would have the same key are an error.
+func texts(src *source) ([]string, error) {
+	var out []string
+	keys := map[string]string{}
+	var failure error
+	add := func(e ast.Expr) {
+		s, ok := text(e)
+		if !ok || strings.TrimSpace(s) == "" {
+			return
+		}
+		key := textKey(s)
+		if other, seen := keys[key]; seen {
+			if other != s && failure == nil {
+				failure = fmt.Errorf("two texts have the key %s: %q and %q", key, other, s)
+			}
+			return
+		}
+		keys[key] = s
+		out = append(out, s)
+	}
+	for _, p := range src.catalog.Elts {
+		part, ok := p.(*ast.CompositeLit)
+		if !ok || len(part.Elts) != 4 {
+			continue
+		}
+		add(part.Elts[1])
+		add(part.Elts[2])
+		if entries, ok := part.Elts[3].(*ast.CompositeLit); ok {
+			for _, e := range entries.Elts {
+				if entry, ok := e.(*ast.CompositeLit); ok {
+					for _, f := range entry.Elts {
+						if kv, ok := f.(*ast.KeyValueExpr); ok {
+							if key, ok := kv.Key.(*ast.Ident); ok && (key.Name == "title" || key.Name == "summary") {
+								add(kv.Value)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	if src.categories != nil {
+		for _, c := range src.categories.Elts {
+			if lit, ok := c.(*ast.CompositeLit); ok && len(lit.Elts) == 3 {
+				add(lit.Elts[1])
+				add(lit.Elts[2])
+			}
+		}
+	}
+	for _, file := range src.files {
+		ast.Inspect(file, func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.CallExpr:
+				name, ok := x.Fun.(*ast.Ident)
+				if !ok {
+					return true
+				}
+				if how, ok := said[name.Name]; ok {
+					for _, i := range how.args {
+						if i < len(x.Args) {
+							add(x.Args[i])
+						}
+					}
+					if last := how.args[len(how.args)-1]; how.rest && len(x.Args) > last {
+						for _, a := range x.Args[last+1:] {
+							add(a)
+						}
+					}
+				}
+			case *ast.CompositeLit:
+				if t, ok := x.Type.(*ast.Ident); ok && t.Name == "prop" && len(x.Elts) == 2 {
+					add(value(x.Elts[1]))
+				}
+			}
+			return true
+		})
+	}
+	return out, failure
 }

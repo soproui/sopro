@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/soproui/sopro/core"
+	"github.com/soproui/sopro/html"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
 )
@@ -17,7 +18,7 @@ import (
 
 // lesson lays out one lesson of the path.
 func lesson(n int, title, goal string, body ...ui.Component) ui.Component {
-	return page(strconv.Itoa(n)+". "+title, goal, body...)
+	return pageOf([]core.Component{html.Text(strconv.Itoa(n) + ". "), said(title)}, goal, body...)
 }
 
 // further closes a lesson with the pages that go deeper into it.
@@ -360,7 +361,7 @@ core.Switch(customer.State(), func(s client.State) core.Component {
 				"Who the user is and what they may do is decided by the server, on every request. What the page hides can still be asked for by hand.",
 				"The server can be written in anything. Sopro asks for JSON over HTTP and needs nothing else from it.",
 			),
-			ui.Alert(ui.Info, ui.Text("This tutor has no server behind it, so the code of this lesson is not running here. The reference application in the repository does all of it against an example API.")),
+			note(ui.Info, "This tutor has no server behind it, so the code of this lesson is not running here. The reference application in the repository does all of it against an example API."),
 		),
 		further("data", "remote", "upload"),
 	)

@@ -14,11 +14,13 @@ func home() ui.Component {
 	return page("Sopro UI",
 		"Write the interface of a web application in Go. It compiles to WebAssembly, builds real HTML and CSS, and ships no JavaScript framework.",
 		ui.HBox(
-			ui.Button("Start now").Variant(ui.Primary).Attr("data-testid", "start-now").OnClick(func() { navigate("/learn/meet") }),
-			ui.Button("Explore the components").OnClick(func() { navigate("/library") }),
-			html.A(html.Text("Source on GitHub")).Class("doc-out").Attr("href", "https://github.com/soproui/sopro").Attr("rel", "noopener"),
+			button("Start now").Variant(ui.Primary).Attr("data-testid", "start-now").OnClick(func() { navigate("/learn/meet") }),
+			button("Explore the components").OnClick(func() { navigate("/library") }),
+			html.A(said("Source on GitHub")).Class("doc-out").Attr("href", "https://github.com/soproui/sopro").Attr("rel", "noopener"),
 		).Gap(12).Align(ui.AlignCenter).Wrap(),
-		ui.Alert(ui.Warning, ui.Text("Sopro is a research project, at version "+sopro.Version+". Nothing here is stable yet, and it has not been tested with screen readers or on real mobile devices.")),
+		ui.Alert(ui.Warning, html.Span(
+			said("Sopro is a research project, at version"), html.Text(" "+sopro.Version+". "),
+			said("Nothing here is stable yet, and it has not been tested with screen readers or on real mobile devices."))),
 		section("What it looks like",
 			prose("An interface is a tree of components described in Go. State lives in signals, and a change to a signal updates only the elements that show it. This counter is running on this page:"),
 			example(
@@ -62,21 +64,21 @@ func Counter() ui.Component {
 // weights is the table of what the examples of the repository weigh.
 func weights() ui.Component {
 	rows := [][2]string{
-		{"A counter", "29 KB"},
-		{"A page with a few components", "34 KB"},
-		{"An administrative shell with a menu and three layouts", "77 KB"},
-		{"A CRUD with routes, a form and a paginated table", "131 KB"},
-		{"The reference application: sign-in, customers, orders, reports, files", "252 KB"},
+		{tr0("A counter"), "29 KB"},
+		{tr0("A page with a few components"), "34 KB"},
+		{tr0("An administrative shell with a menu and three layouts"), "77 KB"},
+		{tr0("A CRUD with routes, a form and a paginated table"), "131 KB"},
+		{tr0("The reference application: sign-in, customers, orders, reports, files"), "252 KB"},
 	}
 	body := html.Tbody()
 	for _, r := range rows {
-		body.Add(html.Tr(html.Th(html.Text(r[0])).Attr("scope", "row"), html.Td(html.Text(r[1])).Class("doc-num")))
+		body.Add(html.Tr(html.Th(said(r[0])).Attr("scope", "row"), html.Td(html.Text(r[1])).Class("doc-num")))
 	}
 	return html.Div(html.Table(
-		html.El("caption", html.Text("Size of a first visit")).Class("sopro-sr-only"),
+		html.El("caption", said("Size of a first visit")).Class("sopro-sr-only"),
 		html.Thead(html.Tr(
-			html.Th(html.Text("Application")).Attr("scope", "col"),
-			html.Th(html.Text("First visit")).Attr("scope", "col").Class("doc-num"),
+			html.Th(said("Application")).Attr("scope", "col"),
+			html.Th(said("First visit")).Attr("scope", "col").Class("doc-num"),
 		)),
 		body,
 	).Class("sopro-table", "doc-props")).Class("sopro-table-wrap").Attr("data-testid", "weights")

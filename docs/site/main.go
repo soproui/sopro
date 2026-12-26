@@ -7,6 +7,8 @@
 package main
 
 import (
+	"strconv"
+
 	"github.com/soproui/sopro"
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
@@ -64,8 +66,9 @@ func main() {
 	}
 	loadCatalog()
 	all := append(routes(), router.NotFound(func(p router.Params) core.Component {
-		return page("Page not found", "There is no documentation page at "+p.Get("path")+".",
-			ui.HBox(ui.Button("Go to the first page").Variant(ui.Primary).OnClick(func() { navigate("/") })))
+		return page("Page not found", "There is no page of the documentation at this address.",
+			html.P(html.Code(html.Text(p.Get("path"))).Class("doc-inline")),
+			ui.HBox(button("Go to the first page").Variant(ui.Primary).OnClick(func() { navigate("/") })))
 	}))
 	app = router.New(all...)
 	loadMenu(app.Path().Get())
@@ -73,20 +76,38 @@ func main() {
 	// page was reached: a link, the back button, an address typed.
 	reactive.NewEffect(reactive.NewScope(), func() { reveal(app.Path().Get()) }, app.Path())
 
-	// The texts of the tutor are in English in its source; package i18n
-	// holds its language and the texts of the examples that have others.
+	// The tutor is written in English, and its other languages are catalogs
+	// that give each English text in them (see tr.go). The language is the
+	// one in the address (?lang=es), for that visit only; or the one chosen
+	// before; or the first the browser asks for that the tutor has.
 	i18n.Start(i18n.Config{
 		Languages: []string{"en", "es", "pt-BR"},
 		Load:      i18n.Files("/static/i18n"),
-		Remember:  "sopro-docs-language",
+		Remember:  languageKey,
+		Initial:   router.QueryValue(dom.Search(), "lang"),
+		Changed:   func(lang string) { ui.SetLocale(locales[lang]) },
 	}, func(error) { mount(root) })
 	select {} // keep the program alive to receive events
 }
 
+// languageKey is where the language the reader chose is kept.
+const languageKey = "sopro-docs-language"
+
+// shell changes when what takes its texts at creation has to be created
+// again: with the language, and when a change of language fails.
+var (
+	shellRev = reactive.NewSignal(0)
+	shell    = reactive.NewComputed(nil, func() string {
+		return i18n.Language().Get() + " " + strconv.Itoa(shellRev.Get())
+	}, i18n.Language(), shellRev)
+)
+
 // mount builds the tutor, once its language is known.
 func mount(root dom.Node) {
+	filterBox := html.Input("text").Class("sopro-input", "sopro-sidebar-hide", "doc-filter").
+		Attr("data-testid", "filter").On("input", func(e dom.Event) { filter.Set(e.Value()) })
 	core.Mount(root, ui.Box(
-		admin.SkipLink("Skip to content"),
+		core.Switch(i18n.Language(), func(string) core.Component { return admin.SkipLink(tr("Skip to content")) }),
 		ui.HBox(
 			admin.Sidebar(
 				// The word in the logo is dark; the dark scheme has its own file.
@@ -97,28 +118,17 @@ func mount(root dom.Node) {
 					}
 					return html.Img(dom.Href(file), "Sopro UI").Class("doc-logo", "sopro-sidebar-hide").
 						Attr("width", "150").Attr("height", "32")
-				}), html.P(html.Text(versionLine())).Class("doc-version", "sopro-sidebar-hide").Attr("data-testid", "version")).Padding(8),
-				html.Input("text").Class("sopro-input", "sopro-sidebar-hide", "doc-filter").
-					Attr("placeholder", "Filter pages").Attr("aria-label", "Filter pages").Attr("data-testid", "filter").
-					On("input", func(e dom.Event) { filter.Set(e.Value()) }),
-				core.Switch(filter, menu),
+				}), versionLine()).Padding(8),
+				// The field keeps what was typed in it across a change of
+				// language: only its name changes.
+				core.Func(func(ctx *core.Context) core.Component {
+					name := reactive.NewComputed(ctx.Scope(), func() string { return tr("Filter pages") }, i18n.Language())
+					return filterBox.BindAttr("placeholder", name).BindAttr("aria-label", name)
+				}),
+				core.Switch(i18n.Language(), func(string) core.Component { return core.Switch(filter, menu) }),
 			).Collapsed(collapsed).MobileDrawer(drawer).Width(ui.Px(250)),
 			ui.VBox(
-				admin.AppBar(
-					ui.IconButton(icons.Menu()).Label("Toggle menu").Variant(ui.Ghost).
-						OnClick(admin.ToggleSidebar(collapsed, drawer)),
-					ui.Text("Documentation").Muted(),
-					ui.Spacer(),
-					searchButton(),
-					core.Switch(dark, func(on bool) ui.Component {
-						if on {
-							return ui.IconButton(icons.Sun()).Label("Use the light scheme").Variant(ui.Ghost).
-								Attr("data-testid", "scheme").OnClick(func() { setDark(false) })
-						}
-						return ui.IconButton(icons.Moon()).Label("Use the dark scheme").Variant(ui.Ghost).
-							Attr("data-testid", "scheme").OnClick(func() { setDark(true) })
-					}),
-				).Sticky(),
+				core.Switch(shell, func(string) core.Component { return appBar() }),
 				admin.Content(app.Outlet()),
 			).Grow(1).MinWidth(ui.Px(0)),
 		).MinHeight(ui.VH(100)),
@@ -126,6 +136,51 @@ func mount(root dom.Node) {
 		search(),
 	))
 	dom.SetTimeout(0, toAnchor)
+}
+
+// appBar is the bar at the top of every page: the menu, the search, the
+// language and the scheme.
+func appBar() core.Component {
+	return admin.AppBar(
+		ui.IconButton(icons.Menu()).Label(tr("Toggle menu")).Variant(ui.Ghost).
+			OnClick(admin.ToggleSidebar(collapsed, drawer)),
+		ui.Text(tr("Documentation")).Muted().Class("doc-bar-title"),
+		ui.Spacer(),
+		searchButton(),
+		languageSelect(),
+		core.Switch(dark, func(on bool) ui.Component {
+			if on {
+				return ui.IconButton(icons.Sun()).Label(tr("Use the light scheme")).Variant(ui.Ghost).
+					Attr("data-testid", "scheme").OnClick(func() { setDark(false) })
+			}
+			return ui.IconButton(icons.Moon()).Label(tr("Use the dark scheme")).Variant(ui.Ghost).
+				Attr("data-testid", "scheme").OnClick(func() { setDark(true) })
+		}),
+	).Sticky()
+}
+
+// languageSelect changes the language of the tutor. The page, where it is
+// scrolled to and what was done in its examples stay.
+func languageSelect() core.Component {
+	current := i18n.Language().Get()
+	sel := html.El("select").Class("sopro-input", "doc-language").
+		Attr("aria-label", tr("Language")).Attr("data-testid", "language")
+	for _, lang := range i18n.Languages() {
+		option := html.El("option", html.Text(languageNames[lang])).Attr("value", lang).Attr("lang", lang)
+		if lang == current {
+			option.Attr("selected", "")
+		}
+		sel.Add(option)
+	}
+	return sel.On("change", func(e dom.Event) {
+		i18n.Set(e.Value(), func(err error) {
+			if err != nil {
+				// The language stays: the bar is made again to say so.
+				toasts.Error(tr("The texts of this language could not be loaded"))
+				shellRev.Set(shellRev.Get() + 1)
+			}
+		})
+	})
 }
 
 // The site's appearance: a scheme and one of the ready-made themes.
@@ -163,12 +218,12 @@ func applyTheme(name string) {
 
 // versionLine says which Sopro this tutor was built from: the version of
 // the source and, when the build was given one, its revision.
-func versionLine() string {
-	line := "v" + sopro.Version
+func versionLine() ui.Component {
+	line := html.P(html.Text("v"+sopro.Version+" · ")).Class("doc-version", "sopro-sidebar-hide").Attr("data-testid", "version")
 	if meta, ok := dom.Query(`meta[name="sopro-revision"]`); ok {
 		if rev := meta.Attr("content"); rev != "" {
-			return line + " · " + rev
+			return line.Add(html.Text(rev))
 		}
 	}
-	return line + " · local build"
+	return line.Add(said("local build"))
 }

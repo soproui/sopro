@@ -921,6 +921,7 @@ admin.Breadcrumb(
 admin.NotificationBell(unread).OnClick(openInbox)`),
 			list(
 				"`Sidebar` can be collapsed to icons, placed on the right, and becomes a drawer below 768px.",
+				"Collapsed, the sidebar shows the top of the menu only: give each `NavGroup` and each `NavItem` there an icon, or its first letter is shown. The items of a group appear in a panel beside the sidebar while the pointer or the focus is on the group; on a touch screen, a touch on the group shows them.",
 				"`NavMenu` marks the current page with `aria-current`, following a reactive path such as the router's.",
 				"`NavGroup` is a collapsible section; `UserMenu` is an avatar that opens a menu.",
 				"`NavGroup(...).Open(signal)` keeps whether the group is open in a signal of yours: to open the group of the current page, or to remember what the user opened. The menu of this site does both.",

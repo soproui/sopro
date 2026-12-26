@@ -3,6 +3,10 @@
 // a built application.
 "use strict";
 
+// The tutor opens in the language the browser asks for, and the scenarios
+// are written against its English. This runs before the application starts.
+try { localStorage.setItem("sopro-docs-language", "en"); } catch (e) { /* no storage: the default is English */ }
+
 const post = (data) =>
   fetch("/__result", { method: "POST", body: JSON.stringify(data) });
 // Safari's stack does not include the message, so both are sent.

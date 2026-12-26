@@ -10,9 +10,6 @@ import (
 	"github.com/soproui/sopro/ui"
 )
 
-// languageNames are the languages of the tutor as each one calls itself.
-var languageNames = map[string]string{"en": "English", "es": "Español", "pt-BR": "Português"}
-
 func translationsPage() ui.Component {
 	// The texts of the example are a namespace: a file of its own for each
 	// language, asked for when this page is first opened.
@@ -34,7 +31,7 @@ func translationsPage() ui.Component {
 					buttons = append(buttons, b)
 				}
 				return ui.HBox(buttons...).Gap(8).Wrap().Attr("role", "group").
-					Attr("aria-label", "Language of the example").Attr("data-testid", "i18n-languages")
+					Attr("aria-label", tr("Language")).Attr("data-testid", "i18n-languages")
 			}),
 			ui.Card(
 				html.H3(i18n.Text("demo:title")).Class("sopro-heading"),
@@ -94,6 +91,7 @@ func main() {
 }`),
 			list(
 				"The language is the one the user chose before, when `Remember` is set; or the first language asked of the browser that the application has, where `pt` and `pt-PT` find `pt-BR`; or the first of `Languages`.",
+				"`Initial` is a language asked for in this visit by other means, such as the address of the page. It comes before the others and is not kept: a link someone shared does not change what the reader prefers.",
 				"Only the catalog of that language is asked for, and the one of the first language, for what is missing. The others are loaded if the user changes to them.",
 				"The interface is built when the texts are there. With an error, a catalog that did not come, the application can still be shown: its texts are then the ones that did come, or their keys.",
 				"`Changed` is where the components get their language: package `i18n` holds the texts of the application, and `ui.SetLocale` the ones of the components and the format of dates and numbers.",
@@ -103,7 +101,7 @@ func main() {
 		section("Texts that follow the language",
 			prose("`i18n.T` gives the text at the moment it is called. `i18n.Text` is a component that shows the text and changes it in place when the language changes: nothing around it is built again, so what the user typed, opened or counted stays. Add items to the basket and change the language."),
 			example(
-				core.If(ready, basket, ui.Text("Loading the texts of the example…").Muted()),
+				core.If(ready, basket, html.P(said("Loading the texts of the example…")).Class("doc-muted")),
 				`
 count := reactive.NewSignal(2)
 
@@ -148,11 +146,21 @@ i18n.T("orders:title")`),
 				"The direction of the text. A language written from right to left needs `dir=\"rtl\"` on the page, which the application sets; the components follow it, but this was only tried with the layout, not with a whole translation.",
 			),
 		),
+		section("How this tutor is translated",
+			prose("The buttons of the example above change the language of the whole tutor, as the choice at the top of the page does: the tutor is an application with three languages. Its pages are written once, in English, in Go; the catalog of another language gives, for each English text, the same text in it, found by a key made from the English one."),
+			list(
+				"A paragraph, a title or a line of a table follows the language where it is, so the page is not built again: what was typed in a playground stays, and so does where the page was scrolled to. The code and what runs in the examples are the same in every language.",
+				"The menu, the trail above a page and the bar at the top are made of components that take their texts when created: those are created again.",
+				"An address may ask for a language: `?lang=es` opens the page in Spanish for that visit and leaves the choice of the reader as it was.",
+				"A tool reads the texts from the source of the pages, and a test fails when a language lacks one of them or lost a piece of code that the English text has. The Spanish and the Portuguese were not reviewed by a person.",
+			),
+		),
 		props("Package i18n",
 			prop{"i18n.Start(config, ready)", "Chooses the language, loads its texts and calls `ready`."},
 			prop{"Config.Languages", "The languages of the application. The first is the default and where a missing text is taken from."},
 			prop{"Config.Load", "How a catalog is brought. `i18n.Files(dir)` reads `dir/<language>.json` and `dir/<language>/<namespace>.json`."},
 			prop{"Config.Remember", "The key under which the choice is kept in the browser. Empty keeps nothing."},
+			prop{"Config.Initial", "A language asked for in this visit, such as one in the address. It is used when the application has it, and is not kept."},
 			prop{"Config.Changed", "Called with the language at the start and at each change, before the texts on screen follow."},
 			prop{"i18n.T(key, args)", "The text of a key now, with the values of `i18n.Args` in it."},
 			prop{"i18n.Text(key, args)", "A component with the text of a key, which follows the language."},

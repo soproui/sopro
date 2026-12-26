@@ -19,9 +19,14 @@ import (
 // page lays out one documentation page: its title, what it is about, its
 // sections, and beside them, where there is room, the list of the sections.
 func page(title, lead string, body ...ui.Component) ui.Component {
+	return pageOf([]core.Component{said(title)}, lead, body...)
+}
+
+// pageOf is page for a title that is more than one text.
+func pageOf(title []core.Component, lead string, body ...ui.Component) ui.Component {
 	head := []ui.Component{
-		ui.Heading(title).Level(1).Attr("data-testid", "page-title"),
-		html.P(html.Text(lead)).Class("doc-lead"),
+		html.H1(title...).Class("sopro-heading").Attr("data-testid", "page-title"),
+		html.P(said(lead)).Class("doc-lead"),
 	}
 	var sections []*sectionEl
 	taken := map[string]bool{}
@@ -58,15 +63,19 @@ func section(title string, body ...ui.Component) ui.Component {
 //
 //go:noinline
 func (s *sectionEl) Mount(ctx *core.Context) dom.Node {
-	heading := ui.Heading(s.title).Level(2)
+	heading := html.H2(said(s.title)).Class("sopro-heading")
 	var top ui.Component = heading
 	if s.id != "" {
+		// The address of a section comes from its title in English, so it
+		// is the same in every language.
 		heading.Attr("id", s.id)
 		// In hash mode the "#" holds the address of the page, so a section
 		// cannot have one.
 		if !hashRoutes() {
-			top = html.Div(heading, html.A(html.Text("#")).Class("doc-anchor").
-				Attr("href", "#"+s.id).Attr("aria-label", "Link to the section "+s.title)).Class("doc-heading")
+			link := html.A(html.Text("#")).Class("doc-anchor").Attr("href", "#"+s.id)
+			top = html.Div(heading, named(link, "aria-label", s.title, func(title string) string {
+				return tr("Link to the section") + " " + title
+			})).Class("doc-heading")
 		}
 	}
 	return ui.VBox(append([]ui.Component{top}, s.body...)...).Gap(12).Mount(ctx)
@@ -77,9 +86,9 @@ func (s *sectionEl) Mount(ctx *core.Context) dom.Node {
 func index(sections []*sectionEl) ui.Component {
 	list := html.Ul()
 	for _, s := range sections {
-		link := html.A(html.Text(s.title)).Attr("href", "#"+s.id)
+		link := html.A(said(s.title)).Attr("href", "#"+s.id)
 		if hashRoutes() {
-			link = html.A(html.Text(s.title)).Attr("href", dom.Href(dom.Path())).On("click", func(e dom.Event) {
+			link = html.A(said(s.title)).Attr("href", dom.Href(dom.Path())).On("click", func(e dom.Event) {
 				e.PreventDefault()
 				if target, ok := dom.Query("#" + s.id); ok {
 					target.ScrollIntoView()
@@ -88,8 +97,8 @@ func index(sections []*sectionEl) ui.Component {
 		}
 		list.Add(html.Li(link))
 	}
-	return html.Nav(html.P(html.Text("On this page")).Class("doc-index-title"), list).
-		Class("doc-index").Attr("aria-label", "On this page").Attr("data-testid", "index")
+	return named(html.Nav(html.P(said("On this page")).Class("doc-index-title"), list).
+		Class("doc-index").Attr("data-testid", "index"), "aria-label", "On this page", nil)
 }
 
 // hashRoutes reports whether the tutor was built with -routes hash.
@@ -119,7 +128,7 @@ func slug(title string) string {
 
 // prose is a paragraph. Text between backticks is shown as code.
 func prose(text string) ui.Component {
-	return html.P(inline(text)...).Class("doc-prose")
+	return html.P(saidInline(text)).Class("doc-prose")
 }
 
 func inline(text string) []core.Component {
@@ -140,7 +149,7 @@ func inline(text string) []core.Component {
 func list(items ...string) ui.Component {
 	ul := html.Ul().Class("doc-list")
 	for _, item := range items {
-		ul.Add(html.Li(inline(item)...))
+		ul.Add(html.Li(saidInline(item)))
 	}
 	return ul
 }

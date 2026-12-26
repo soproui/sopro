@@ -32,6 +32,8 @@
 .doc-search-keys { padding: 1px 6px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-sm); font: inherit; font-size: 0.8em; }
 @media (max-width: 639px) { .doc-search-text, .doc-search-keys { display: none; } .doc-search { border-color: transparent; background: none; } }
 .doc-muted { margin: 0; color: var(--sopro-muted); font-size: 0.9em; }
+.doc-language { flex: none; width: auto; }
+@media (max-width: 639px) { .doc-bar-title { display: none; } }
 .doc-out { color: var(--sopro-primary); }
 .doc-out:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
 .doc-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }

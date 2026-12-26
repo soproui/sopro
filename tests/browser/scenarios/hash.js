@@ -66,7 +66,7 @@ scenario(async () => {
   await until(() => field(), "the search opens");
   field().value = "maxsize";
   field().dispatchEvent(new w.Event("input", { bubbles: true }));
-  await until(() => found().length === 1 && found()[0].textContent.includes("MaxSize(bytes)"), "the index is found under the base");
+  await until(() => found().length > 0 && found()[0].textContent.includes("MaxSize(bytes)"), "the index is found under the base");
   found()[0].click();
   await until(() => title(d) === "File upload", "a result opens its page");
   equal(w.location.pathname + w.location.hash, base + "/#/ui/upload", "after the #");

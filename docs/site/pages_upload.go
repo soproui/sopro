@@ -117,7 +117,7 @@ none := reactive.NewComputed(sc, func() bool { return len(files.Get()) == 0 }, f
 				prop{"Previews()", "A small picture beside each image."},
 				prop{"Disabled(value)", "Stops choosing and removing, as while sending."},
 			),
-			ui.Alert(ui.Warning, ui.Text("Accept and MaxSize help the user and prove nothing: a request can be made without this page. The server checks the size and what the file really is.")),
+			note(ui.Warning, "Accept and MaxSize help the user and prove nothing: a request can be made without this page. The server checks the size and what the file really is."),
 		),
 	)
 }

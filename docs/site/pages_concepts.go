@@ -258,7 +258,7 @@ app.Guard(func(to router.Location) string {
     }
     return ""
 })`),
-			ui.Alert(ui.Warning, ui.Text("A guard decides what the interface shows. It is not access control: anything in a browser can be changed by its user, so the server must authorize every request.")),
+			note(ui.Warning, "A guard decides what the interface shows. It is not access control: anything in a browser can be changed by its user, so the server must authorize every request."),
 		),
 		section("A host that cannot answer every path",
 			code(`
@@ -312,7 +312,7 @@ ui.Button("Cancel").OnClick(up.Cancel)`),
 client.Download(api, "/reports/sales.pdf", "sales.pdf", func(err error) {
     // a refusal arrives here as a *client.StatusError, and nothing is saved
 })`),
-			ui.Alert(ui.Info, ui.Text("The whole download passes through the memory of the page. A large file, or one anyone may fetch, is better served by a plain link, which the browser streams to disk.")),
+			note(ui.Info, "The whole download passes through the memory of the page. A large file, or one anyone may fetch, is better served by a plain link, which the browser streams to disk."),
 			prose("The Files page of the reference application (`examples/reference`) uses all of it against the example API."),
 		),
 		section("Resource",
@@ -431,7 +431,7 @@ func accessibility() ui.Component {
 			prose("The browser tests audit the example applications, in Chrome and Safari, in the light and dark schemes: accessible names of controls, label and ARIA references, unique ids, landmarks, heading order, table headers, described errors, and the contrast of every visible text against what is painted behind it (4.5:1, or 3:1 for large text)."),
 		),
 		section("Not verified",
-			ui.Alert(ui.Warning, ui.Text("No screen reader has been used on these components, and no test presses real keys: keyboard behavior is exercised with synthetic events. Treat the points above as intent backed by structural checks, not as a conformance claim.")),
+			note(ui.Warning, "No screen reader has been used on these components, and no test presses real keys: keyboard behavior is exercised with synthetic events. Treat the points above as intent backed by structural checks, not as a conformance claim."),
 		),
 	)
 }

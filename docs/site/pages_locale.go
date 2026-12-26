@@ -3,6 +3,7 @@
 package main
 
 import (
+	"github.com/soproui/sopro/i18n"
 	"github.com/soproui/sopro/locale/es"
 	"github.com/soproui/sopro/locale/ptbr"
 	"github.com/soproui/sopro/reactive"
@@ -28,7 +29,7 @@ func localePage() ui.Component {
 						loc = &es.Locale
 					}
 					ui.SetLocale(loc)
-					defer ui.SetLocale(nil)
+					defer ui.SetLocale(locales[i18n.Language().Get()])
 
 					form := ui.NewForm()
 					page := reactive.NewSignal(2)

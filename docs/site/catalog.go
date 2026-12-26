@@ -8,6 +8,7 @@ import (
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
+	"github.com/soproui/sopro/i18n"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/router"
 	"github.com/soproui/sopro/ui"
@@ -240,29 +241,51 @@ func menu(query string) core.Component {
 		var items []core.Component
 		last := ""
 		for _, e := range p.entries {
-			if !ui.ContainsFold(e.title, query) {
+			if !ui.ContainsFold(tr(e.title), query) {
 				continue
 			}
 			if e.category != last {
 				last = e.category
-				items = append(items, html.Li(html.Text(categoryOf(e.category).title)).
+				items = append(items, html.Li(html.Text(tr(categoryOf(e.category).title))).
 					Class("doc-nav-category", "sopro-sidebar-hide"))
 			}
-			items = append(items, admin.NavItem(e.title, e.path))
+			items = append(items, admin.NavItem(tr(e.title), e.path))
 		}
 		if len(items) == 0 {
 			continue
 		}
-		group := admin.NavGroup(p.title, items...)
+		group := admin.NavGroup(tr(p.title), items...).Icon(partIcon(p.id))
 		if query == "" {
 			group.Open(opened[p.id])
 		}
 		groups = append(groups, group)
 	}
 	if len(groups) == 0 {
-		return ui.Box(ui.Text("No page matches.").Muted()).Padding(8).Attr("data-testid", "no-match")
+		return ui.Box(ui.Text(tr("No page matches.")).Muted()).Padding(8).Attr("data-testid", "no-match")
 	}
-	return admin.NavMenu(groups...).Label("Documentation").Current(app.Path()).OnNavigate(navigate)
+	return admin.NavMenu(groups...).Label(tr("Documentation")).Current(app.Path()).OnNavigate(navigate)
+}
+
+// partIcon is the icon of a part of the tutor, which is what a collapsed
+// menu shows of it.
+func partIcon(id string) core.Component {
+	switch id {
+	case "start":
+		return icons.Home()
+	case "learn":
+		return icons.Book()
+	case "fundamentals":
+		return icons.Code()
+	case "looks":
+		return icons.Sun()
+	case "applications":
+		return icons.Folder()
+	case "library":
+		return icons.Grid()
+	case "recipes":
+		return icons.Pencil()
+	}
+	return icons.Search()
 }
 
 // ---- Around a page ----
@@ -270,9 +293,12 @@ func menu(query string) core.Component {
 // framed puts a page between where it is in the tutor and the links to the
 // pages before and after it.
 func framed(e entry) ui.Component {
+	// The page is built once and its texts follow the language where they
+	// are. The trail and the links around it are made of components that
+	// take their texts when created: those are created again.
 	body := []ui.Component{}
-	if trail := crumbs(e); trail != nil {
-		body = append(body, trail)
+	if e.path != "/" {
+		body = append(body, core.Switch(i18n.Language(), func(string) core.Component { return crumbs(e) }))
 	}
 	if e.category != "" {
 		// A page of the library says where what it shows comes from.
@@ -283,7 +309,8 @@ func framed(e entry) ui.Component {
 		body = append(body, html.P(html.Code(html.Text(`import "github.com/soproui/sopro/`+pkg+`"`)).Class("doc-inline")).
 			Class("doc-import").Attr("data-testid", "import"))
 	}
-	body = append(body, e.render(), ui.Divider(), pager(e))
+	body = append(body, e.render(), ui.Divider(),
+		core.Switch(i18n.Language(), func(string) core.Component { return pager(e) }))
 	return ui.VBox(body...).Gap(24).Class("doc-page")
 }
 
@@ -292,19 +319,19 @@ func framed(e entry) ui.Component {
 func crumbs(e entry) ui.Component {
 	p := partOf[e.path]
 	if e.path == "/" || p == nil {
-		return nil
+		return ui.Box()
 	}
 	var trail []admin.CrumbEl
 	switch {
 	case p.id != "library":
-		trail = append(trail, admin.Crumb(p.title, ""))
+		trail = append(trail, admin.Crumb(tr(p.title), ""))
 	case e.path == "/library":
-		trail = append(trail, admin.Crumb(p.title, ""))
+		trail = append(trail, admin.Crumb(tr(p.title), ""))
 	default:
-		trail = append(trail, admin.Crumb(p.title, "/library"), admin.Crumb(categoryOf(e.category).title, ""))
+		trail = append(trail, admin.Crumb(tr(p.title), "/library"), admin.Crumb(tr(categoryOf(e.category).title), ""))
 	}
-	trail = append(trail, admin.Crumb(e.title, e.path))
-	return ui.Box(admin.Breadcrumb(trail...).Label("Where this page is").OnNavigate(navigate)).
+	trail = append(trail, admin.Crumb(tr(e.title), e.path))
+	return ui.Box(admin.Breadcrumb(trail...).Label(tr("Where this page is")).OnNavigate(navigate)).
 		Attr("data-testid", "crumbs")
 }
 
@@ -317,13 +344,13 @@ func pager(e entry) ui.Component {
 		}
 		if i > 0 {
 			prev := pages[i-1]
-			links = append(links, ui.Button("Previous: "+prev.title).Icon(icons.ChevronLeft()).
+			links = append(links, ui.Button(tr("Previous:")+" "+tr(prev.title)).Icon(icons.ChevronLeft()).
 				OnClick(func() { navigate(prev.path) }))
 		}
 		links = append(links, ui.Spacer())
 		if i < len(pages)-1 {
 			next := pages[i+1]
-			links = append(links, ui.Button("Next: "+next.title).Variant(ui.Primary).Attr("data-testid", "next").
+			links = append(links, ui.Button(tr("Next:")+" "+tr(next.title)).Variant(ui.Primary).Attr("data-testid", "next").
 				OnClick(func() { navigate(next.path) }))
 		}
 	}
@@ -335,8 +362,8 @@ func cards(entries []entry) *html.Element {
 	grid := html.Div().Class("doc-cards")
 	for _, e := range entries {
 		grid.Add(pageLink(e.path,
-			html.Span(html.Text(e.title)).Class("doc-card-title"),
-			html.Span(html.Text(e.summary)).Class("doc-card-text"),
+			html.Span(said(e.title)).Class("doc-card-title"),
+			html.Span(said(e.summary)).Class("doc-card-text"),
 		).Class("doc-card"))
 	}
 	return grid

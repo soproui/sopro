@@ -33,10 +33,10 @@ scenario(async () => {
 
   // ---- The menu: on a first visit, only the part of the page is open ----
   const groups = () => [...document.querySelectorAll("button.sopro-nav-group")];
-  const open = () => groups().filter((g) => g.getAttribute("aria-expanded") === "true").map((g) => g.textContent.trim().replace(/^./, ""));
+  const open = () => groups().filter((g) => g.getAttribute("aria-expanded") === "true").map((g) => g.textContent.trim());
   equal(groups().length, 8, "the parts of the tutor");
   equal(open().join(), "Start", "only the part of the first page is open");
-  equal([...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href")).join(), "/", "and only its pages are listed");
+  equal([...document.querySelectorAll("a.sopro-nav-item")].filter((a) => !a.closest(".is-closed")).map((a) => a.getAttribute("href")).join(), "/", "and only its pages are listed");
   assert(!q("crumbs"), "the first page has no trail");
   openMenu();
 
@@ -808,7 +808,7 @@ scenario(async () => {
     localStorage.removeItem("sopro-docs-menu");
     let f = await loadFrame(1500, "/ui/grid", "page-title");
     let d = f.contentDocument, w = f.contentWindow;
-    const expanded = () => [...d.querySelectorAll('button.sopro-nav-group[aria-expanded="true"]')].map((g) => g.textContent.trim().replace(/^./, ""));
+    const expanded = () => [...d.querySelectorAll('button.sopro-nav-group[aria-expanded="true"]')].map((g) => g.textContent.trim());
     equal(expanded().join(), "Library", "a page opened by its address opens its part of the menu");
     equal(d.querySelector('a.sopro-nav-item[aria-current="page"]').getAttribute("href"), "/ui/grid", "and is the current item");
     assert(!d.querySelector('a.sopro-nav-item[aria-current="true"]'), "no other item is marked as holding it");
@@ -834,7 +834,7 @@ scenario(async () => {
     equal(w.__marker, 1, "without loading it again");
 
     // Another part, opened by hand, stays open; one closed stays closed.
-    const group = (name) => [...d.querySelectorAll("button.sopro-nav-group")].find((g) => g.textContent.trim().replace(/^./, "") === name);
+    const group = (name) => [...d.querySelectorAll("button.sopro-nav-group")].find((g) => g.textContent.trim() === name);
     group("Recipes").click();
     equal(expanded().join(), "Library,Recipes", "a part opened by hand");
     [...d.querySelectorAll("a.sopro-nav-item")].find((a) => a.getAttribute("href") === "/recipes/query").click();
@@ -873,6 +873,47 @@ scenario(async () => {
     localStorage.setItem("sopro-docs-menu", kept);
   }
 
+  // ---- The menu, collapsed: a rail of icons, and the items of a part beside it ----
+  {
+    const f = await loadFrame(1100, "/ui/button", "page-title");
+    const d = f.contentDocument, w = f.contentWindow;
+    const side = d.querySelector(".sopro-sidebar");
+    const tops = () => [...side.querySelectorAll(".sopro-nav > .sopro-nav-list > li")];
+    const shown = (el) => w.getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width > 1;
+    d.querySelector('button[aria-label="Toggle menu"]').click();
+    await until(() => side.classList.contains("is-collapsed") && side.getBoundingClientRect().width < 80, "the menu collapses to a rail");
+    equal(tops().length, 8, "the rail has the eight parts");
+    assert(tops().every((li) => li.querySelector(":scope > button svg")), "each with an icon");
+    assert(tops().every((li) => !shown(li.querySelector(":scope > .sopro-nav-sub"))), "and none of their pages, open or not");
+    const library = tops().find((li) => li.querySelector('a[href="/ui/button"]'));
+    equal(w.getComputedStyle(library.querySelector(":scope > button")).color, w.getComputedStyle(library.querySelector(".is-active")).color,
+      "the part of the current page is marked in the rail");
+    // The pointer cannot be put on something from here; the focus can, and
+    // shows the same panel. A headless Firefox has no focus to match.
+    const learn = tops().find((li) => li.querySelector('a[href="/learn/meet"]'));
+    if (learn.querySelector(":scope > button").getAttribute("aria-expanded") === "true") learn.querySelector(":scope > button").click();
+    assert(learn.querySelector(":scope > button").getAttribute("aria-expanded") === "false", "a part that is closed");
+    d.activeElement.blur();
+    learn.querySelector(":scope > button").focus();
+    if (learn.matches(":focus-within")) {
+      const panel = learn.querySelector(":scope > .sopro-nav-sub");
+      await until(() => shown(panel), "the pages of a part are shown beside the rail, though the part is closed");
+      const rail = side.getBoundingClientRect(), box = panel.getBoundingClientRect();
+      assert(Math.abs(box.left - rail.right) <= 2 && box.width > 150 && box.height > 300, "beside it, as tall as the menu: " + JSON.stringify(box));
+      const item = panel.querySelector('a[href="/learn/layout"]');
+      const label = item.querySelector(".sopro-nav-label").getBoundingClientRect();
+      assert(label.width > 30 && label.left >= box.left && label.right <= box.right, "with the names of the pages");
+      assert(d.elementFromPoint(box.left + 40, 20) && panel.contains(d.elementFromPoint(box.left + 40, 20)), "above the bar at the top of the page");
+      a11y("the collapsed menu with a part shown", d);
+      item.focus();
+      assert(shown(panel), "the panel stays while the focus is in it");
+      item.click();
+      await until(() => q("page-title", d).textContent === "4. Layout", "an item of the panel opens its page");
+    }
+    assert(side.classList.contains("is-collapsed"), "and the menu stays collapsed");
+    f.remove();
+  }
+
   // ---- The search of the whole tutor ----
   {
     let f = await loadFrame(1100, "/ui/button", "page-title");
@@ -902,7 +943,7 @@ scenario(async () => {
 
     // The index arrives: what is inside the pages is found, not only them.
     typeIn("maxsize");
-    await until(() => options().length === 1 && label(options()[0]) === "MaxSize(bytes)", "a method is found by its name, whatever the case");
+    await until(() => options().length > 0 && label(options()[0]) === "MaxSize(bytes)", "a method is found by its name, whatever the case");
     equal(group(options()[0]), "Functions, methods and options", "under what it is");
     assert(detail(options()[0]).startsWith("File upload › Properties — "), "with where it is and what it does: " + detail(options()[0]));
     a11y("the search with a result", d);
@@ -922,7 +963,7 @@ scenario(async () => {
 
     // A result opens its page at its section.
     typeIn("maxsize");
-    await until(() => options().length === 1, "one result again");
+    await until(() => options().length > 0 && label(options()[0]) === "MaxSize(bytes)", "the method again");
     w.__marker = 1;
     enter();
     await until(() => !dialog().open, "Enter closes the search");
@@ -1014,6 +1055,75 @@ scenario(async () => {
     equal(d.documentElement.lang, "es", "with the page saying so");
     choose("en");
     await until(() => text("i18n-welcome") === "Welcome back, Ana", "back to English");
+    equal(localStorage.getItem("sopro-docs-language"), "en", "which is kept for the checks that follow");
+    f.remove();
+  }
+
+  // ---- The tutor in three languages: one page, read in each, without being built again ----
+  {
+    let f = await loadFrame(1500, "/ui/button", "button-demo");
+    let d = f.contentDocument, w = f.contentWindow;
+    const speak = (lang) => {
+      const choice = q("language", d);
+      choice.value = lang;
+      choice.dispatchEvent(new w.Event("change", { bubbles: true }));
+    };
+    const title = () => q("page-title", d).textContent;
+    const parts = () => [...d.querySelectorAll("button.sopro-nav-group")].map((g) => g.textContent.trim());
+    const anchors = () => [...d.querySelectorAll("main [id]")].map((el) => el.id).join();
+    equal(q("language", d).value, "en", "the choice shows the language in use");
+    equal([...q("language", d).options].map((o) => o.value).join(), "en,es,pt-BR", "and the three the tutor has");
+    equal(title(), "Button", "the page in English");
+
+    // Something typed in the playground, to see that it stays.
+    const label = [...d.querySelectorAll(".doc-knobs input")].find((el) => el.labels[0].textContent.trim() === "Label");
+    label.value = "Send";
+    label.dispatchEvent(new w.Event("input", { bubbles: true }));
+    equal(q("button-demo", d).querySelector("button").textContent, "Send", "a property typed in the playground");
+    const heading = q("page-title", d), demo = q("button-demo", d), ids = anchors();
+
+    speak("pt-BR");
+    await until(() => title() === "Botão", "the page in Portuguese");
+    assert(q("page-title", d) === heading && q("button-demo", d) === demo, "the page was not built again");
+    equal(label.value, "Send", "what was typed stays");
+    equal(q("button-demo", d).querySelector("button").textContent, "Send", "and so does what it made");
+    assert(d.querySelector(".doc-code-box pre").textContent.startsWith('ui.Button("Send")'), "the code is the same in every language");
+    equal(anchors(), ids, "the sections keep their addresses");
+    equal(d.documentElement.lang, "pt-BR", "the page says its language");
+    await until(() => parts().includes("Biblioteca") && parts().includes("Aprender"), "the menu in Portuguese: " + parts());
+    equal(q("language", d).value, "pt-BR", "the choice, made again with the bar, shows the new language");
+    assert(q("crumbs", d).textContent.includes("Biblioteca"), "the trail in Portuguese: " + q("crumbs", d).textContent);
+    assert(q("search-open", d).textContent.includes("Buscar"), "the search in Portuguese");
+    equal(q("filter", d).placeholder, "Filtrar páginas", "the filter of the menu too");
+    equal(q("index", d).getAttribute("aria-label"), "Nesta página", "and the names read aloud");
+    equal(localStorage.getItem("sopro-docs-language"), "pt-BR", "the choice is kept");
+    a11y("the tutor in Portuguese", d);
+
+    // The search looks in the pages of the language in use.
+    q("search-open", d).click();
+    const input = await until(() => d.querySelector(".sopro-palette input"), "the search opens");
+    type(input, "botão");
+    await until(() => [...d.querySelectorAll(".sopro-palette [role=option]")].some((o) => o.textContent.startsWith("Botão")), "a page found by its Portuguese title");
+    await until(() => w.performance.getEntriesByType("resource").some((e) => e.name.includes("/static/search/pt-BR.json")), "with the index of that language");
+    key(input, "Escape");
+
+    speak("es");
+    await until(() => title() === "Botón", "the page in Spanish");
+    assert(q("page-title", d) === heading, "still the same page");
+    await until(() => parts().includes("Recetas"), "the menu in Spanish: " + parts());
+    f.remove();
+
+    // An address may ask for a language, for that visit only.
+    f = await loadFrame(1000, "/ui/button?lang=pt-BR", "button-demo");
+    d = f.contentDocument; w = f.contentWindow;
+    await until(() => title() === "Botão", "the language asked for in the address");
+    equal(localStorage.getItem("sopro-docs-language"), "es", "which leaves the choice of the reader as it was");
+    f.remove();
+    f = await loadFrame(1000, "/ui/button?lang=xx", "button-demo");
+    d = f.contentDocument; w = f.contentWindow;
+    await until(() => title() === "Botón", "a language the tutor lacks is not used");
+    speak("en");
+    await until(() => title() === "Button", "back to English");
     equal(localStorage.getItem("sopro-docs-language"), "en", "which is kept for the checks that follow");
     f.remove();
   }

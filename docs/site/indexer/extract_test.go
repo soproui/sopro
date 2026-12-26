@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bytes"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -19,7 +17,7 @@ func TestExtract(t *testing.T) {
 	}
 	var got []string
 	for _, it := range items {
-		got = append(got, strings.Join([]string{it.kind, it.path, it.anchor, it.title, it.where, it.text}, "|"))
+		got = append(got, strings.Join(it.row(func(s string) string { return s }), "|"))
 	}
 	want := []string{
 		// A page: its part, and its summary followed by what it is about
@@ -61,49 +59,55 @@ func TestExtractSaysWhatIsMissing(t *testing.T) {
 	}
 }
 
-// The index in the repository is the one the pages of today give. When
-// this fails, run: go run ./docs/site/indexer
-func TestTheIndexIsUpToDate(t *testing.T) {
-	src, err := read("..")
+func TestTexts(t *testing.T) {
+	src, err := read(filepath.Join("testdata", "tutor"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, err := extract(src)
+	all, err := texts(src)
 	if err != nil {
 		t.Fatal(err)
 	}
-	have, err := os.ReadFile(filepath.Join("..", "static", "search.json"))
-	if err != nil {
-		t.Fatal(err)
+	want := []string{
+		// The catalog, then the files: every text shown, once, as written.
+		"Start", "Where to begin.", "Home", "What it is.", "Button", "Variants and sizes.",
+		"Learn", "Lessons.", "6. Forms", "A field and a check.",
+		"Sopro", "An interface written in `Go`.", "Text before any section.", "What you get",
+		"One  file.", "No `JavaScript` to write.", "Inside", "A section in a section.", "Go further",
+		"Use", "`ui.Primary` for the main action.", "Called on click.", "A native button.",
+		"Playground", "Written by a function of the tutor.", "Forms", "A field, a control and a check.",
+		"Não é só inglês", "Ação", "Wrapped", "No address of its own.",
 	}
-	if !bytes.Equal(have, encode(items)) {
-		t.Fatal("docs/site/static/search.json is out of date: run go run ./docs/site/indexer")
+	if strings.Join(all, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("texts:\n%s\nwant:\n%s", strings.Join(all, "\n"), strings.Join(want, "\n"))
 	}
-	// Every page is found, and a section is found once at each address.
-	seen := map[string]bool{}
-	pages := 0
-	for _, it := range items {
-		switch {
-		case it.kind == kindPage:
-			pages++
-		case it.kind == kindSection && it.anchor != "" && it.where == pageOf(items, it.path):
-			key := it.path + "#" + it.anchor
-			if seen[key] {
-				t.Errorf("two sections at %s", key)
-			}
-			seen[key] = true
-		}
-	}
-	if pages < 50 {
-		t.Errorf("%d pages in the index", pages)
+	if textKey("Start") != "0ae8097f" || len(textKey("")) != 8 {
+		t.Fatalf("textKey(Start) = %s", textKey("Start"))
 	}
 }
 
-func pageOf(items []item, path string) string {
-	for _, it := range items {
-		if it.kind == kindPage && it.path == path {
-			return it.title
+func TestATranslationKeepsTheCode(t *testing.T) {
+	for _, c := range []struct {
+		source, text string
+		ok           bool
+	}{
+		{"Use `ui.Button` for an action.", "Use `ui.Button` para uma ação.", true},
+		{"`a` before `b`", "`b` depois de `a`", true},
+		{"No code.", "Sem código.", true},
+		{"Use `ui.Button`.", "Use ui.Button.", false},
+		{"Use `ui.Button`.", "Use `ui.Botão`.", false},
+	} {
+		if err := sameCode(c.source, c.text); (err == nil) != c.ok {
+			t.Errorf("sameCode(%q, %q) = %v", c.source, c.text, err)
 		}
 	}
-	return ""
+}
+
+// The files in the repository are the ones the pages of today give, and
+// every text of the tutor is in every language. When this fails, run
+// go run ./docs/site/indexer, and translate what -missing lists.
+func TestTheFilesAreUpToDate(t *testing.T) {
+	if err := run("..", true, "", "", ""); err != nil {
+		t.Fatal(err)
+	}
 }

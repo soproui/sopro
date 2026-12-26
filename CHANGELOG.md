@@ -14,6 +14,9 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - The directory `static` of an application accepts `.json`: data the application asks for when it needs it.
 - Package `i18n`: the texts of an application in more than one language. A catalog is a JSON file for each language, asked for when the language is chosen (`i18n.Files`), with groups of keys, values put where a text says `{name}`, plurals by the rule of the language, and a part of the texts in a file of its own (`i18n.Need`). `i18n.Start` chooses the language the user chose before, or the first the browser asks for that the application has, or the default; `i18n.T` gives a text, `i18n.Text` and `i18n.Bind` give one that follows `i18n.Set` in place, and a text missing in a language comes from the first one. An application that does not import the package does not carry it.
 - Package `locale/es`: the texts of the components, dates and numbers in Spanish.
+- The tutor is in English, Spanish and Brazilian Portuguese. A choice at the top of every page changes the language where the reader is: the texts follow in place, so the page, where it was scrolled to and what was typed in a playground stay. It opens in the language chosen before, or in the one the browser asks for; `?lang=es` in an address opens a language for that visit only. The search has an index for each language. The pages are written once, in English: the catalog of a language gives each English text in it, `docs/site/indexer` writes the catalogs and the indexes from the source, and a test fails when a text lacks a translation. The translations were not reviewed by a person.
+- `i18n.Config.Initial`: a language asked for in this visit, such as one in the address, which is not kept as the choice of the user.
+- `icons.Book()` and `icons.Grid()`.
 - `dom.Languages()`, the languages the user asked the browser for, and `json.Decoder.IsObject()`.
 - `dom.Anchor()`, what is after the `#` of the address, and `dom.Node.ScrollIntoView()`.
 
@@ -26,6 +29,7 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ### Fixed
 
+- A collapsed sidebar showed the items of an open `admin.NavGroup` as a column of letters among the groups, and nothing of a closed one. It now shows only the top of the menu, and the items of a group in a panel beside it while the pointer or the focus is on the group, open or not; an item of the top shows its name the same way, and the group of the current page is marked. The items of a group are always in the page, not displayed while it is closed.
 - The browser tests waited a fixed time for a transition or an answer and failed on a busy machine, which is what failed in CI once during v0.3. They now wait for what they check (`until` takes a check that throws as not true yet, and `eventually` repeats a group of checks), and a search is typed without pauses.
 - The browser tests left every tab they opened in Safari open, each with its application alive; after a few hundred, Safari was slow enough for a run to get no answer. A run now closes its tab, where the system lets it control Safari.
 

@@ -8,6 +8,7 @@ import (
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
+	"github.com/soproui/sopro/i18n"
 	"github.com/soproui/sopro/internal/highlight"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
@@ -65,7 +66,7 @@ func playground[T comparable](id string, k *knobs, read func() T, render func(T)
 		sc := ctx.Scope()
 		state := reactive.NewComputed(sc, read, k.sources...)
 		src := reactive.NewComputed(sc, func() string { return strings.Trim(source(state.Get()), "\n") }, state)
-		panel := html.El("fieldset", html.El("legend", html.Text("Properties"))).Class("doc-knobs")
+		panel := html.El("fieldset", html.El("legend", said("Properties"))).Class("doc-knobs")
 		for _, c := range k.controls {
 			panel.Add(c)
 		}
@@ -90,22 +91,27 @@ func codeBox(lang, label string, content core.Component, text func() string) ui.
 	return html.Div(
 		html.Div(
 			html.Span(html.Text(label)).Class("doc-code-label"),
-			ui.Button("Copy").Size(ui.Small).Variant(ui.Ghost).Class("doc-copy").Label("Copy the code").
-				Icon(core.If(copied, icons.Check(), icons.Copy())).
-				OnClick(func() {
-					dom.CopyText(text(), func(ok bool) {
-						if !ok {
-							toasts.Error("The browser did not allow copying")
-							return
-						}
-						toasts.Success("Code copied")
-						copied.Set(true)
-						dom.SetTimeout(2000, func() { copied.Set(false) })
+			// A button takes its name when it is created: this one is created
+			// again when the language changes.
+			core.Switch(i18n.Language(), func(string) core.Component {
+				return ui.Button(tr("Copy")).Size(ui.Small).Variant(ui.Ghost).Class("doc-copy").Label(tr("Copy the code")).
+					Icon(core.If(copied, icons.Check(), icons.Copy())).
+					OnClick(func() {
+						dom.CopyText(text(), func(ok bool) {
+							if !ok {
+								toasts.Error(tr("The browser did not allow copying"))
+								return
+							}
+							toasts.Success(tr("Code copied"))
+							copied.Set(true)
+							dom.SetTimeout(2000, func() { copied.Set(false) })
+						})
 					})
-				}),
+			}),
 		).Class("doc-code-head"),
-		html.Pre(html.Code(content)).Class("doc-code").
-			Attr("tabindex", "0").Attr("role", "region").Attr("aria-label", label+" code").Attr("data-lang", lang),
+		named(html.Pre(html.Code(content)).Class("doc-code").
+			Attr("tabindex", "0").Attr("role", "region").Attr("data-lang", lang),
+			"aria-label", "code", func(word string) string { return label + ": " + word }),
 	).Class("doc-code-box")
 }
 
@@ -118,14 +124,14 @@ func props(caption string, rows ...prop) ui.Component {
 	for _, r := range rows {
 		body.Add(html.Tr(
 			html.Th(html.Code(html.Text(r.name)).Class("doc-inline")).Attr("scope", "row"),
-			html.Td(inline(r.desc)...),
+			html.Td(saidInline(r.desc)),
 		))
 	}
 	return html.Div(html.Table(
-		html.El("caption", html.Text(caption)).Class("sopro-sr-only"),
+		html.El("caption", said(caption)).Class("sopro-sr-only"),
 		html.Thead(html.Tr(
-			html.Th(html.Text("Property")).Attr("scope", "col"),
-			html.Th(html.Text("What it does")).Attr("scope", "col"),
+			html.Th(said("Property")).Attr("scope", "col"),
+			html.Th(said("What it does")).Attr("scope", "col"),
 		)),
 		body,
 	).Class("sopro-table", "doc-props")).Class("sopro-table-wrap")

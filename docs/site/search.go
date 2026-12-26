@@ -7,8 +7,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/soproui/sopro/client"
+	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
+	"github.com/soproui/sopro/i18n"
 	"github.com/soproui/sopro/json"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
@@ -16,9 +18,10 @@ import (
 )
 
 // The search of the whole tutor. It is a command palette whose results come
-// from an index: a file written from the source of the pages by
-// docs/site/indexer, asked for when the search is first opened. Until it
-// arrives, and if it never does, the pages of the catalog are searched.
+// from an index: a file for each language, written from the source of the
+// pages and from the translations by docs/site/indexer, asked for when the
+// search is first opened in that language. Until it arrives, and if it
+// never does, the pages of the catalog are searched.
 
 // The kinds of item of the index, as the indexer writes them.
 const (
@@ -58,18 +61,21 @@ var (
 	// indexed counts the times what is searched changed.
 	indexed  = reactive.NewSignal(0)
 	searched []found
+	// searchedIn is the language of what is searched.
+	searchedIn string
 )
 
 // openSearch shows the search, asking for the index the first time.
 func openSearch() {
-	if searched == nil {
+	if lang := i18n.Language().Get(); searchedIn != lang {
+		searchedIn, searched = lang, nil
 		for _, p := range catalog {
 			for _, e := range p.entries {
-				searched = append(searched, newFound(kindPage, e.path, "", e.title, p.title, e.summary))
+				searched = append(searched, newFound(kindPage, e.path, "", tr(e.title), tr(p.title), tr(e.summary)))
 			}
 		}
-		client.Get(client.New(""), dom.Href("/static/search.json"), func(x searchIndex, err error) {
-			if err == nil && len(x) > 0 {
+		client.Get(client.New(""), dom.Href("/static/search/"+lang+".json"), func(x searchIndex, err error) {
+			if err == nil && len(x) > 0 && searchedIn == lang {
 				searched = x
 				indexed.Set(indexed.Get() + 1)
 			}
@@ -81,18 +87,22 @@ func openSearch() {
 // search is what the shell of the tutor holds: the palette and its keys.
 func search() ui.Component {
 	return html.Div(
-		ui.CommandPalette(searching, "Search the documentation").Source(find, indexed),
+		// The palette takes its name when it is created.
+		core.Switch(i18n.Language(), func(string) core.Component {
+			return ui.CommandPalette(searching, tr("Search the documentation")).Source(find, indexed)
+		}),
 		ui.Shortcut("mod+k", openSearch),
 	).Attr("data-testid", "search")
 }
 
-// searchButton opens the search and says its keys.
+// searchButton opens the search and says its keys. It is made again with
+// the bar it is in, when the language changes.
 func searchButton() ui.Component {
 	return html.Button(
 		icons.Search(),
-		html.Span(html.Text("Search")).Class("doc-search-text"),
+		html.Span(html.Text(tr("Search"))).Class("doc-search-text"),
 		html.El("kbd", html.Text(ui.ShortcutLabel("mod+k"))).Class("doc-search-keys"),
-	).Class("doc-search").Attr("type", "button").Attr("aria-label", "Search the documentation").
+	).Class("doc-search").Attr("type", "button").Attr("aria-label", tr("Search the documentation")).
 		Attr("data-testid", "search-open").OnClick(openSearch)
 }
 
@@ -108,7 +118,7 @@ func find(query string) []ui.Command {
 		var out []ui.Command
 		for i := range searched {
 			f := &searched[i]
-			if f.kind == kindPage && (f.where == "Start" || f.where == "Learn") {
+			if f.kind == kindPage && (f.path == "/" || f.path == "/tutorial" || strings.HasPrefix(f.path, "/learn/")) {
 				out = append(out, command(f, nil))
 			}
 		}
@@ -193,14 +203,14 @@ func command(f *found, words []string) ui.Command {
 	c := ui.Command{Label: f.title, Run: func() { goTo(f.path, f.anchor) }}
 	switch f.kind {
 	case kindPage:
-		c.Group, c.Icon, c.Detail = "Pages", icons.File(), excerpt(f.text, nil)
+		c.Group, c.Icon, c.Detail = tr("Pages"), icons.File(), excerpt(f.text, nil)
 	case kindSection:
-		c.Group, c.Icon, c.Detail = "Sections", icons.ChevronRight(), f.where
+		c.Group, c.Icon, c.Detail = tr("Sections"), icons.ChevronRight(), f.where
 		if text := excerpt(f.text, words); text != "" && !inTitle(f, words) {
 			c.Detail += " — " + text
 		}
 	default:
-		c.Group, c.Icon, c.Detail = "Functions, methods and options", icons.Code(), f.where
+		c.Group, c.Icon, c.Detail = tr("Functions, methods and options"), icons.Code(), f.where
 		if text := excerpt(f.text, words); text != "" {
 			c.Detail += " — " + text
 		}
