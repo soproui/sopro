@@ -957,7 +957,12 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
   text-align: start;
   vertical-align: middle;
 }
-.sopro-table th { color: var(--sopro-muted); font-weight: var(--sopro-font-weight-medium); white-space: nowrap; }
+.sopro-table th {
+  color: var(--sopro-foreground);
+  font-weight: var(--sopro-font-weight-bold);
+  white-space: nowrap;
+  border-bottom-color: color-mix(in srgb, var(--sopro-border) 82%, var(--sopro-foreground));
+}
 .sopro-table tbody tr:last-child td { border-bottom: 0; }
 .sopro-table tbody tr:hover td { background: color-mix(in srgb, var(--sopro-subtle) 50%, transparent); }
 .sopro-table tbody { transition: opacity var(--sopro-duration); }

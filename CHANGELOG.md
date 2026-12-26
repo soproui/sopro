@@ -18,6 +18,7 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `i18n.Config.Initial`: a language asked for in this visit, such as one in the address, which is not kept as the choice of the user.
 - `ui.ColorPicker(color)`: a color chosen in an area of how vivid and how light it is, with a bar for the hue, a field for its code and, with `Swatches`, colors offered to pick with one click. The color is a signal that holds `#rrggbb` and follows every movement of the pointer and of the keys. `ui.ParseColor`, `ui.FormatColor` and `ui.ReadableOn`, the text color, black or white, that contrasts more with a background. Three texts were added to `Locale`.
 - The tutor has a choice of colors at the top of every page: a color picker that sets the primary color of the theme while one looks, kept between visits. The dark scheme takes a lighter one of it.
+- `themes.Business()` and `themes.BusinessDark()`: the look of a company system, with a blue that is not loud, cool grays, firmer borders and corners that are almost square. Its texts reach a contrast of 4.5:1.
 - `icons.Book()`, `icons.Grid()` and `icons.Drop()`.
 - `dom.Languages()`, the languages the user asked the browser for, and `json.Decoder.IsObject()`.
 - `dom.Anchor()`, what is after the `#` of the address, and `dom.Node.ScrollIntoView()`.
@@ -29,6 +30,8 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - Code in the tutor looks like an editor: a dark background in both schemes, a header with the language or the file, and one color for each kind of word, in Go, JSON, HTML, CSS, a terminal, SQL and JavaScript. The words are told apart by a small tokenizer of the tutor (`internal/highlight`), not by a library; the code of a playground is colored again as it changes. What the button copies is the source, to the space.
 - The page "Pickers and numbers" of the tutor became "Combobox and multi-select" (`/ui/choices`) and "Numbers and currency" (`/ui/numbers`), and its date picker moved to "Dates and times". `/ui/pickers` leads to the first.
 - `DataGrid` looks like a piece of a business system: it has a frame with the corners of the theme, its titles are a solid band, darker than the rows and in the weight of a heading, with a line between one column and the next, and the row of totals is a band like it. The numbers of its cells line up. Two properties tune it from a stylesheet, `--sopro-datagrid-head` and `--sopro-datagrid-line`. The size given to a grid with `Height` now includes its frame. A grid that was put in a `Card` only to have a frame no longer needs one.
+- What is inside an `admin.NavGroup` hangs from a line under the icon of the group, with its names under the name of the group. An item there with no icon of its own no longer shows its first letter in the place of one; at the top of a menu it still does, since that is what a collapsed menu shows.
+- The titles of a `Table` are in the text color and the weight of a heading, over a firmer line, and no longer in the muted color.
 
 ### Fixed
 

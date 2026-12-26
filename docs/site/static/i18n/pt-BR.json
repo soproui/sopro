@@ -206,6 +206,7 @@
 "adc589d7": "Experimente",
 "4e2ec8de": "Estes botões alteram este site inteiro. Nada é recompilado e nenhum componente é renderizado de novo:",
 "9686bf35": "A partir do Go",
+"63f9e7a5": "O pacote `ui/themes` tem temas prontos para usar: `Business`, para as telas de um sistema de empresa, e `HighContrast`, cada um com um `Dark` para o esquema escuro, e `Square`, `Rounded` e `Dense`, que mudam a forma e deixam as cores.",
 "d1d0278a": "`Layout.Theme` e `Layout.Scheme` aplicam o mesmo a uma região em vez da página inteira.",
 "103af812": "A partir do CSS",
 "4f392de5": "Os tokens são a interface estável de estilo: cores (`primary`, `surface`, `foreground`, `muted`, `border`, `danger`, `success`, `warning`, `info`), tipografia (`font-family`, `font-size`, `font-weight-medium`, `font-weight-bold`), forma (`radius-md`, `border-width`), `density`, sombras e `duration`. Os nomes de classe são internos e podem mudar.",

@@ -38,13 +38,17 @@ func link(st *navState, href string, children ...core.Component) *html.Element {
 // iconSlot shows the icon, or the first letter of the label when there is
 // none, so an item stays recognizable in a collapsed sidebar.
 func iconSlot(icon core.Component, label string) core.Component {
+	slot := html.Span().Class("sopro-nav-icon").Attr("aria-hidden", "true")
 	if icon == nil {
+		// The first letter stands for the icon in a collapsed menu. Inside
+		// a group it is not shown: see the stylesheet.
 		for _, r := range label {
 			icon = html.Text(string(r))
 			break
 		}
+		slot.Class("sopro-nav-icon--letter")
 	}
-	return html.Span(icon).Class("sopro-nav-icon").Attr("aria-hidden", "true")
+	return slot.Add(icon)
 }
 
 // NavMenuEl is the result of NavMenu.

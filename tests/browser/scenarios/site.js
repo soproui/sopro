@@ -2964,7 +2964,7 @@ scenario(async () => {
   // ---- Appearances: each ready-made theme, light and dark ----
   navLinkTo("/theming").click();
   for (const scheme of ["light", "dark"]) {
-    for (const theme of ["default", "contrast", "square", "rounded", "dense"]) {
+    for (const theme of ["default", "business", "contrast", "square", "rounded", "dense"]) {
       q("theme-" + theme).click();
       await a11ySettled(`theme ${theme}, ${scheme}`);
     }
@@ -2977,6 +2977,9 @@ scenario(async () => {
   const style = getComputedStyle(document.documentElement);
   q("theme-contrast").click();
   equal(style.getPropertyValue("--sopro-foreground").trim(), "#ffffff", "high contrast in the dark scheme");
+  q("theme-business").click();
+  equal(style.getPropertyValue("--sopro-primary").trim(), "#7aa7ff", "the business theme, in its dark colors");
+  equal(style.getPropertyValue("--sopro-radius-md").trim(), "4px", "with corners that are almost square");
   q("theme-square").click();
   equal(getComputedStyle(q("theme-square")).borderTopLeftRadius, "0px", "square theme");
   q("theme-default").click();

@@ -64,3 +64,22 @@ func TestShapeThemesOnlySetTheirTokens(t *testing.T) {
 		t.Errorf("Dense density = %q", v)
 	}
 }
+
+// The business themes are for long days of reading: every text reaches a
+// contrast of 4.5:1 (WCAG AA) over what it is written on.
+func TestBusinessReachesAA(t *testing.T) {
+	pairs := [][2]string{
+		{"foreground", "background"}, {"foreground", "surface"}, {"foreground", "subtle"},
+		{"muted", "background"}, {"muted", "surface"}, {"muted", "subtle"},
+		{"primary-foreground", "primary"}, {"primary", "surface"}, {"primary", "background"},
+	}
+	for name, theme := range map[string]*ui.Theme{"light": Business(), "dark": BusinessDark()} {
+		for _, p := range pairs {
+			fg, _ := theme.Get(p[0])
+			bg, _ := theme.Get(p[1])
+			if c := contrast(fg, bg); c < 4.5 {
+				t.Errorf("%s: %s on %s is %.2f:1, want at least 4.5:1", name, p[0], p[1], c)
+			}
+		}
+	}
+}

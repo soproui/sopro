@@ -158,7 +158,7 @@ func theming() ui.Component {
 		section("Try it",
 			prose("These buttons change this whole site. Nothing is recompiled and no component is rendered again:"),
 			ui.HBox(
-				choice("default", "Default"), choice("contrast", "High contrast"),
+				choice("default", "Default"), choice("business", "Business"), choice("contrast", "High contrast"),
 				choice("square", "Square"), choice("rounded", "Rounded"), choice("dense", "Dense"),
 			).Gap(8).Wrap(),
 			ui.Grid(swatch("primary"), swatch("surface"), swatch("subtle"), swatch("background")).
@@ -174,6 +174,7 @@ ui.SetTheme(ui.NewTheme().
 
 ui.SetTheme(themes.HighContrast()) // package ui/themes
 ui.SetScheme(ui.Dark)              // or ui.Light, ui.System`),
+			prose("Package `ui/themes` has themes ready to use: `Business`, for the screens of a company system, and `HighContrast`, each with a `Dark` one for the dark scheme, and `Square`, `Rounded` and `Dense`, which change the shape and leave the colors."),
 			prose("`Layout.Theme` and `Layout.Scheme` apply the same to one region instead of the whole page."),
 		),
 		section("From CSS",

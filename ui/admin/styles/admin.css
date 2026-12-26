@@ -66,6 +66,7 @@
   width: var(--w);
   margin: 0;
   padding: var(--pad);
+  border-inline-start: 0;
   overflow-y: auto;
   background: var(--sopro-surface);
   border-inline-end: var(--sopro-border-width) solid var(--sopro-border);
@@ -138,6 +139,7 @@
     width: var(--w);
     margin: 0;
     padding: var(--pad);
+    border-inline-start: 0;
     overflow-y: auto;
     background: var(--sopro-surface);
     border-inline-end: var(--sopro-border-width) solid var(--sopro-border);
@@ -246,7 +248,16 @@
   padding: 0;
   list-style: none;
 }
-.sopro-nav-sub { margin-top: 2px; padding-inline-start: calc(14px * var(--sopro-density)); }
+/* What is inside a group hangs from a line under the icon of the group, with
+   its names under the name of the group. An item with no icon of its own has
+   no letter in its place there: the line already says where it belongs. */
+.sopro-nav-sub {
+  margin-top: 2px;
+  margin-inline-start: calc(10px + 0.7em);
+  padding-inline-start: calc(0.7em - var(--sopro-border-width));
+  border-inline-start: var(--sopro-border-width) solid var(--sopro-border);
+}
+.sopro-nav-sub .sopro-nav-icon--letter { display: none; }
 .sopro-nav-sub.is-closed { display: none; }
 .sopro-nav-item {
   display: flex;

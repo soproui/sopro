@@ -211,6 +211,12 @@ func applyTheme(name string) {
 			ui.SetTheme(themes.HighContrast())
 		}
 		return
+	case "business":
+		if dark.Get() {
+			t = themes.BusinessDark()
+		} else {
+			t = themes.Business()
+		}
 	case "square":
 		t = themes.Square()
 	case "rounded":
