@@ -23,6 +23,14 @@
 .doc-heading:hover .doc-anchor, .doc-anchor:focus-visible { opacity: 1; }
 .doc-anchor:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
 
+/* The boxes of the examples of layout, a link out of the site, a column of numbers. */
+.doc-tile { padding: 10px 14px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); text-align: center; }
+.doc-out { color: var(--sopro-primary); }
+.doc-out:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
+.doc-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.doc-import { margin: -12px 0 -8px; }
+
 /* In the menu, the name of a category above its pages. */
 .doc-nav-category { margin: 10px 0 2px; padding: 0 10px; font-size: 0.74em; font-weight: var(--sopro-font-weight-medium); text-transform: uppercase; letter-spacing: 0.06em; color: var(--sopro-muted); }
 .doc-nav-category:first-child { margin-top: 2px; }

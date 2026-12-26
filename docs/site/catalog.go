@@ -29,6 +29,9 @@ type entry struct {
 	category string
 	// old lists the addresses the page had before, which still lead to it.
 	old []string
+	// pkg is the package of what a page of the library shows, when it is not
+	// package ui.
+	pkg string
 }
 
 // part is a section of the tutor: a group of the menu.
@@ -43,10 +46,22 @@ type part struct {
 // links, the page of the library and the cards of the first page all come
 // from it, so a page is described once.
 var catalog = []part{
-	{"start", "Start", "Install the tools and build a first application.", []entry{
+	{"start", "Start", "What Sopro is and where to go next.", []entry{
 		{id: "home", path: "/", title: "Home", summary: "What Sopro is and where to go next.", render: home},
-		{id: "getting-started", path: "/start", title: "Getting started", summary: "From an empty directory to a page that reloads when you save.", render: gettingStarted},
-		{id: "tutorial", path: "/tutorial", title: "Tutorial", summary: "Build a task list in six steps, each one running on the page.", render: tutorialPage},
+	}},
+	{"learn", "Learn", "Eleven lessons, in order, from what Sopro is to an application on a server.", []entry{
+		{id: "learn-meet", path: "/learn/meet", title: "1. Meet Sopro", summary: "What it is, where your code runs, and what the browser receives.", render: lessonMeet},
+		{id: "learn-environment", path: "/learn/environment", title: "2. Your environment", summary: "Install the tools, create an application and see it in the browser.", render: lessonEnvironment, old: []string{"/start"}},
+		{id: "learn-first", path: "/learn/first-interface", title: "3. A first interface", summary: "Read the program that was created, change it, and watch the page follow.", render: lessonFirst},
+		{id: "learn-layout", path: "/learn/layout", title: "4. Layout", summary: "Rows, columns and grids that fit a phone and a wide screen.", render: lessonLayout},
+		{id: "learn-reactivity", path: "/learn/reactivity", title: "5. State that the page follows", summary: "A signal, a value derived from it, and what is shown by it.", render: lessonReactivity},
+		{id: "learn-forms", path: "/learn/forms", title: "6. Forms", summary: "A field, a control, a check and a submission that waits for its answer.", render: lessonForms},
+		{id: "tutorial", path: "/tutorial", title: "Practice: a task list", summary: "Build a task list in six steps, each one running on the page.", render: tutorialPage},
+		{id: "learn-navigation", path: "/learn/navigation", title: "7. Pages and navigation", summary: "An address for each screen, and a frame around several of them.", render: lessonNavigation},
+		{id: "learn-apis", path: "/learn/apis", title: "8. Talking to a server", summary: "Ask for data, show that it is loading, deal with failure.", render: lessonAPIs},
+		{id: "learn-looks", path: "/learn/looks", title: "9. Looks", summary: "Colors, corners, density and fonts, for the whole application or a part.", render: lessonLooks},
+		{id: "learn-further", path: "/learn/further", title: "10. Going further", summary: "Other languages, data in the browser, and working without a network.", render: lessonFurther},
+		{id: "learn-publish", path: "/learn/publishing", title: "11. Publishing", summary: "Build what goes to a server, see what it weighs, and host it.", render: lessonPublish},
 	}},
 	{"fundamentals", "Fundamentals", "The two ideas everything else is made of.", []entry{
 		{id: "reactivity", path: "/reactivity", title: "Reactivity", summary: "Signals, computed values and effects.", render: reactivity},
@@ -87,8 +102,8 @@ var catalog = []part{
 		{id: "feedback", path: "/ui/feedback", title: "Toast and confirm", summary: "Messages that go away and questions that wait.", render: feedbackPage, category: "feedback"},
 		{id: "overlays", path: "/ui/overlays", title: "Overlays", summary: "Dialog, drawer, popover, tooltip and menu.", render: overlaysPage, category: "overlays"},
 		{id: "windows", path: "/ui/windows", title: "Sheets and windows", summary: "Drawers on any edge, a bottom sheet and floating windows.", render: windowsPage, category: "overlays"},
-		{id: "admin", path: "/ui/admin", title: "Admin kit", summary: "Sidebar, app bar, navigation and user menu.", render: adminPage, category: "administration"},
-		{id: "workspace", path: "/ui/workspace", title: "Workspace tabs", summary: "Each open screen in a tab that keeps its state.", render: workspacePage, category: "administration"},
+		{id: "admin", path: "/ui/admin", title: "Admin kit", summary: "Sidebar, app bar, navigation and user menu.", render: adminPage, category: "administration", pkg: "ui/admin"},
+		{id: "workspace", path: "/ui/workspace", title: "Workspace tabs", summary: "Each open screen in a tab that keeps its state.", render: workspacePage, category: "administration", pkg: "ui/admin"},
 	}},
 	{"recipes", "Recipes", "Complete small screens that put the components together.", []entry{
 		{id: "recipe-registry", path: "/recipes/registry", title: "A registry", summary: "A list, a form in a drawer and a confirmation before deleting.", render: registryRecipe},
@@ -98,6 +113,7 @@ var catalog = []part{
 	}},
 	{"reference", "Reference", "What to look up while working.", []entry{
 		{id: "cli", path: "/cli", title: "Command line", summary: "Create, develop, build, measure and audit an application.", render: commandLine},
+		{id: "build", path: "/build", title: "Build and hosting", summary: "What a build holds, a base path, the policy of the page and static files.", render: buildPage},
 	}},
 }
 
@@ -256,6 +272,15 @@ func framed(e entry) ui.Component {
 	body := []ui.Component{}
 	if trail := crumbs(e); trail != nil {
 		body = append(body, trail)
+	}
+	if e.category != "" {
+		// A page of the library says where what it shows comes from.
+		pkg := "ui"
+		if e.pkg != "" {
+			pkg = e.pkg
+		}
+		body = append(body, html.P(html.Code(html.Text(`import "github.com/soproui/sopro/`+pkg+`"`)).Class("doc-inline")).
+			Class("doc-import").Attr("data-testid", "import"))
 	}
 	body = append(body, e.render(), ui.Divider(), pager(e))
 	return ui.VBox(body...).Gap(24).Class("doc-page")

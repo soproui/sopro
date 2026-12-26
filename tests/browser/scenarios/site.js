@@ -34,9 +34,9 @@ scenario(async () => {
   // ---- The menu: on a first visit, only the part of the page is open ----
   const groups = () => [...document.querySelectorAll("button.sopro-nav-group")];
   const open = () => groups().filter((g) => g.getAttribute("aria-expanded") === "true").map((g) => g.textContent.trim().replace(/^./, ""));
-  equal(groups().length, 7, "the parts of the tutor");
+  equal(groups().length, 8, "the parts of the tutor");
   equal(open().join(), "Start", "only the part of the first page is open");
-  equal([...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href")).join(), "/,/start,/tutorial", "and only its pages are listed");
+  equal([...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href")).join(), "/", "and only its pages are listed");
   assert(!q("crumbs"), "the first page has no trail");
   openMenu();
 
@@ -715,11 +715,19 @@ scenario(async () => {
     type(q("filter"), "");
     equal(items().join(), links.join(), "the whole menu again");
     navLinkTo("/").click();
-    const cards = [...q("contents").querySelectorAll("a.doc-card")];
-    equal(cards.map((a) => a.getAttribute("href")).join(), links.slice(1).join(), "one card per page");
-    cards.find((a) => a.getAttribute("href") === "/ui/tree").click();
-    equal(title(), "Tree", "a card opens its page");
+    // The first page: where to start, the path, and what the examples weigh.
+    const cards = [...document.querySelectorAll(".doc-text a.doc-card")].map((a) => a.getAttribute("href"));
+    equal(cards.slice(0, 12).join(), links.filter((l) => l.startsWith("/learn/") || l === "/tutorial").join(), "the path is on the first page, in order");
+    assert(cards.length <= 16, "and the first page does not list the whole tutor again: " + cards.length);
+    equal(q("weights").querySelectorAll("tbody tr").length, 5, "what the examples weigh");
+    a11y("the first page");
+    q("start-now").click();
+    equal(title(), "1. Meet Sopro", "the first action starts the path");
     equal(window.__marker, 1, "without reloading");
+    q("meet-count").closest("[data-testid=demo]").querySelector("button").click();
+    equal(q("meet-count").textContent, "1", "the example of the first lesson runs");
+    [...document.querySelectorAll(".doc-text a.doc-card")].find((a) => a.getAttribute("href") === "/library").click();
+    equal(title(), "Library", "a lesson ends with where to go further");
   }
 
   // ---- Blocks of code: dark, colored, copied exactly, never run ----
@@ -796,7 +804,7 @@ scenario(async () => {
   // ---- Where a page is: the menu, the trail and the sections ----
   {
     const kept = localStorage.getItem("sopro-docs-menu");
-    assert(kept.split(",").length === 7, "what is open in the menu is kept: " + kept);
+    assert(kept.split(",").length === 8, "what is open in the menu is kept: " + kept);
     localStorage.removeItem("sopro-docs-menu");
     let f = await loadFrame(1500, "/ui/grid", "page-title");
     let d = f.contentDocument, w = f.contentWindow;
@@ -817,6 +825,7 @@ scenario(async () => {
     equal([...index.querySelectorAll("a")].map((a) => a.textContent).join("|"), heads.map((h) => h.textContent).join("|"), "with its title");
     assert(index.getBoundingClientRect().left >= d.querySelector(".doc-text").getBoundingClientRect().right, "beside the text, not over it");
     equal(d.querySelector(".doc-anchor").getAttribute("href"), "#" + heads[0].id, "a section has a link to itself");
+    equal(q("import", d).textContent, 'import "github.com/soproui/sopro/ui"', "a page of the library says its package");
     a11y("a page with its index", d);
     w.__marker = 1;
     index.querySelectorAll("a")[1].click();
@@ -862,6 +871,38 @@ scenario(async () => {
     a11y("the library", d);
     f.remove();
     localStorage.setItem("sopro-docs-menu", kept);
+  }
+
+  // ---- The path: every lesson runs what it shows, and old addresses lead to it ----
+  {
+    let f = await loadFrame(1000, "/start", "page-title");
+    let d = f.contentDocument;
+    equal(f.contentWindow.location.pathname, "/learn/environment", "the old address of getting started leads to its lesson");
+    equal(q("page-title", d).textContent, "2. Your environment", "the lesson");
+    f.remove();
+    f = await loadFrame(1000, "/learn/reactivity", "react-total");
+    d = f.contentDocument;
+    equal(q("react-total", d).textContent, "Three of them: 120", "a value derived from a signal");
+    q("react-total", d).closest("[data-testid=demo]").querySelector("button").click();
+    equal(q("react-total", d).textContent, "Three of them: 150", "follows it");
+    assert(!q("react-details", d), "what a condition hides is not on the page");
+    [...d.querySelectorAll("[data-testid=demo] button")].find((b) => b.textContent.includes("Show or hide")).click();
+    assert(q("react-details", d), "and is built when the condition holds");
+    f.remove();
+    f = await loadFrame(1000, "/learn/first-interface", "first-heading");
+    d = f.contentDocument;
+    equal(d.querySelector(".doc-code-label").textContent, "main.go", "a block of code that is a file says its name");
+    [...d.querySelectorAll("[data-testid=demo] button")][1].click();
+    equal(q("first-heading", d).textContent, "My first application", "the example of a change");
+    f.remove();
+    f = await loadFrame(1000, "/ui/admin", "page-title");
+    equal(q("import", f.contentDocument).textContent, 'import "github.com/soproui/sopro/ui/admin"', "the package of the admin kit");
+    f.remove();
+    for (const address of ["/", "/learn/layout", "/learn/looks", "/build"]) {
+      f = await loadFrame(380, address, "page-title");
+      assert(f.contentDocument.documentElement.scrollWidth <= 380, address + " fits a phone: " + f.contentDocument.documentElement.scrollWidth);
+      f.remove();
+    }
   }
 
   // ---- Tutorial: the task list works as its steps say ----
