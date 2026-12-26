@@ -75,6 +75,7 @@ This is the list to read before deciding to build something with Sopro. The mile
 - `sopro dev` reloads the whole page; state is lost.
 - `sopro audit` compares the support script with the toolchains installed on the machine running it; with neither installed it can only say that it could not compare.
 - Outside a checkout the pinned Binaryen is not installed for you; TinyGo then uses whatever `wasm-opt` it finds, and sizes differ slightly from the published ones.
+- The colors of code in the tutor come from a tokenizer that tells a keyword from a string from a comment and does not parse: a type of your own has the color of any name. The language of a block is guessed from its text unless the page says it. There are no line numbers and no way to wrap long lines.
 - The tutor has no full-text search and no API reference generated from the source. Its code samples are written by hand beside the live examples (in a playground, beside the function that builds the component) and can drift from them.
 - Benchmarks cover the engine and, since v0.1, forms and data grids (`sopro bench -suite widgets`); no other framework was measured, and nothing was measured on a modest device or under throttling.
 - Safari tests and benchmarks open visible tabs and leave them open.

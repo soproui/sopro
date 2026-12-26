@@ -28,19 +28,60 @@
 .doc-nav-category:first-child { margin-top: 2px; }
 .doc-lead { margin: 0; font-size: 1.1em; color: var(--sopro-muted); }
 .doc-prose { margin: 0; max-width: 70ch; }
+/* A block of code looks like an editor in both schemes: a dark background
+ * and one color for each kind of word. Every color keeps a contrast of at
+ * least 7:1 with the background. */
+.doc-code-box {
+  --doc-code-bg: #121a23;
+  --doc-code-head: #0c1219;
+  --doc-code-line: #263241;
+  --doc-code-text: #e2e8f0;
+  --doc-code-muted: #9aa8ba;
+  --doc-code-keyword: #5eead4;
+  --doc-code-string: #fcd58a;
+  --doc-code-comment: #93a3b8;
+  --doc-code-number: #f9a8d4;
+  --doc-code-type: #93c5fd;
+  --doc-code-func: #c4b5fd;
+  overflow: hidden;
+  border: 1px solid var(--doc-code-line);
+  border-radius: var(--sopro-radius-md);
+  background: var(--doc-code-bg);
+  color: var(--doc-code-text);
+  color-scheme: dark;
+}
+.doc-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 6px 4px 16px;
+  border-bottom: 1px solid var(--doc-code-line);
+  background: var(--doc-code-head);
+}
+.doc-code-label { font-family: var(--sopro-font-mono); font-size: 0.8em; color: var(--doc-code-muted); }
+.doc-code-box .doc-copy { color: var(--doc-code-text); }
+.doc-code-box .doc-copy:hover { background: var(--doc-code-line); }
+.doc-code-box .doc-copy:focus-visible { outline: 2px solid var(--doc-code-keyword); outline-offset: 1px; }
 .doc-code {
   margin: 0;
   padding: 14px 16px;
   overflow-x: auto;
-  border: var(--sopro-border-width) solid var(--sopro-border);
-  border-radius: var(--sopro-radius-md);
-  background: var(--sopro-subtle);
+  background: var(--doc-code-bg);
+  color: var(--doc-code-text);
   font-family: var(--sopro-font-mono);
   font-size: 0.92em;
-  line-height: 1.55;
+  line-height: 1.6;
   tab-size: 4;
 }
-.doc-code:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
+.doc-code:focus-visible { outline: 2px solid var(--doc-code-keyword); outline-offset: -2px; }
+.tk-k { color: var(--doc-code-keyword); }
+.tk-s { color: var(--doc-code-string); }
+.tk-c { color: var(--doc-code-comment); font-style: italic; }
+.tk-n { color: var(--doc-code-number); }
+.tk-t { color: var(--doc-code-type); }
+.tk-f { color: var(--doc-code-func); }
+.tk-p { color: var(--doc-code-muted); }
 .doc-inline {
   padding: 1px 5px;
   border-radius: 4px;
@@ -66,9 +107,6 @@
 }
 
 /* Code with its copy button. */
-.doc-code-box { position: relative; }
-.doc-copy { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; opacity: 0.85; }
-.doc-code-box .doc-code { padding-inline-end: 84px; }
 
 /* Playground: the live component beside its properties. */
 .doc-play { display: flex; flex-direction: column; gap: 12px; }

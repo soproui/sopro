@@ -8,11 +8,13 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 - `admin.NavGroup(...).Open(signal)`: whether a group of the menu is open lives in a signal of the application, which can open the group of the current page and remember what the user opened.
 - `admin.Crumb(label, "")`: a step of a breadcrumb with no address is shown as text, for a level that has no page.
+- `icons.Copy()` and `icons.Check()`.
 - `dom.Anchor()`, what is after the `#` of the address, and `dom.Node.ScrollIntoView()`.
 
 ### Changed
 
 - The tutor is described by one catalog of pages, from which the menu, the routes, the breadcrumbs, the previous and next links and the page of the library come. Its menu has seven parts that open and close (Start, Fundamentals, Layout and looks, Building applications, Library, Recipes, Reference), opens the part of the current page and remembers the others; the library is listed by category. Every page says where it is, and a page with sections lists them beside the text on a wide screen, each with an address of its own.
+- Code in the tutor looks like an editor: a dark background in both schemes, a header with the language or the file, and one color for each kind of word, in Go, JSON, HTML, CSS, a terminal, SQL and JavaScript. The words are told apart by a small tokenizer of the tutor (`internal/highlight`), not by a library; the code of a playground is colored again as it changes. What the button copies is the source, to the space.
 - The page "Pickers and numbers" of the tutor became "Combobox and multi-select" (`/ui/choices`) and "Numbers and currency" (`/ui/numbers`), and its date picker moved to "Dates and times". `/ui/pickers` leads to the first.
 
 ### Fixed

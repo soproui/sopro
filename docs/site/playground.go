@@ -8,8 +8,10 @@ import (
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
+	"github.com/soproui/sopro/internal/highlight"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
+	"github.com/soproui/sopro/ui/icons"
 )
 
 // A playground is a live component beside the properties the reader can
@@ -72,25 +74,38 @@ func playground[T comparable](id string, k *knobs, read func() T, render func(T)
 				panel,
 				html.Div(core.Switch(state, render)).Class("doc-demo", "doc-stage").Attr("data-testid", id),
 			).Class("doc-play"),
-			codeBox(html.TextOf(src), src.Get),
+			// The code of a playground is Go, colored again when it changes.
+			codeBox(highlight.Go, "Go", core.Switch(src, func(code string) core.Component {
+				return colored(highlight.Go, code)
+			}), src.Get),
 		).Gap(8)
 	})
 }
 
-// codeBox is a block of code with a button that copies it.
-func codeBox(content core.Component, text func() string) ui.Component {
+// codeBox is a block of code under a header that names its language or its
+// file and holds the button that copies it. What is copied is the source,
+// not what is on the screen.
+func codeBox(lang, label string, content core.Component, text func() string) ui.Component {
+	copied := reactive.NewSignal(false)
 	return html.Div(
+		html.Div(
+			html.Span(html.Text(label)).Class("doc-code-label"),
+			ui.Button("Copy").Size(ui.Small).Variant(ui.Ghost).Class("doc-copy").Label("Copy the code").
+				Icon(core.If(copied, icons.Check(), icons.Copy())).
+				OnClick(func() {
+					dom.CopyText(text(), func(ok bool) {
+						if !ok {
+							toasts.Error("The browser did not allow copying")
+							return
+						}
+						toasts.Success("Code copied")
+						copied.Set(true)
+						dom.SetTimeout(2000, func() { copied.Set(false) })
+					})
+				}),
+		).Class("doc-code-head"),
 		html.Pre(html.Code(content)).Class("doc-code").
-			Attr("tabindex", "0").Attr("role", "region").Attr("aria-label", "Code"),
-		ui.Button("Copy").Size(ui.Small).Class("doc-copy").Label("Copy the code").OnClick(func() {
-			dom.CopyText(text(), func(ok bool) {
-				if ok {
-					toasts.Success("Code copied")
-				} else {
-					toasts.Error("The browser did not allow copying")
-				}
-			})
-		}),
+			Attr("tabindex", "0").Attr("role", "region").Attr("aria-label", label+" code").Attr("data-lang", lang),
 	).Class("doc-code-box")
 }
 

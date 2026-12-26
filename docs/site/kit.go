@@ -9,6 +9,7 @@ import (
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
+	"github.com/soproui/sopro/internal/highlight"
 	"github.com/soproui/sopro/ui"
 )
 
@@ -144,11 +145,82 @@ func list(items ...string) ui.Component {
 	return ul
 }
 
-// code is a block of source code. It can be scrolled with the keyboard and
-// copied with its button.
+// code is a block of source code, shown as an editor would: on a dark
+// background, with the words colored by what they are. Its language is
+// told from the code itself; codeIn says it, when the guess would be wrong.
 func code(src string) ui.Component {
+	return codeIn(highlight.Detect(src), src)
+}
+
+// codeIn is a block of code in a language of package highlight.
+func codeIn(lang, src string) ui.Component {
 	src = strings.Trim(src, "\n")
-	return codeBox(html.Text(src), func() string { return src })
+	return codeBox(lang, languageName(lang), colored(lang, src), func() string { return src })
+}
+
+// codeFile is a block of code that is the content of a file: its name is
+// shown above it, and says what language it is.
+func codeFile(name, src string) ui.Component {
+	lang := highlight.Text
+	switch name[strings.LastIndexByte(name, '.')+1:] {
+	case "go":
+		lang = highlight.Go
+	case "json":
+		lang = highlight.JSON
+	case "html":
+		lang = highlight.HTML
+	case "css":
+		lang = highlight.CSS
+	case "js":
+		lang = highlight.JS
+	case "sql":
+		lang = highlight.SQL
+	case "sh":
+		lang = highlight.Shell
+	}
+	src = strings.Trim(src, "\n")
+	return codeBox(lang, name, colored(lang, src), func() string { return src })
+}
+
+// languageName is what the header of a block of code says.
+func languageName(lang string) string {
+	switch lang {
+	case highlight.Go:
+		return "Go"
+	case highlight.JSON:
+		return "JSON"
+	case highlight.HTML:
+		return "HTML"
+	case highlight.CSS:
+		return "CSS"
+	case highlight.Shell:
+		return "Terminal"
+	case highlight.SQL:
+		return "SQL"
+	case highlight.JS:
+		return "JavaScript"
+	}
+	return "Text"
+}
+
+// tokenClass is the class of each kind of token; a plain one has none.
+var tokenClass = [...]string{
+	highlight.Keyword: "tk-k", highlight.String: "tk-s", highlight.Comment: "tk-c", highlight.Number: "tk-n",
+	highlight.Type: "tk-t", highlight.Func: "tk-f", highlight.Punct: "tk-p",
+}
+
+// colored is source code as text, each word in a span of its kind. The
+// source is only ever put in text nodes: nothing in it is taken as markup.
+func colored(lang, src string) core.Component {
+	out := html.Span()
+	for _, t := range highlight.Tokens(lang, src) {
+		if t.Kind == highlight.Plain {
+			out.Add(html.Text(t.Text))
+		} else {
+			out.Add(html.Span(html.Text(t.Text)).Class(tokenClass[t.Kind]))
+		}
+	}
+	return out
 }
 
 // example shows a live component above the code that produces it.

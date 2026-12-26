@@ -53,6 +53,9 @@ scenario(async () => {
     equal(current && current.getAttribute("href"), location.pathname, "menu item of the current page");
     for (const pre of document.querySelectorAll("pre.doc-code")) {
       assert(pre.textContent.trim().length > 20 && !pre.textContent.startsWith("\n"), "code block has content");
+      assert(["go", "shell", "css", "html", "json", "sql", "js", "text"].includes(pre.dataset.lang), `a block of code says its language at ${location.pathname}: ${pre.dataset.lang}`);
+      equal(getComputedStyle(pre).backgroundColor, "rgb(18, 26, 35)", `code is on a dark background at ${location.pathname}`);
+      if (pre.dataset.lang !== "text") assert(pre.querySelector("span[class^=tk-]"), `code is colored at ${location.pathname}: ${pre.textContent.slice(0, 30)}`);
     }
     if (location.pathname !== "/") {
       equal(q("crumbs").querySelector("[aria-current=page]").textContent, current.textContent.trim().replace(/^./, ""), `the trail ends at ${location.pathname}`);
@@ -717,6 +720,77 @@ scenario(async () => {
     cards.find((a) => a.getAttribute("href") === "/ui/tree").click();
     equal(title(), "Tree", "a card opens its page");
     equal(window.__marker, 1, "without reloading");
+  }
+
+  // ---- Blocks of code: dark, colored, copied exactly, never run ----
+  {
+    let f = await loadFrame(1000, "/theming", "page-title");
+    let d = f.contentDocument, w = f.contentWindow;
+    const boxes = () => [...d.querySelectorAll(".doc-code-box")];
+    const [goBox, cssBox] = boxes();
+    equal(boxes().map((b) => b.querySelector(".doc-code-label").textContent).join(), "Go,CSS", "each block names its language");
+    const css = ":root {\n    --sopro-primary: #4f46e5;\n    --sopro-radius-md: 6px;\n    --sopro-density: 0.85;\n    --sopro-font-family: Inter, system-ui, sans-serif;\n}";
+    equal(cssBox.querySelector("pre").textContent, css, "the text of a block is its source, to the space");
+    const color = (el) => w.getComputedStyle(el).color;
+    const kinds = (box) => new Set([...box.querySelectorAll("pre span[class^=tk-]")].map((s) => s.className));
+    assert(["tk-f", "tk-s", "tk-c", "tk-n", "tk-p"].every((k) => kinds(goBox).has(k)), "Go: functions, strings, comments, numbers and brackets are told apart: " + [...kinds(goBox)]);
+    assert(["tk-f", "tk-t", "tk-n"].every((k) => kinds(cssBox).has(k)), "CSS: selectors, properties and values are told apart: " + [...kinds(cssBox)]);
+    const palette = new Set([...goBox.querySelectorAll("pre span[class^=tk-]")].map(color));
+    assert(palette.size >= 5, "the kinds have different colors: " + [...palette]);
+    equal(goBox.querySelector(".tk-s").textContent, '"#4f46e5"', "a string is one token, quotes included");
+    assert(goBox.querySelector(".tk-c").textContent.startsWith("// package ui/themes"), "a comment runs to the end of its line");
+    const bg = () => boxes().map((b) => w.getComputedStyle(b.querySelector("pre")).backgroundColor).join();
+    const light = bg(), textColor = color(goBox.querySelector("pre"));
+    a11y("code in the light scheme", d);
+    q("scheme", d).click();
+    await a11ySettled("code in the dark scheme", d);
+    equal(bg(), light, "the background of code is the same in the dark scheme");
+    equal(color(goBox.querySelector("pre")), textColor, "and so is its text");
+    q("scheme", d).click();
+
+    // Copy: the source as it is, and nothing else; the button says it worked.
+    let copied = null;
+    w.navigator.clipboard.writeText = (text) => { copied = text; return Promise.resolve(); };
+    const button = cssBox.querySelector(".doc-copy");
+    equal(button.getAttribute("aria-label"), "Copy the code", "the button has a name");
+    const icon = () => button.querySelector("svg path").getAttribute("d");
+    const before = icon();
+    button.click();
+    await until(() => copied !== null, "the code is copied");
+    equal(copied, css, "what is copied is the source, without the header or any color");
+    await until(() => icon() !== before, "the button shows that it worked");
+    w.navigator.clipboard.writeText = () => Promise.reject(new Error("no"));
+    goBox.querySelector(".doc-copy").click();
+    await until(() => [...d.querySelectorAll(".sopro-toast")].some((t) => t.textContent.includes("did not allow")), "a copy that is refused is said");
+    // The keyboard: the block can be scrolled, the button pressed.
+    equal(cssBox.querySelector("pre").tabIndex, 0, "a block of code takes focus, to be scrolled with the keyboard");
+    assert(button.tabIndex === 0 && button.tagName === "BUTTON", "the button to copy is in the order of the keyboard");
+    f.remove();
+
+    // The code of a playground: colored like the rest, and never markup.
+    f = await loadFrame(900, "/ui/button", "button-demo");
+    d = f.contentDocument; w = f.contentWindow;
+    const pre = () => d.querySelector(".doc-code-box pre");
+    assert(pre().querySelector(".tk-s") && pre().querySelector(".tk-f"), "the code of a playground is colored");
+    const label = [...d.querySelectorAll(".doc-knobs input")].find((el) => el.labels[0] && el.labels[0].textContent.trim() === "Label");
+    const hostile = '<img src=x onerror="window.pwned=1"></code><script>window.pwned=2</' + 'script>';
+    label.value = hostile;
+    label.dispatchEvent(new w.Event("input", { bubbles: true }));
+    await until(() => pre().textContent.includes("onerror"), "the code follows the property");
+    assert(pre().textContent.includes(hostile), "the text typed is shown as text: " + pre().textContent.slice(0, 80));
+    assert(!pre().querySelector("img, script") && !d.querySelector("[data-testid=button-demo] img"), "and makes no element");
+    await sleep(100);
+    assert(w.pwned === undefined, "nothing in it runs");
+    assert(pre().querySelector(".tk-s"), "and it is still colored");
+    f.remove();
+
+    // On a phone a long line scrolls inside its block, not the page.
+    f = await loadFrame(380, "/routing", "page-title");
+    d = f.contentDocument;
+    assert(d.documentElement.scrollWidth <= 380, "code does not make the page wider than a phone: " + d.documentElement.scrollWidth);
+    assert([...d.querySelectorAll("pre.doc-code")].some((p) => p.scrollWidth > p.clientWidth + 20), "a long line scrolls inside its block");
+    assert(d.querySelector(".doc-inline") && f.contentWindow.getComputedStyle(d.querySelector(".doc-inline")).backgroundColor !== "rgb(18, 26, 35)", "code inside a sentence stays as it was");
+    f.remove();
   }
 
   // ---- Where a page is: the menu, the trail and the sections ----
