@@ -28,7 +28,9 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -168,6 +170,76 @@ func TestHashRoutes(t *testing.T) {
 			http.ServeFile(w, r, file)
 		}
 	})
+}
+
+// TestBoot checks the start of an application as its user sees it: the
+// tutor, with its splash screen and without one, on a host that can be
+// told to send the application slowly, to refuse it, to send it as the
+// wrong type or to send something else in its place.
+func TestBoot(t *testing.T) {
+	host := func(dist string) http.HandlerFunc {
+		var mu sync.Mutex
+		mode, asked := "ok", 0
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/__mode" {
+				mu.Lock()
+				defer mu.Unlock()
+				if m := r.URL.Query().Get("set"); m != "" {
+					mode, asked = m, 0
+				}
+				io.WriteString(w, strconv.Itoa(asked))
+				return
+			}
+			rel := strings.TrimPrefix(r.URL.Path, "/app")
+			if rel == "/" || path.Ext(rel) == "" {
+				rel = "/index.html"
+			}
+			file := filepath.Join(dist, filepath.FromSlash(path.Clean("/"+rel)))
+			if path.Ext(rel) != ".wasm" {
+				http.ServeFile(w, r, file)
+				return
+			}
+			mu.Lock()
+			now := mode
+			asked++
+			mu.Unlock()
+			data, err := os.ReadFile(file)
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			switch now {
+			case "refuse":
+				http.Error(w, "not now", http.StatusServiceUnavailable)
+			case "garbage":
+				w.Header().Set("Content-Type", "application/wasm")
+				io.WriteString(w, "this is not an application")
+			case "plain":
+				w.Header().Set("Content-Type", "text/plain")
+				w.Write(data)
+			case "slow":
+				// In twelve parts, with time to see each arrive.
+				w.Header().Set("Content-Type", "application/wasm")
+				w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+				part := len(data)/12 + 1
+				for len(data) > 0 {
+					n := min(part, len(data))
+					w.Write(data[:n])
+					data = data[n:]
+					if f, ok := w.(http.Flusher); ok {
+						f.Flush()
+					}
+					time.Sleep(120 * time.Millisecond)
+				}
+			default:
+				w.Header().Set("Content-Type", "application/wasm")
+				w.Write(data)
+			}
+		}
+	}
+	served(t, "scenarios/boot.js", []string{"-base", "/app/"}, host)
+	served(t, "scenarios/bootplain.js", []string{"-base", "/app/", "-splash", "none"}, host)
 }
 
 // served builds the tutor with the given options, serves it with what

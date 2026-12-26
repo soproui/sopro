@@ -1202,6 +1202,46 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- The splash screen: the one of the tutor leaves, and the playground shows another ----
+  {
+    const f = await loadFrame(1100, "/splash", "splash-demo");
+    const d = f.contentDocument, w = f.contentWindow;
+    equal(d.documentElement.dataset.soproBoot, "ready", "the page says the application is ready");
+    const screen = () => q("splash-stage", d).querySelector(".sopro-splash");
+    await until(() => d.querySelectorAll("[data-sopro-splash]").length === 1 && screen(), "the splash of the tutor left, and the one of the playground stayed");
+    equal(w.getComputedStyle(screen()).position, "absolute", "the one of the playground covers its stage, not the page");
+    equal(d.adoptedStyleSheets.length, 1, "with the styles of its configuration");
+    const run = (i) => q("splash-runs", d).querySelectorAll("button")[i].click();
+    const status = () => screen().querySelector("[data-sopro-status]").textContent;
+
+    run(3);
+    await until(() => screen().dataset.state === "failed", "a failure is played");
+    equal(status(), "The application could not be loaded.", "with its words");
+    assert(!screen().querySelector("[data-sopro-retry]").hidden, "and the way to try again");
+    a11y("the splash playground after a failure", d);
+
+    run(2);
+    await until(() => screen().dataset.state === "loading" && screen().dataset.progress === undefined, "a start whose size is not known claims no progress");
+    equal(screen().querySelector("[data-sopro-percent]").textContent, "", "and shows no number");
+
+    run(0);
+    await until(() => screen().dataset.state === "loading" && +screen().dataset.progress > 0, "a start with a size shows its progress");
+    await until(() => screen().dataset.state === "ready", "and ends ready");
+    await until(() => w.getComputedStyle(screen()).opacity === "0", "when the splash fades over the application");
+
+    // Another configuration is another screen, and the file that asks for it.
+    setKnob(f, "Variant", "circular");
+    setKnob(f, "Language", "pt-BR");
+    await until(() => screen().classList.contains("sopro-splash--circular"), "the variant chosen");
+    equal(d.adoptedStyleSheets.length, 1, "the styles of the configuration before are gone");
+    assert(d.querySelector("[data-testid=splash-demo]").closest(".doc-play").parentElement.querySelector(".doc-code-box pre").textContent.includes('"variant": "circular"'), "the file under it follows");
+    await until(() => status() === "Carregando…", "the words in the language chosen");
+    const ring = screen().querySelector("[data-sopro-bar]").getBoundingClientRect();
+    assert(Math.abs(ring.width - ring.height) < 1 && ring.width > 40, "the indicator is a ring");
+    a11y("the splash playground", d);
+    f.remove();
+  }
+
   // ---- The path: every lesson runs what it shows, and old addresses lead to it ----
   {
     let f = await loadFrame(1000, "/start", "page-title");

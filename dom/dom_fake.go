@@ -1062,3 +1062,33 @@ func Download(name, mime, content string) {
 
 // Downloads returns the files given to the user since the last Reset.
 func Downloads() []Saved { return downloads }
+
+// ReadyCalls counts the calls of Ready.
+var ReadyCalls int
+
+// Ready tells the page that the application is on it.
+func Ready() { ReadyCalls++ }
+
+// BootPreview shows a moment of the start of an application in a splash
+// screen that is only being looked at. The fake keeps it in attributes.
+func (n Node) BootPreview(state string, loaded, total int, failure, lang string) {
+	n.SetAttr("data-state", state)
+	n.SetAttr("data-preview", strconv.Itoa(loaded)+"/"+strconv.Itoa(total)+" "+failure+" "+lang)
+}
+
+// Adopted holds the stylesheets added with AdoptStyles and not removed.
+var Adopted []string
+
+// AdoptStyles adds a stylesheet to the page from its text and returns the
+// function that removes it.
+func AdoptStyles(css string) (remove func()) {
+	Adopted = append(Adopted, css)
+	return func() {
+		for i, s := range Adopted {
+			if s == css {
+				Adopted = append(Adopted[:i], Adopted[i+1:]...)
+				return
+			}
+		}
+	}
+}

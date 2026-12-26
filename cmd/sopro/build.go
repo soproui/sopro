@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/soproui/sopro/bridge"
@@ -41,12 +42,12 @@ const indexTemplate = `<!doctype html>
 {{policy}}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
 {{revision}}{{icon}}<link rel="preload" href="{{wasm}}" as="fetch" type="application/wasm" crossorigin>
-{{styles}}<script defer src="{{runtime}}"></script>
-<script defer src="{{bridge}}" data-wasm="{{wasm}}"></script>
+{{splashlink}}{{styles}}<script defer src="{{runtime}}"></script>
+<script defer src="{{bridge}}" data-wasm="{{wasm}}" data-wasm-size="{{size}}"></script>
 </head>
 <body>
 <div id="app"></div>
-</body>
+{{splash}}</body>
 </html>
 `
 
@@ -64,6 +65,7 @@ func cmdBuild(args []string) error {
 	routes := fs.String("routes", "path", "where the address of a page is kept: \"path\", which needs a host that\nanswers every path with index.html, or \"hash\", after a #, which works on any host")
 	connect := fs.String("connect", "", "other origins the application may call, separated by spaces, such as\nhttps://api.example.com; the page's policy allows only its own otherwise")
 	policy := fs.String("policy", "", "Content Security Policy written in the page instead of Sopro's; \"none\"\nwrites no policy, for a host that sends its own in a header")
+	splashMode := fs.String("splash", "auto", "the screen shown while the application loads: \"auto\" writes the one\ndescribed by splash.json beside the main package, when there is one;\n\"none\" writes none")
 	quiet := fs.Bool("quiet", false, "do not print the summary line")
 	fs.Parse(args)
 	pkg := "."
@@ -195,6 +197,16 @@ func cmdBuild(args []string) error {
 	if iconURL != "" {
 		iconTag = `<link rel="icon" href="` + html.EscapeString(prefix+iconURL) + `">` + "\n"
 	}
+	splashLink, splashMarkup := "", ""
+	switch *splashMode {
+	case "auto":
+		if splashLink, splashMarkup, err = writeSplash(pkgDir, *out, prefix); err != nil {
+			return err
+		}
+	case "none":
+	default:
+		return fmt.Errorf("-splash takes auto or none, not %q", *splashMode)
+	}
 	revisionTag := ""
 	if *revision != "" {
 		revisionTag = `<meta name="sopro-revision" content="` + html.EscapeString(*revision) + `">` + "\n"
@@ -211,6 +223,9 @@ func cmdBuild(args []string) error {
 		"{{lang}}", html.EscapeString(*lang),
 		"{{base}}", baseAttr,
 		"{{styles}}", stylesTag,
+		"{{splashlink}}", splashLink,
+		"{{splash}}", splashMarkup,
+		"{{size}}", strconv.Itoa(len(wasm)),
 		"{{wasm}}", html.EscapeString(prefix+wasmURL),
 		"{{runtime}}", html.EscapeString(prefix+runtimeURL),
 		"{{bridge}}", html.EscapeString(prefix+bridgeURL),

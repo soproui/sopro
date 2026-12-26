@@ -3,7 +3,8 @@
 // loaded first, and the application URL in this script's data-wasm attribute.
 (() => {
   "use strict";
-  const url = document.currentScript.dataset.wasm;
+  const script = document.currentScript;
+  const url = script.dataset.wasm;
   // @when soproStore
   // Preferences. localStorage throws when storage is blocked or full, and an
   // exception crossing into WebAssembly would stop the application, so the
@@ -215,17 +216,168 @@
     // as possible.
     reveal: (el) => el.scrollIntoView({ block: "nearest", inline: "nearest" }),
   };
-  const go = new Go();
-  const load = async () => {
-    const response = fetch(url);
+  // ---- Boot ----
+  // How the application starts, in steps anyone can follow:
+  //
+  //   <html data-sopro-boot="loading | starting | ready | failed">
+  //   --sopro-load-progress on <html>: how much of the application arrived,
+  //     from 0 to 1. It is not set when that cannot be known.
+  //   the event "sopro:boot" on document, whose detail is
+  //     {state, loaded, total, error}: bytes of the application as it runs,
+  //     not as it travels, and total is 0 when the build did not say it.
+  //
+  // A splash screen is anything in the page with data-sopro-splash: it is
+  // given the same state in data-state and is removed when the application
+  // is on the page. Inside it, data-sopro-bar is told the value of a
+  // progress bar, data-sopro-percent and data-sopro-status are given their
+  // texts and data-sopro-retry is the button shown when the start fails.
+  // Nothing here waits for anything: a start that is quick shows no splash
+  // worth the name.
+  const root = document.documentElement;
+  const total = +script.dataset.wasmSize || 0;
+  const texts = {
+    en: { loading: "Loading…", starting: "Starting…", failed: "The application could not be loaded.", unsupported: "This browser cannot run this application.", retry: "Try again" },
+    es: { loading: "Cargando…", starting: "Iniciando…", failed: "No se pudo cargar la aplicación.", unsupported: "Este navegador no puede ejecutar esta aplicación.", retry: "Reintentar" },
+    pt: { loading: "Carregando…", starting: "Iniciando…", failed: "Não foi possível carregar a aplicação.", unsupported: "Este navegador não consegue executar esta aplicação.", retry: "Tentar de novo" },
+  };
+  // The texts in the language of the reader: the one the application keeps,
+  // when the splash says where; then those the browser asks for; then the
+  // one of the page. A splash may bring texts of its own, by language.
+  const textsFor = (el, lang) => {
+    let own = {}, kept = null;
+    if (el) {
+      try { own = JSON.parse(el.dataset.texts || "{}"); } catch {}
+      try { kept = el.dataset.remember && localStorage.getItem(el.dataset.remember); } catch {}
+    }
+    const asked = [lang, kept, ...(lang ? [] : navigator.languages || []), root.lang, "en"].filter(Boolean);
+    const out = {};
+    for (const l of asked.reverse()) Object.assign(out, texts[l.split("-")[0]], own[l.split("-")[0]], own[l]);
+    return out;
+  };
+  // Shows a state of the start in a splash. The same function serves the
+  // one of the page and, in a playground, one that is only being looked at.
+  const present = (el, state, loaded, total, error, lang) => {
+    const t = textsFor(el, lang);
+    const known = total > 0 && state !== "failed";
+    const part = known ? Math.min(loaded / total, 1) : 0;
+    const percent = Math.floor(part * 100);
+    if (el.dataset.state === state && el.dataset.progress === (known ? "" + percent : undefined)) return;
+    el.dataset.state = state;
+    if (known) el.dataset.progress = percent; else delete el.dataset.progress;
+    const set = (name, text) => { for (const n of el.querySelectorAll("[data-sopro-" + name + "]")) n.textContent = text; };
+    set("percent", known ? percent + "%" : "");
+    set("status", state === "failed" ? t[error === "unsupported" ? error : "failed"] : t[state] || "");
+    set("retry", t.retry);
+    for (const bar of el.querySelectorAll("[data-sopro-bar]")) {
+      bar.setAttribute("aria-label", t.loading);
+      if (known) bar.setAttribute("aria-valuenow", percent); else bar.removeAttribute("aria-valuenow");
+    }
+    for (const b of el.querySelectorAll("[data-sopro-retry]")) b.hidden = state !== "failed";
+  };
+  // @when soproBootPreview
+  globalThis.soproBootPreview = (el, state, loaded, total, error, lang) => {
+    el.style.setProperty("--sopro-load-progress", total > 0 && state !== "failed" ? Math.min(loaded / total, 1) : "");
+    delete el.dataset.state; // the language may be what changed
+    present(el, state, loaded, total, error, lang);
+  };
+  // @end
+  let splash = document.querySelector("[data-sopro-splash]");
+  let state = "", ran = false;
+  const tell = (next, loaded, error) => {
+    state = next;
+    root.dataset.soproBoot = next;
+    if (total && next !== "failed") root.style.setProperty("--sopro-load-progress", Math.min(loaded / total, 1));
+    else root.style.removeProperty("--sopro-load-progress");
+    if (splash) present(splash, next, loaded, total, error);
+    document.dispatchEvent(new CustomEvent("sopro:boot", { detail: { state: next, loaded, total, error } }));
+  };
+  // Counts what arrives without keeping it: the browser goes on compiling
+  // the application while it downloads.
+  const counted = (response) => {
+    if (!response.body || !total) return response;
+    const reader = response.body.getReader();
+    let loaded = 0, shown = -1;
+    return new Response(new ReadableStream({
+      async pull(c) {
+        const { done, value } = await reader.read();
+        if (done) { c.close(); if (state === "loading") tell("starting", total); return; }
+        loaded += value.byteLength;
+        const percent = Math.floor(100 * loaded / total);
+        if (percent !== shown && state === "loading") { shown = percent; tell("loading", loaded); }
+        c.enqueue(value);
+      },
+      cancel: (reason) => reader.cancel(reason),
+    }), { status: response.status, headers: response.headers });
+  };
+  const load = async (go) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("HTTP " + response.status);
     try {
-      return await WebAssembly.instantiateStreaming(response, go.importObject);
+      return await WebAssembly.instantiateStreaming(counted(response), go.importObject);
     } catch (err) {
       // Servers that do not send `Content-Type: application/wasm` make the
       // streaming path fail; compile from the full buffer instead.
-      const bytes = await (await fetch(url)).arrayBuffer();
-      return WebAssembly.instantiate(bytes, go.importObject);
+      const again = await fetch(url);
+      if (!again.ok) throw err;
+      return WebAssembly.instantiate(await again.arrayBuffer(), go.importObject);
     }
   };
-  load().then(({ instance }) => go.run(instance));
+  const fail = (error) => {
+    if (state === "ready" || state === "failed") return;
+    tell("failed", 0, error);
+    let retry = splash && splash.querySelector("[data-sopro-retry]");
+    if (!retry) {
+      // No splash, or one without a way out: the page says what happened.
+      const t = textsFor(splash);
+      const box = document.body.appendChild(document.createElement("div"));
+      box.setAttribute("role", "alert");
+      box.dataset.soproBootError = "";
+      box.appendChild(document.createElement("p")).textContent = t[error === "unsupported" ? error : "failed"];
+      retry = box.appendChild(document.createElement("button"));
+      retry.type = "button";
+      retry.textContent = t.retry;
+    }
+    retry.hidden = error === "unsupported";
+    // Only the reader tries again, and each time is one attempt.
+    retry.onclick = () => {
+      if (ran) return location.reload();
+      const box = document.querySelector("[data-sopro-boot-error]");
+      if (box) box.remove();
+      boot();
+    };
+    if (!retry.hidden) retry.focus();
+  };
+  const boot = () => {
+    if (typeof WebAssembly !== "object" || !WebAssembly.instantiate) return fail("unsupported");
+    tell("loading", 0);
+    const go = new Go();
+    load(go).then(({ instance }) => {
+      if (state === "loading") tell("starting", total);
+      ran = true;
+      // The program of an application does not end; one that did, before
+      // putting anything on the page, failed to start.
+      return go.run(instance).then(() => fail("start"));
+    }).catch((err) => { console.error(err); fail(ran ? "start" : "load"); });
+  };
+  // The application says when it is on the page.
+  globalThis.soproBoot = {
+    ready: () => {
+      if (state === "ready") return;
+      // The splash of the page, and not whatever the application may have
+      // put on it that looks like one.
+      const el = splash;
+      tell("ready", total);
+      splash = null;
+      if (!el) return;
+      // The splash leaves with the transition its styles give it, and at
+      // once when they give none.
+      const gone = () => el.remove();
+      const style = getComputedStyle(el);
+      if (parseFloat(style.transitionDuration) > 0 && style.display !== "none") {
+        el.addEventListener("transitionend", gone, { once: true });
+        setTimeout(gone, 1000);
+      } else gone();
+    },
+  };
+  boot();
 })();

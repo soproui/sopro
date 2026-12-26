@@ -71,8 +71,16 @@ func Mount(root dom.Node, c Component) *Handle {
 	root.AppendChild(n)
 	rt.attached = true
 	rt.end()
+	if !ready {
+		// The first thing mounted is the application: the page can take
+		// away what it showed while waiting for it.
+		ready = true
+		dom.Ready()
+	}
 	return h
 }
+
+var ready bool
 
 // Unmount removes the nodes and releases every resource of the instance.
 // Unmounting twice is safe.

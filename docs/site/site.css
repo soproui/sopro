@@ -184,3 +184,7 @@
 
 .doc-colors { display: inline-flex; flex: none; }
 .doc-color-sample { display: grid; place-items: center; width: 160px; height: 148px; border-radius: var(--sopro-radius-md); font-family: var(--sopro-font-mono); font-weight: var(--sopro-font-weight-bold); }
+
+.doc-splash-stage { position: relative; height: 320px; overflow: hidden; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); }
+.doc-splash-stage .sopro-splash { position: absolute; z-index: 0; }
+.doc-splash-app { display: grid; place-items: center; height: 100%; color: var(--sopro-muted); }

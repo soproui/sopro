@@ -1,0 +1,9 @@
+{
+  "variant": "linear",
+  "logo": "static/logo.png",
+  "dark": {"logo": "static/logo-dark.png"},
+  "percent": true,
+  "status": true,
+  "logoSize": 56,
+  "remember": "sopro-docs-language"
+}

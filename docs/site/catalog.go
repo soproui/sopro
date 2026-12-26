@@ -117,6 +117,7 @@ var catalog = []part{
 	{"reference", "Reference", "What to look up while working.", []entry{
 		{id: "cli", path: "/cli", title: "Command line", summary: "Create, develop, build, measure and audit an application.", render: commandLine},
 		{id: "build", path: "/build", title: "Build and hosting", summary: "What a build holds, a base path, the policy of the page and static files.", render: buildPage},
+		{id: "splash", path: "/splash", title: "Splash screen", summary: "What is shown while the application loads, and how its start is told.", render: splashPage},
 	}},
 }
 

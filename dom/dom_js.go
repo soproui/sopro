@@ -942,3 +942,41 @@ func Download(name, mime, content string) {
 	// given back a while later.
 	SetTimeout(30000, func() { global.Get("URL").Call("revokeObjectURL", url) })
 }
+
+// Ready tells the page that the application is on it: the script that
+// started it removes the splash screen, when there is one, and whoever
+// listens to the start of the application learns that it ended. core.Mount
+// calls it; an application has no need to.
+func Ready() {
+	if boot := js.Global().Get("soproBoot"); boot.Truthy() {
+		boot.Call("ready")
+	}
+}
+
+// BootPreview shows, in a splash screen that is only being looked at, a
+// moment of the start of an application: the state ("loading", "starting",
+// "ready" or "failed"), how many bytes arrived of how many, what failed
+// ("load", "start" or "unsupported") and the language of its texts. It is
+// the function that shows the real one, so a playground cannot differ.
+func (n Node) BootPreview(state string, loaded, total int, failure, lang string) {
+	if show := js.Global().Get("soproBootPreview"); show.Truthy() {
+		show.Invoke(n.v, state, loaded, total, failure, lang)
+	}
+}
+
+// AdoptStyles adds a stylesheet to the page from its text and returns the
+// function that removes it. The text is parsed as CSS and nothing else:
+// a policy that forbids style elements written in the page allows it.
+func AdoptStyles(css string) (remove func()) {
+	doc := js.Global().Get("document")
+	sheet := js.Global().Get("CSSStyleSheet").New()
+	sheet.Call("replaceSync", css)
+	list := doc.Get("adoptedStyleSheets")
+	list.Call("push", sheet)
+	return func() {
+		list := doc.Get("adoptedStyleSheets")
+		if i := list.Call("indexOf", sheet).Int(); i >= 0 {
+			list.Call("splice", i, 1)
+		}
+	}
+}

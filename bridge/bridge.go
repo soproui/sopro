@@ -20,7 +20,7 @@ import (
 var JS []byte
 
 // For returns the bootstrap script for the application compiled into
-// binary. A part marked "// @when name" is kept when the binary has one of
+// binary, without its comments. A part marked "// @when name" is kept when the binary has one of
 // the names in it, which are the names of the JavaScript helpers the part
 // defines: both compilers drop the code that would call a helper the
 // application never uses, and with it the name.
@@ -40,8 +40,11 @@ func For(binary []byte) []byte {
 			keep = true
 			continue
 		}
-		if keep {
-			out.Write(line)
+		// The comments are for who reads the source: an application is
+		// not sent them, nor the indentation.
+		if keep && len(mark) > 0 && !bytes.HasPrefix(mark, []byte("//")) {
+			out.Write(mark)
+			out.WriteByte('\n')
 		}
 	}
 	return out.Bytes()

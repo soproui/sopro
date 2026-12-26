@@ -16,7 +16,7 @@ import (
 )
 
 var (
-	assetName  = regexp.MustCompile(`^assets/(app\.[0-9a-f]{8}\.wasm|runtime\.[0-9a-f]{8}\.js|bridge\.[0-9a-f]{8}\.js|styles\.[0-9a-f]{8}\.css)$`)
+	assetName  = regexp.MustCompile(`^assets/(app\.[0-9a-f]{8}\.wasm|runtime\.[0-9a-f]{8}\.js|bridge\.[0-9a-f]{8}\.js|(styles|splash)\.[0-9a-f]{8}\.css)$`)
 	scriptTag  = regexp.MustCompile(`(?is)<script\b([^>]*)>(.*?)</script>`)
 	srcAttr    = regexp.MustCompile(`(?i)\bsrc="([^"]*)"`)
 	externalRe = regexp.MustCompile(`(?i)(src|href)="(https?:)?//`)
@@ -143,7 +143,13 @@ func cmdAudit(args []string) error {
 				}
 			}
 		case strings.HasSuffix(rel, ".css"):
-			counts["css"]++
+			// The styles of the application, and those of its splash screen
+			// when it has one.
+			if strings.HasPrefix(rel, "assets/splash.") {
+				counts["splash"]++
+			} else {
+				counts["css"]++
+			}
 			if cssRemote.Match(data) {
 				fail("%s: loads something from another origin or uses @import", rel)
 			}
@@ -163,8 +169,8 @@ func cmdAudit(args []string) error {
 			fail("expected exactly one %s file, found %d", kind, counts[kind])
 		}
 	}
-	if counts["css"] > 1 {
-		fail("expected at most one stylesheet, found %d", counts["css"])
+	if counts["css"] > 1 || counts["splash"] > 1 {
+		fail("expected at most one stylesheet and one of a splash screen, found %d and %d", counts["css"], counts["splash"])
 	}
 	if len(scripts) != 2 {
 		fail("index.html loads %d scripts, expected the runtime and the bridge", len(scripts))
