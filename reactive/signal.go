@@ -18,11 +18,78 @@ type subscriber struct {
 	dead   bool
 }
 
+// subscribers is the list of who follows a source. It is not generic, so
+// that its code exists once and not once per type of signal.
+//
+// Subscribing appends and canceling only marks, so both cost the same
+// however many subscribers there are; the marked ones are swept when they
+// are more than half of the list. Neither disturbs a notification that is
+// going through the list: it has its length from before, an append does not
+// touch what is before that, and nothing is swept while it runs.
+type subscribers struct {
+	list      []*subscriber
+	dead      int // marked, not yet swept
+	notifying int // notifications going through the list
+}
+
+func (l *subscribers) add(notify func()) (cancel func()) {
+	sub := &subscriber{notify: notify}
+	l.list = append(l.list, sub)
+	return func() {
+		if sub.dead {
+			return
+		}
+		sub.dead, sub.notify = true, nil
+		l.dead++
+		l.sweep()
+	}
+}
+
+// sweep takes the canceled subscribers out, in place and keeping the order
+// of the others, when it is worth it and safe.
+func (l *subscribers) sweep() {
+	if l.notifying > 0 || l.dead*2 <= len(l.list) {
+		return
+	}
+	live := l.list[:0]
+	for _, sub := range l.list {
+		if !sub.dead {
+			live = append(live, sub)
+		}
+	}
+	clear(l.list[len(live):]) // let go of the ones swept
+	l.list, l.dead = live, 0
+	if len(live) == 0 {
+		l.list = nil
+	}
+}
+
+// notify calls every subscriber there was when it began, inside a batch.
+func (l *subscribers) notify() {
+	if len(l.list) == l.dead {
+		return
+	}
+	l.notifying++
+	batchDepth++
+	defer l.notified()
+	for _, sub := range l.list {
+		if !sub.dead {
+			sub.notify()
+		}
+	}
+}
+
+func (l *subscribers) notified() {
+	l.notifying--
+	l.sweep()
+	endBatch()
+}
+
 // Signal holds a value of type T and notifies subscribers when it changes.
 type Signal[T any] struct {
 	value T
 	equal func(a, b T) bool
-	subs  []*subscriber // copy-on-write, so notification can iterate safely
+	subs  subscribers
 }
 
 func equalComparable[T comparable](a, b T) bool { return a == b }
@@ -48,43 +115,15 @@ func (s *Signal[T]) Set(v T) {
 		return
 	}
 	s.value = v
-	if len(s.subs) == 0 {
-		return
-	}
-	batchDepth++
-	defer endBatch()
-	for _, sub := range s.subs {
-		if !sub.dead {
-			sub.notify()
-		}
-	}
+	s.subs.notify()
 }
 
 // Update sets the signal to fn applied to its current value.
 func (s *Signal[T]) Update(fn func(T) T) { s.Set(fn(s.value)) }
 
 // Subscribe implements Source.
-func (s *Signal[T]) Subscribe(notify func()) (cancel func()) {
-	sub := &subscriber{notify: notify}
-	next := make([]*subscriber, len(s.subs)+1)
-	copy(next, s.subs)
-	next[len(s.subs)] = sub
-	s.subs = next
-	return func() {
-		if sub.dead {
-			return
-		}
-		sub.dead = true
-		next := make([]*subscriber, 0, len(s.subs)-1)
-		for _, other := range s.subs {
-			if other != sub {
-				next = append(next, other)
-			}
-		}
-		s.subs = next
-	}
-}
+func (s *Signal[T]) Subscribe(notify func()) (cancel func()) { return s.subs.add(notify) }
 
 // Observers reports how many subscriptions are active. It exists so tests can
 // assert that disposal leaves nothing behind.
-func (s *Signal[T]) Observers() int { return len(s.subs) }
+func (s *Signal[T]) Observers() int { return len(s.subs.list) - s.subs.dead }

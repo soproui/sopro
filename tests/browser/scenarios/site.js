@@ -73,7 +73,8 @@ scenario(async () => {
   q("open-drawer").click();
   const drawer = document.querySelector("dialog.sopro-drawer[open]");
   assert(drawer, "drawer example opens");
-  await sleep(250); // the slide-in ends
+  await until(() => Math.abs(drawer.getBoundingClientRect().right - document.documentElement.clientWidth) < 2, "the slide-in to end")
+    .catch(() => {}); // the check below says where it stopped
   const dr = drawer.getBoundingClientRect();
   assert(Math.abs(dr.right - document.documentElement.clientWidth) < 2 && dr.top < 1 &&
     Math.abs(dr.height - innerHeight) < 2, `drawer fills the end edge (${dr.left},${dr.top},${dr.width}x${dr.height})`);
@@ -1547,6 +1548,9 @@ scenario(async () => {
   {
     let f = await loadFrame(1000, "/ui/windows", "open-top");
     let d = f.contentDocument, w = f.contentWindow;
+    // Where the panels end up is what is checked, not the way there: Safari
+    // stops animations in a window that is behind another.
+    d.documentElement.style.setProperty("--sopro-duration", "0s");
     const box = (el) => el.getBoundingClientRect();
     const vw = () => d.documentElement.clientWidth, vh = () => w.innerHeight;
     const near = (a, b) => Math.abs(a - b) < 2;
@@ -1571,6 +1575,7 @@ scenario(async () => {
     a11y("drawer on the top", d);
     dialog().close();
     assert(!dialog(), "the top drawer closes");
+    await sleep(20); // the browser tells the application of the close in a later task
 
     q("open-bottom", d).click();
     await rests("bottom");
@@ -1678,6 +1683,7 @@ scenario(async () => {
     q("open-top", d).click();
     assert(dialog(), "the page behind a window is not blocked");
     dialog().close();
+    await sleep(20);
     area.focus();
     key(area, "Escape");
     assert(!win("Notes") && win("Calculator"), "Escape closes the window that has the focus");
@@ -1692,6 +1698,7 @@ scenario(async () => {
     // On a phone nothing is wider than the viewport.
     f = await loadFrame(380, "/ui/windows", "open-top");
     d = f.contentDocument;
+    d.documentElement.style.setProperty("--sopro-duration", "0s");
     q("open-notes", d).click();
     r = d.querySelector(".sopro-window").getBoundingClientRect();
     assert(r.left >= 0 && r.right <= d.documentElement.clientWidth + 1, `a window fits a phone (${r.left}..${r.right})`);

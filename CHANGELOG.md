@@ -14,12 +14,15 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ### Fixed
 
+- In Safari, a request aborted before its answer kept its callbacks for as long as the page lived: every screen left while it was loading held on to a little more memory. The request is now made by the bridge, which lets the callback go at the abort.
+- A change of address refused by the browser stopped the application. Safari refuses after a hundred changes in thirty seconds, which a filter kept in the URL can reach. The application now goes on, with the address the browser kept.
 - `sopro build` left out the styles of `ContextMenu`, `SubMenu`, `MenuSeparator` and `MenuItemKeys` when the application had no `MenuBar`, the styles of the filters of a `DataGrid` when it did not sort by several columns, and the bars that resize columns when the columns could not also be moved. A section of the stylesheet with several conditions kept only the last one.
 - A `Dialog` (and so a `Drawer` or a `CommandPalette`) closed and opened again in the same turn stayed closed: the browser's late report of the close was taken for the user closing it.
 - An application with a `Dialog` and no `Drawer` no longer carries the styles of the drawer.
 
 ### Changed
 
+- Subscribing to a signal and canceling cost the same however many subscribers it has; before, each copied the whole list, and ten thousand rows following one signal allocated hundreds of megabytes. The rules did not change and are written in [docs/execution-model.md](docs/execution-model.md). Applications got smaller: the reference application by 4.4 KB.
 - `CSV` writes as text what a spreadsheet would run as a formula: a value that starts with `=`, `+`, `-` or `@` and is not a number gets an apostrophe before it. A column of formulas the application builds sets `Raw: true` in its `CSVColumn`.
 - The tutor is published when a version is tagged, not on every push, so the public site shows the last release.
 

@@ -14,6 +14,7 @@
 package main
 
 import (
+	"runtime"
 	"strconv"
 
 	"github.com/soproui/sopro/client"
@@ -87,7 +88,14 @@ func main() {
 	// A hidden control the browser tests click to read what is still alive.
 	diag := reactive.NewSignal("")
 	probe := ui.Button("").Attr(testID("diag")).Attr("hidden", "").OnClick(func() {
-		diag.Set("callbacks=" + strconv.Itoa(dom.LiveCallbacks()) + " fetches=" + strconv.Itoa(dom.PendingFetches()))
+		// The heap after a collection is what the application holds on to.
+		var mem runtime.MemStats
+		runtime.GC()
+		runtime.Gosched() // what was collected and has a finalizer is let go of by another goroutine
+		runtime.GC()
+		runtime.ReadMemStats(&mem)
+		diag.Set("callbacks=" + strconv.Itoa(dom.LiveCallbacks()) + " fetches=" + strconv.Itoa(dom.PendingFetches()) +
+			" heap=" + strconv.Itoa(int(mem.HeapAlloc)))
 	})
 	probe.Element().Add(ui.TextValue(diag))
 

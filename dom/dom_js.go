@@ -538,14 +538,22 @@ func Search() string {
 	return s
 }
 
-// PushState adds a history entry for url without loading a page.
-func PushState(url string) {
-	js.Global().Get("history").Call("pushState", js.Null(), "", withBase(url))
-}
+// PushState adds a history entry for url without loading a page. A browser
+// may refuse: Safari does after a hundred changes in thirty seconds. The
+// address then stays as it was, and the application goes on.
+func PushState(url string) { setHistory("pushState", url) }
 
-// ReplaceState replaces the current history entry with url.
-func ReplaceState(url string) {
-	js.Global().Get("history").Call("replaceState", js.Null(), "", withBase(url))
+// ReplaceState replaces the current history entry with url. See PushState
+// for when the browser refuses.
+func ReplaceState(url string) { setHistory("replaceState", url) }
+
+func setHistory(method, url string) {
+	// The bridge catches the refusal, which would otherwise stop the program.
+	if helper := js.Global().Get("soproHistory"); helper.Truthy() {
+		helper.Invoke(method, withBase(url))
+		return
+	}
+	js.Global().Get("history").Call(method, js.Null(), "", withBase(url))
 }
 
 // OnPopState calls handler when the user moves through the history (back and
@@ -606,7 +614,6 @@ func PendingFetches() int { return pendingFetches }
 // called.
 func Fetch(req Request, done func(Response, error)) (abort func()) {
 	global := js.Global()
-	controller := global.Get("AbortController").New()
 	opts := global.Get("Object").New()
 	if req.Method != "" {
 		opts.Set("method", req.Method)
@@ -621,46 +628,32 @@ func Fetch(req Request, done func(Response, error)) (abort func()) {
 	if req.Body != "" {
 		opts.Set("body", req.Body)
 	}
-	opts.Set("signal", controller.Get("signal"))
 
-	var (
-		onResponse, onText, onError js.Func
-		status                      int
-		finished, aborted           bool
-	)
-	finish := func(resp Response, err error) {
-		if finished {
-			return
-		}
+	// The bridge makes the request and calls back once, or never after it is
+	// aborted. The callback can then be released at the abort itself: not
+	// every browser tells an aborted request that it ended (Safari kept the
+	// callbacks of each one).
+	var answer js.Func
+	finished := false
+	answer = js.FuncOf(func(_ js.Value, args []js.Value) any {
 		finished = true
-		onResponse.Release()
-		onText.Release()
-		onError.Release()
-		if !aborted { // an aborted request was already counted out
-			pendingFetches--
-			done(resp, err)
+		answer.Release()
+		pendingFetches--
+		if args[2].Type() == js.TypeString {
+			done(Response{}, fetchError(args[2].String()))
+		} else {
+			done(Response{Status: args[0].Int(), Body: args[1].String()}, nil)
 		}
-	}
-	onResponse = js.FuncOf(func(_ js.Value, args []js.Value) any {
-		status = args[0].Get("status").Int()
-		args[0].Call("text").Call("then", onText, onError)
-		return nil
-	})
-	onText = js.FuncOf(func(_ js.Value, args []js.Value) any {
-		finish(Response{Status: status, Body: args[0].String()}, nil)
-		return nil
-	})
-	onError = js.FuncOf(func(_ js.Value, args []js.Value) any {
-		finish(Response{}, fetchError(args[0].Get("message").String()))
 		return nil
 	})
 	pendingFetches++
-	global.Call("fetch", req.URL, opts).Call("then", onResponse, onError)
+	stop := global.Call("soproFetch", req.URL, opts, answer)
 	return func() {
-		if !finished && !aborted {
-			aborted = true
+		if !finished {
+			finished = true
 			pendingFetches--
-			controller.Call("abort") // rejects the promise, which releases the callbacks
+			stop.Invoke()
+			answer.Release()
 		}
 	}
 }

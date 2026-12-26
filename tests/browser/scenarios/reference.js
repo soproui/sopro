@@ -22,8 +22,8 @@ const toast = (text) => until(
   () => [...document.querySelectorAll(".sopro-toast")].find((t) => t.textContent.includes(text)), `toast "${text}"`);
 const diag = () => {
   q("diag").click();
-  const [, callbacks, fetches] = q("diag").textContent.match(/callbacks=(\d+) fetches=(\d+)/);
-  return { callbacks: Number(callbacks), fetches: Number(fetches) };
+  const [, callbacks, fetches, heap] = q("diag").textContent.match(/callbacks=(\d+) fetches=(\d+) heap=(\d+)/);
+  return { callbacks: Number(callbacks), fetches: Number(fetches), heap: Number(heap) };
 };
 const fieldOf = (input) => input.closest(".sopro-field");
 const errorOf = (input) => fieldOf(input).querySelector(".sopro-field-error").textContent;
@@ -547,7 +547,11 @@ scenario(async () => {
   equal(baseline.fetches, 0, "requests in flight before the cycles");
   const waits = { "/": "Dashboard", "/customers": "Customers", "/orders": "Orders", "/reports": "Reports",
     "/notifications": "Notifications", "/profile": "Profile", "/preferences": "Preferences" };
-  for (let cycle = 0; cycle < 4; cycle++) {
+  const nodes = () => document.getElementsByTagName("*").length;
+  const cycles = 6, heaps = []; // with what came before, under the 100 changes of address in 30 s that Safari allows
+  let nodesBefore = 0;
+  for (let cycle = 0; cycle < cycles; cycle++) {
+    if (cycle === 1) nodesBefore = nodes(); // after the first, which fills what is kept on purpose
     for (const [href, name] of Object.entries(waits)) {
       navLink(href).click();
       await page(name);
@@ -557,9 +561,31 @@ scenario(async () => {
       await ready("layout-" + n);
       await page("Preferences");
     }
+    heaps.push(diag().heap);
   }
   await until(() => diag().fetches === 0, "the last requests to finish");
-  equal(diag().callbacks, baseline.callbacks, "live listeners after 4 cycles of 7 pages and 3 layouts");
+  equal(diag().callbacks, baseline.callbacks, `live listeners after ${cycles} cycles of 7 pages and 3 layouts`);
+  equal(nodes(), nodesBefore, "elements in the page after the cycles");
+  // What is held after a collection does not grow with use. It was the same
+  // to the byte in every browser when this was written; a request aborted
+  // in Safari used to leave 0.4 KB behind, 5 KB in each of these cycles.
+  const kb = (bytes) => Math.round(bytes / 1024);
+  assert(heaps.at(-1) - heaps[1] < 8 * 1024,
+    `the heap does not grow with use: ${kb(heaps[1])} KB after the second cycle, ${kb(heaps.at(-1))} KB after the last (${heaps.map(kb).join(" ")})`);
+
+  // A browser may refuse to change the address (Safari does after a hundred
+  // changes in thirty seconds). The application goes on.
+  equal(location.pathname, "/preferences", "the address before the browser refuses");
+  history.pushState = () => { throw new DOMException("refused", "SecurityError"); };
+  navLink("/customers").click();
+  await page("Customers");
+  equal(location.pathname, "/preferences", "the address the browser refused to change");
+  delete history.pushState;
+  navLink("/reports").click();
+  await page("Reports");
+  equal(location.pathname, "/reports", "the address follows again");
+  navLink("/preferences").click();
+  await page("Preferences");
   assert(window.__marker === 1, "the page was never reloaded");
 
   // ---- The session ends on the server: back to the login, then back here ----

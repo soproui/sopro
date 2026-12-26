@@ -26,6 +26,8 @@ This is the list to read before deciding to build something with Sopro. The mile
 - JSON codecs are written by hand; there is no generator.
 - `fmt`, `encoding/json`, reflection and the Unicode case tables are kept out of the framework to keep the binary small. An application that imports them pays for them (tens of kilobytes).
 
+- A browser may refuse to change the address: Safari does after a hundred changes in thirty seconds. The application goes on and the address bar stays behind until the next change that is accepted; a reload in between opens the older address.
+
 ## Components
 
 - `DataGrid`: no grouping, and no export other than CSV.

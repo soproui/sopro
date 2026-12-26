@@ -75,7 +75,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 
 - **[The tutor](https://soproui.github.io/sopro/)**. To run it from a checkout: `go run ./cmd/sopro dev ./docs/site`.
 - [Changelog](CHANGELOG.md), [known limitations](docs/limitations.md) and the [backlog](docs/backlog.md).
-- [Where the project is and where it goes](docs/evolution-audit.md): what exists, measured, and the order of the work ahead. For v0.3: [what was checked](docs/v0.3-audit.md) and [the order of the work](docs/v0.3-roadmap.md).
+- [Where the project is and where it goes](docs/evolution-audit.md): what exists, measured, and the order of the work ahead. [How Sopro runs](docs/execution-model.md): the order of things between a value changing and the page showing it. For v0.3: [what was checked](docs/v0.3-audit.md) and [the order of the work](docs/v0.3-roadmap.md).
 - [SOPRO-SPEC.md](SOPRO-SPEC.md): the full requirements, and the [architecture decision records](docs/adr).
 - [What the accessibility checks cover and what they do not](docs/accessibility.md).
 - [The HTTP contract of the reference application](docs/reference-api.md).

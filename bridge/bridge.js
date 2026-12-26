@@ -11,6 +11,31 @@
     get: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
     set: (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } },
   };
+  // The address. Browsers refuse a change of it now and then: Safari after
+  // a hundred in thirty seconds, any of them for a URL of another origin. The
+  // application goes on with the address the browser kept.
+  globalThis.soproHistory = (method, url) => {
+    try { history[method](null, "", url); return true; } catch { return false; }
+  };
+  // A request: done(status, body, null) or done(0, "", message), once, and
+  // never after the function returned is called, which aborts the request.
+  globalThis.soproFetch = (url, options, done) => {
+    const controller = new AbortController();
+    let live = true;
+    const end = (status, body, error) => {
+      if (live) {
+        live = false;
+        done(status, body, error);
+      }
+    };
+    fetch(url, { ...options, signal: controller.signal })
+      .then((response) => response.text().then((body) => end(response.status, body, null)))
+      .catch((error) => end(0, "", String(error && error.message)));
+    return () => {
+      live = false;
+      controller.abort();
+    };
+  };
   // Focus helpers that need more than one DOM call per element.
   const reachable = (el) => !el.closest("[inert]") && !el.matches(":disabled") &&
     (el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.getClientRects().length > 0);
