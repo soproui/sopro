@@ -593,6 +593,8 @@ scenario(async () => {
   before = (await stats()).canceled;
   navLink("/customers").click();
   await page("Customers");
+  // The list asks when the screen has been built: wait for the server to have the request.
+  for (const start = performance.now(); !String((await stats()).recent.at(-1)).startsWith("GET /api/customers") && performance.now() - start < 5000;) await sleep(20);
   navLink("/reports").click();
   await page("Reports");
   // The server notices a little after the browser gives up: wait for it,

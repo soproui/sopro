@@ -1590,6 +1590,83 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- Lists on a server: pages and a list that grows ----
+  {
+    let f = await loadFrame(1000, "/ui/remote", "remote-pages");
+    let d = f.contentDocument, w = f.contentWindow;
+    const pages = q("remote-pages", d), endless = q("remote-endless", d);
+    const rows = (root) => root.querySelectorAll(".sopro-datagrid-row").length;
+    const asked = (root) => parseInt(q("remote-requests", root).textContent, 10);
+    const settled = (root) => root.querySelector("table").getAttribute("aria-busy") === "false";
+    const first = (root) => root.querySelector(".sopro-datagrid-row td").textContent;
+    const header = (root, title) => [...root.querySelectorAll("th button")].find((b) => b.textContent.includes(title));
+    await until(() => rows(pages) === 8 && settled(pages), "the first page of the list");
+    equal(q("remote-count", d).textContent, "2000 entries", "the size of the whole list");
+    equal(asked(pages), 1, "requests for the first page");
+    assert(pages.querySelector(".sopro-pagination").textContent.includes("1 of 250"), "the pages come from the size: " + pages.querySelector(".sopro-pagination").textContent);
+
+    // Typing asks once, when it is quiet.
+    const search = pages.querySelector("input[type=search]");
+    for (const text of ["a", "am", "amb", "ambe", "amber"]) {
+      search.value = text;
+      search.dispatchEvent(new w.Event("input", { bubbles: true }));
+      await sleep(30);
+    }
+    equal(asked(pages), 1, "nothing is asked while typing");
+    await until(() => q("remote-count", d).textContent === "286 entries" && settled(pages), "the search, done by the server: " + q("remote-count", d).textContent);
+    equal(asked(pages), 2, "requests after typing five letters");
+    assert(first(pages).startsWith("Amber Supplies"), "rows of the search: " + first(pages));
+
+    // The next page, then an order: back to the first page, in one request.
+    pages.querySelector(".sopro-pagination button:last-of-type").click();
+    await until(() => asked(pages) === 3 && settled(pages), "the second page");
+    assert(pages.querySelector(".sopro-pagination").textContent.includes("2 of 36"), "page 2: " + pages.querySelector(".sopro-pagination").textContent);
+    const second = first(pages);
+    header(pages, "Amount").click();
+    await until(() => asked(pages) === 4 && settled(pages), "the list in another order");
+    assert(pages.querySelector(".sopro-pagination").textContent.includes("1 of 36"), "a new order starts at the first page: " + pages.querySelector(".sopro-pagination").textContent);
+    assert(first(pages) !== second, "with other rows");
+    // A request overtaken is not shown: two filters in a row, one answer.
+    const city = pages.querySelector("select");
+    city.value = "Porto";
+    city.dispatchEvent(new w.Event("change", { bubbles: true }));
+    await sleep(320);
+    city.value = "Recife";
+    city.dispatchEvent(new w.Event("change", { bubbles: true }));
+    await until(() => asked(pages) === 6 && settled(pages), "the second filter");
+    assert([...pages.querySelectorAll(".sopro-datagrid-row")].every((r) => r.textContent.includes("Recife")), "only the rows of the last filter are shown");
+    await sleep(400);
+    equal(asked(pages), 6, "and nothing else is asked");
+    a11y("a list on a server, by pages", d);
+
+    // A list that grows as its end is reached.
+    const wrap = endless.querySelector(".sopro-datagrid--endless");
+    await until(() => rows(endless) === 30 && settled(endless), "the first rows of the endless list");
+    equal(asked(endless), 1, "requests for them");
+    assert(wrap.scrollHeight > wrap.clientHeight && wrap.clientHeight <= 320, "the grid scrolls inside its height");
+    wrap.scrollTop = wrap.scrollHeight;
+    await until(() => rows(endless) === 60 && settled(endless), "more rows at the end: " + rows(endless));
+    equal(asked(endless), 2, "one request for them");
+    equal(q("remote-loaded", d).textContent, "60 rows on the page", "the rows add up");
+    const more = endless.querySelector(".sopro-datagrid-more button");
+    assert(more && more.textContent === "Load more", "a button asks for more too");
+    more.click();
+    await until(() => rows(endless) === 90 && settled(endless), "more rows from the button: " + rows(endless));
+    a11y("an endless list", d);
+    header(endless, "Account").click();
+    await until(() => rows(endless) === 30 && settled(endless), "a new order starts over: " + rows(endless));
+    equal(wrap.scrollTop, 0, "from the top of the list");
+    await sleep(400);
+    equal(rows(endless), 30, "and asks for no more until its end is reached again");
+    f.remove();
+
+    f = await loadFrame(380, "/ui/remote", "remote-pages");
+    d = f.contentDocument;
+    await until(() => q("remote-pages", d).querySelectorAll(".sopro-datagrid-row").length === 8, "the list on a phone");
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "lists on a server: no sideways scroll on a phone");
+    f.remove();
+  }
+
   // ---- Workspace tabs: a limit, unsaved work and tabs that come back ----
   {
     localStorage.removeItem("sopro-docs-workspace");

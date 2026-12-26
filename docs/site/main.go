@@ -72,6 +72,7 @@ var contents = []group{
 		{"/ui/grid", "Data grid", "Pinned columns, selection, expandable rows and cards.", gridPage},
 		{"/ui/virtual", "Long lists", "Thousands of rows, only the ones in view built.", virtualPage},
 		{"/ui/dataview", "Filters and totals", "Column filters, several orders, pages and totals over rows in memory.", dataViewPage},
+		{"/ui/remote", "Lists on a server", "Pages or endless scrolling over a list the server searches and sorts.", remotePage},
 		{"/ui/feedback", "Toast and confirm", "Messages that go away and questions that wait.", feedbackPage},
 		{"/ui/admin", "Admin kit", "Sidebar, app bar, navigation and user menu.", adminPage},
 		{"/ui/workspace", "Workspace tabs", "Each open screen in a tab that keeps its state.", workspacePage},

@@ -1577,6 +1577,15 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 }
 .sopro-datagrid--virtual .sopro-virtual-pad > tr > td { padding: 0; border: 0; }
 
+/* ---- A grid that grows as its end is reached ---- */
+/* @when sopro-datagrid--endless */
+.sopro-datagrid--endless { overflow: auto; overscroll-behavior: contain; }
+.sopro-datagrid--endless:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+.sopro-datagrid--endless thead { position: sticky; inset-block-start: 0; z-index: 2; }
+.sopro-datagrid--endless thead th { background: var(--sopro-surface); }
+.sopro-datagrid--endless thead .sopro-cell--pin { z-index: 3; }
+.sopro-datagrid-more { position: sticky; inset-inline-start: 0; display: flex; justify-content: center; padding: 8px; }
+
 /* ---- Stack ---- */
 /* @when sopro-stack */
 .sopro-stack {

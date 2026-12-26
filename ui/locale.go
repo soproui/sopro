@@ -43,6 +43,8 @@ type Locale struct {
 	// Pagination.
 	Pagination, PreviousPage, NextPage string
 	PageOf                             func(page, pages int) string
+	// EndlessRows: the button under the rows.
+	LoadMore string
 	// WorkspaceTabs: the menu of a tab.
 	CloseOthers, CloseAll string
 	// Stepper: what is read after the title of a step.
@@ -77,6 +79,7 @@ var English = Locale{
 	PageOf: func(page, pages int) string {
 		return "Page " + strconv.Itoa(page) + " of " + strconv.Itoa(pages)
 	},
+	LoadMore:    "Load more",
 	CloseOthers: "Close others", CloseAll: "Close all",
 	StepDone: "completed", StepInvalid: "needs attention",
 	SelectAllRows: "Select all rows", SelectRow: "Select row", ShowDetails: "Show details",

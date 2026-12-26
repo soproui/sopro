@@ -287,6 +287,12 @@ func (e Event) Point() (x, y int) {
 // ScrollTop returns how far the element is scrolled down, in whole pixels.
 func (n Node) ScrollTop() int { return n.v.Get("scrollTop").Int() }
 
+// ScrollEnd returns how many pixels of the element's content are below
+// what it shows: 0 at the end, and 0 for content that fits.
+func (n Node) ScrollEnd() int {
+	return n.v.Get("scrollHeight").Int() - n.v.Get("scrollTop").Int() - n.v.Get("clientHeight").Int()
+}
+
 // SetScrollTop scrolls the element so that px pixels are above what it
 // shows.
 func (n Node) SetScrollTop(px int) { n.v.Set("scrollTop", px) }

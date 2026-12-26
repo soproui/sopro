@@ -15,26 +15,23 @@ import (
 	"github.com/soproui/sopro/ui/icons"
 )
 
-// customerQuery is the state of the list of customers: the paging contract
-// plus the two filters of this screen.
-type customerQuery struct {
-	client.Query
-	Plan, Active string
-}
-
-func (q customerQuery) encode() string {
-	s := q.Query.Encode()
-	add := func(name, value string) {
-		if value == "" {
-			return
-		}
-		if s != "" {
-			s += "&"
-		}
-		s += name + "=" + router.Escape(value)
+// customerQuery writes what the list of customers asks its server for, in
+// the paging contract of the API plus the two filters of this screen. The
+// address of the page carries the same, without the size of the page.
+func customerQuery(q ui.RemoteQuery, pageSize bool) string {
+	paging := client.Query{Page: q.Page, Search: q.Search, Sort: q.Sort.Field, Desc: q.Sort.Desc}
+	if pageSize {
+		paging.PageSize = q.PageSize
 	}
-	add("plan", q.Plan)
-	add("active", q.Active)
+	s := paging.Encode()
+	for _, name := range []string{"plan", "active"} {
+		if value := q.Filters[name]; value != "" {
+			if s != "" {
+				s += "&"
+			}
+			s += name + "=" + router.Escape(value)
+		}
+	}
 	return s
 }
 
@@ -45,62 +42,47 @@ func customersPage() ui.Component {
 	return core.Func(func(ctx *core.Context) ui.Component {
 		sc := ctx.Scope()
 		raw := app.Location().Get().Query
-		initial := customerQuery{client.ParseQuery(raw), router.QueryValue(raw, "plan"), router.QueryValue(raw, "active")}
-		initial.Page, initial.PageSize = max(initial.Page, 1), 10
-		query := reactive.NewSignal(initial)
+		initial := client.ParseQuery(raw)
 
-		page := reactive.NewSignal(initial.Page)
-		sort := reactive.NewSignal(ui.SortBy{Field: initial.Sort, Desc: initial.Desc})
+		// The list: the server searches, filters, sorts and pages it.
+		list := ui.NewRemoteView(sc, func(q ui.RemoteQuery, done func([]Customer, int, error)) func() {
+			return client.Get(api, "/customers?"+customerQuery(q, true), func(p client.Page[Customer], err error) {
+				done(p.Items, p.Total, err)
+			})
+		}).PageSize(10)
+		rows, pages, loading, failed := list.Rows(), list.Pages(), list.Loading(), list.Failed()
+		page, sort := list.Page(), list.Sort()
+
+		// The search and the filters are fields, for their labels, and
+		// what they hold goes to the list.
 		filters := ui.NewForm()
 		search := ui.NewField(filters, "q", initial.Search)
-		plan := ui.NewField(filters, "plan", initial.Plan)
-		active := ui.NewField(filters, "active", initial.Active)
-		term := ui.Debounce(sc, search, 300)
-
-		reactive.NewEffect(sc, func() {
-			query.Update(func(q customerQuery) customerQuery { q.Page = page.Get(); return q })
-		}, page)
-		reactive.NewEffect(sc, func() {
-			reactive.Batch(func() {
-				query.Update(func(q customerQuery) customerQuery {
-					next := q
-					next.Search, next.Plan, next.Active = term.Get(), plan.Get(), active.Get()
-					next.Sort, next.Desc = sort.Get().Field, sort.Get().Desc
-					if next != q {
-						next.Page = 1 // a different list starts at its first page
-					}
-					return next
-				})
-				page.Set(query.Get().Page)
-			})
-		}, term, plan, active, sort)
+		plan := ui.NewField(filters, "plan", router.QueryValue(raw, "plan"))
+		active := ui.NewField(filters, "active", router.QueryValue(raw, "active"))
+		for field, to := range map[*ui.Field[string]]*reactive.Signal[string]{
+			search: list.Search(), plan: list.Filter("plan"), active: list.Filter("active"),
+		} {
+			reactive.NewEffect(sc, func() { to.Set(field.Get()) }, field)
+		}
+		// What the address said, last: a search or a filter goes back to
+		// the first page.
+		sort.Set(ui.SortBy{Field: initial.Sort, Desc: initial.Desc})
+		page.Set(max(initial.Page, 1))
 
 		// Keep the URL in step, without adding history entries.
 		reactive.NewEffect(sc, func() {
-			q := query.Get()
-			q.PageSize = 0
+			q := list.Query().Get()
+			if q.Page == 0 {
+				return // nothing was asked yet: the address is still the one to read
+			}
 			url := "/customers"
-			if enc := q.encode(); enc != "" {
+			if enc := customerQuery(q, false); enc != "" {
 				url += "?" + enc
 			}
 			if app.Path().Get() == "/customers" {
 				app.Replace(url)
 			}
-		}, query)
-
-		list := client.NewResource(sc, func(done func(client.Page[Customer], error)) func() {
-			return client.Get(api, "/customers?"+query.Get().encode(), done)
-		}, query)
-		rows := reactive.NewComputedFunc(sc, func() []Customer { return list.Data().Get().Items }, nil, list.Data())
-		pages := reactive.NewComputed(sc, func() int { return list.Data().Get().Pages() }, list.Data())
-		loading := reactive.NewComputed(sc, func() bool { return list.State().Get() == client.Loading }, list.State())
-		failed := reactive.NewComputed(sc, func() bool { return list.State().Get() == client.Failed }, list.State())
-		// The server answers a page past the end with the last page.
-		reactive.NewEffect(sc, func() {
-			if p := list.Data().Get().Page; p > 0 {
-				page.Set(p)
-			}
-		}, list.Data())
+		}, list.Query())
 
 		// Deletion: the row button chooses the target, the dialog confirms.
 		target := reactive.NewSignal(Customer{})
@@ -246,7 +228,7 @@ func customersPage() ui.Component {
 				}), nil),
 				grid,
 				ui.HBox(
-					ui.TextFunc(list.Data(), func(p client.Page[Customer]) string { return count(p.Total, "customer", "customers") }).
+					ui.TextFunc(list.Count(), func(total int) string { return count(total, "customer", "customers") }).
 						Muted().Attr(testID("total")),
 					ui.Spacer(),
 					ui.Pagination(page, pages),

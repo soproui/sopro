@@ -322,6 +322,22 @@ func (n Node) ScrollTop() int {
 	return top
 }
 
+// ScrollEnd returns what SetScrollEnd said, or a distance no list reaches:
+// there is no layout, so nothing is at its end until a test says so.
+func (n Node) ScrollEnd() int {
+	if end, err := strconv.Atoi(n.p.attr("data-fake-scroll-end")); err == nil {
+		return end
+	}
+	return 1 << 30
+}
+
+// SetScrollEnd records how much content is below what the element shows
+// and sends the scroll event a browser would.
+func (n Node) SetScrollEnd(px int) {
+	n.SetAttr("data-fake-scroll-end", strconv.Itoa(px))
+	n.Dispatch("scroll", Event{})
+}
+
 // SetScrollTop records the position and sends the scroll event a browser
 // would.
 func (n Node) SetScrollTop(px int) {

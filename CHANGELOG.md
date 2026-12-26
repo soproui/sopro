@@ -10,6 +10,10 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `BottomSheet(open, title, body...)`: a panel at the bottom, as tall as its content, that can also be dragged down to close.
 - `Window(open, title, body...)`: a floating panel that does not block the page. The user moves it by its title bar and resizes it by its corner, with the pointer or the keyboard; it stays in the viewport, comes to the front when touched and opens again where it was left. `Size`, `At`, `FixedSize`.
 
+- `ui.NewRemoteView(scope, load)`: a list that lives on a server, with the names of `DataView` (`Search`, `Filter`, `Sort`, `Page`, `PageSize`, `Rows`, `Count`, `Pages`) so that a grid, its filters and its pagination work the same over it. One change makes one request; a new search, filter or order goes back to the first page; the search and the filters wait to be quiet (`Delay`); a request overtaken is canceled and a late answer ignored; nothing is asked for what is already shown. `Loading`, `Failed`, `Err`, `Query` and `Reload`.
+- `RemoteView.Endless()` with `More()` and `HasMore()`, and `ui.EndlessRows(grid, view, height)`: a grid that asks for the next page as its end is reached, with a button that does the same.
+- `dom.Node.ScrollEnd()`: how much of an element's content is below what it shows.
+- `ui.Locale` gained `LoadMore`.
 - `admin.Workspace` gained a limit, a mark for unsaved work and a way to bring the open tabs back:
   - `Limit(screens)` and `OnFull(fn)`: past the limit a screen does not open, and the application is told.
   - `Unsaved(id, value)` marks the tab of a screen while a value is true, such as the `Dirty` of its form. Closing a marked tab asks first, one question for several tabs, and the browser asks before the page is left. `Discard(id)` closes without asking; `HasUnsaved()` tells whether anything is marked.
@@ -36,6 +40,7 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ### Changed
 
+- The list of customers of the reference application is a `RemoteView`: its first request leaves when the screen has been built, not while it is.
 - `Workspace.Close`, `CloseOthers` and `CloseAll` wait for the user to confirm when a screen being closed is marked as unsaved. After several tabs are closed, the one shown is the tab after the one that was shown, not the first.
 - A page built by `sopro build` carries a Content Security Policy: everything from its own origin, no inline code, no `eval`. **An application that calls an API on another origin has to name it**: `sopro build -connect https://api.example.com`. `-policy "<text>"` writes another policy and `-policy none` writes none. `sopro audit` fails a policy that allows inline code or `eval`. See [the policy](docs/content-security-policy.md).
 - `sopro dev` loads its reload script from a file instead of writing it in the page.

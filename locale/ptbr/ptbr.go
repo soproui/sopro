@@ -41,6 +41,7 @@ var Locale = ui.Locale{
 	PageOf: func(page, pages int) string {
 		return "Página " + strconv.Itoa(page) + " de " + strconv.Itoa(pages)
 	},
+	LoadMore:    "Carregar mais",
 	CloseOthers: "Fechar as outras", CloseAll: "Fechar todas",
 	StepDone: "concluída", StepInvalid: "requer atenção",
 	SelectAllRows: "Selecionar todas as linhas", SelectRow: "Selecionar linha", ShowDetails: "Mostrar detalhes",
