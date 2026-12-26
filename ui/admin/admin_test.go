@@ -92,12 +92,13 @@ func TestNavMenuFollowsPathAndNavigates(t *testing.T) {
 	if group.Attr("aria-expanded") != "true" {
 		t.Fatalf("group starts %q", group.Attr("aria-expanded"))
 	}
+	sub := root.ByClass("sopro-nav-sub")[0]
 	group.Click()
-	if group.Attr("aria-expanded") != "false" || len(links()) != 2 {
-		t.Fatalf("collapsed group: expanded = %q, links = %d", group.Attr("aria-expanded"), len(links()))
+	if group.Attr("aria-expanded") != "false" || !sub.HasClass("is-closed") {
+		t.Fatalf("collapsed group: expanded = %q, items hidden = %v", group.Attr("aria-expanded"), sub.HasClass("is-closed"))
 	}
 	group.Click()
-	if len(links()) != 3 || active() != "/revenue" {
+	if sub.HasClass("is-closed") || len(links()) != 3 || active() != "/revenue" {
 		t.Fatalf("expanded group: links = %d, active = %q", len(links()), active())
 	}
 }
@@ -761,7 +762,18 @@ func TestNavGroupOpenFollowsASignal(t *testing.T) {
 		admin.NavGroup("Finance", admin.NavItem("Revenue", "/revenue")).Open(open),
 	))
 	toggle := root.ByClass("sopro-nav-group")[0]
-	items := func() int { return len(root.ByClass("sopro-nav-sub")) }
+	// The items of a closed group are there, hidden: a collapsed sidebar
+	// shows them beside it.
+	items := func() int {
+		sub := root.ByClass("sopro-nav-sub")
+		if len(sub) != 1 || sub[0].Attr("data-label") != "Finance" || len(sub[0].ByClass("sopro-nav-item")) != 1 {
+			t.Fatalf("the items of the group: %s", root.HTML())
+		}
+		if sub[0].HasClass("is-closed") {
+			return 0
+		}
+		return 1
+	}
 	if toggle.Attr("aria-expanded") != "false" || items() != 0 {
 		t.Fatalf("a group over a false signal starts closed: %s", root.HTML())
 	}

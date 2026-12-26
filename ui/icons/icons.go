@@ -108,6 +108,16 @@ func Folder() core.Component { return Icon("M3 6h6l2 2h10v11H3z") }
 // File is a sheet of paper.
 func File() core.Component { return Icon("M6 3h8l4 4v14H6z", "M14 3v4h4") }
 
+// Book is an open book, for what is read in order: lessons, a manual.
+func Book() core.Component {
+	return Icon("M12 6c-2-1.3-4.5-2-8-2v14c3.5 0 6 .7 8 2 2-1.3 4.5-2 8-2V4c-3.5 0-6 .7-8 2z", "M12 6v14")
+}
+
+// Grid is four squares, for a catalog or a set of things side by side.
+func Grid() core.Component {
+	return Icon("M4 4h7v7H4z", "M13 4h7v7h-7z", "M4 13h7v7H4z", "M13 13h7v7h-7z")
+}
+
 // Code is a pair of angle brackets, for source code and what is written in it.
 func Code() core.Component { return Icon("M8 7l-5 5 5 5", "M16 7l5 5-5 5") }
 

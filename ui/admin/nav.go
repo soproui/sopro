@@ -194,9 +194,14 @@ func (g *NavGroupEl) Mount(ctx *core.Context) dom.Node {
 	).Class("sopro-nav-item", "sopro-nav-group").Attr("title", g.label).
 		BindAttr("aria-expanded", expanded).
 		OnClick(func() { open.Set(!open.Get()) })
+	// The items are always there, not displayed while the group is closed: a
+	// collapsed sidebar shows them beside it when the pointer or the focus
+	// is on the group, whether it is open or not.
+	closed := reactive.NewComputed(ctx.Scope(), func() bool { return !open.Get() }, open)
 	return html.Li(
 		toggle,
-		core.If(open, html.Ul(g.items...).Class("sopro-nav-list", "sopro-nav-sub"), nil),
+		html.Ul(g.items...).Class("sopro-nav-list", "sopro-nav-sub").Attr("data-label", g.label).
+			BindClass("is-closed", closed),
 	).Mount(ctx)
 }
 

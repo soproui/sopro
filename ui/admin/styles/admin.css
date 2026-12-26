@@ -51,6 +51,59 @@
   padding: 0;
 }
 .sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav-sub { padding-inline-start: 0; }
+/* The rail shows the top of the menu only. The items of a group are a panel
+ * beside it while the pointer or the focus is on the group, open or not;
+ * an item of the top shows its name the same way. */
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer):is(:hover, :focus-within) { z-index: calc(var(--sopro-z-appbar) + 1); }
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li { margin-inline-end: calc(-1 * var(--pad)); padding-inline-end: var(--pad); }
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li > .sopro-nav-sub { display: none; }
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li:is(:hover, :focus-within) > .sopro-nav-sub {
+  display: flex;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 100%;
+  box-sizing: border-box;
+  width: var(--w);
+  margin: 0;
+  padding: var(--pad);
+  overflow-y: auto;
+  background: var(--sopro-surface);
+  border-inline-end: var(--sopro-border-width) solid var(--sopro-border);
+  box-shadow: var(--sopro-shadow-lg);
+}
+/* The panel scrolls: what is in it keeps its height. */
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li > .sopro-nav-sub > * { flex: none; }
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li > .sopro-nav-sub::before {
+  content: attr(data-label);
+  padding: 6px 10px;
+  color: var(--sopro-muted);
+  font-weight: var(--sopro-font-weight-bold);
+}
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav-sub :is(.sopro-nav-label, .sopro-nav-chevron, .sopro-sidebar-hide) {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav-sub .sopro-nav-item { justify-content: flex-start; gap: 10px; padding: 0 10px; }
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav-sub .sopro-nav-sub { padding-inline-start: calc(14px * var(--sopro-density)); }
+/* The group that holds the current page says so in the rail. */
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li:has(.is-active) > .sopro-nav-group { color: var(--sopro-primary); }
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li > a.sopro-nav-item { position: relative; }
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li > a.sopro-nav-item:is(:hover, :focus-visible) > .sopro-nav-label {
+  inset-inline-start: calc(100% + var(--pad));
+  z-index: 1;
+  width: auto;
+  height: auto;
+  padding: 4px 10px;
+  overflow: visible;
+  clip-path: none;
+  border-radius: var(--sopro-radius-sm);
+  background: var(--sopro-foreground);
+  color: var(--sopro-background);
+  font-weight: var(--sopro-font-weight-regular, 400);
+  pointer-events: none;
+}
 @media (min-width: 768px) {
   .sopro-sidebar--drawer.is-collapsed {
     width: calc(var(--sopro-control-height) + 2 * var(--pad) + var(--sopro-border-width));
@@ -70,6 +123,59 @@
     padding: 0;
   }
   .sopro-sidebar--drawer.is-collapsed .sopro-nav-sub { padding-inline-start: 0; }
+  /* The rail shows the top of the menu only. The items of a group are a panel
+   * beside it while the pointer or the focus is on the group, open or not;
+   * an item of the top shows its name the same way. */
+  .sopro-sidebar--drawer.is-collapsed:is(:hover, :focus-within) { z-index: calc(var(--sopro-z-appbar) + 1); }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li { margin-inline-end: calc(-1 * var(--pad)); padding-inline-end: var(--pad); }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li > .sopro-nav-sub { display: none; }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li:is(:hover, :focus-within) > .sopro-nav-sub {
+    display: flex;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 100%;
+    box-sizing: border-box;
+    width: var(--w);
+    margin: 0;
+    padding: var(--pad);
+    overflow-y: auto;
+    background: var(--sopro-surface);
+    border-inline-end: var(--sopro-border-width) solid var(--sopro-border);
+    box-shadow: var(--sopro-shadow-lg);
+  }
+  /* The panel scrolls: what is in it keeps its height. */
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li > .sopro-nav-sub > * { flex: none; }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li > .sopro-nav-sub::before {
+    content: attr(data-label);
+    padding: 6px 10px;
+    color: var(--sopro-muted);
+    font-weight: var(--sopro-font-weight-bold);
+  }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav-sub :is(.sopro-nav-label, .sopro-nav-chevron, .sopro-sidebar-hide) {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav-sub .sopro-nav-item { justify-content: flex-start; gap: 10px; padding: 0 10px; }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav-sub .sopro-nav-sub { padding-inline-start: calc(14px * var(--sopro-density)); }
+  /* The group that holds the current page says so in the rail. */
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li:has(.is-active) > .sopro-nav-group { color: var(--sopro-primary); }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li > a.sopro-nav-item { position: relative; }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li > a.sopro-nav-item:is(:hover, :focus-visible) > .sopro-nav-label {
+    inset-inline-start: calc(100% + var(--pad));
+    z-index: 1;
+    width: auto;
+    height: auto;
+    padding: 4px 10px;
+    overflow: visible;
+    clip-path: none;
+    border-radius: var(--sopro-radius-sm);
+    background: var(--sopro-foreground);
+    color: var(--sopro-background);
+    font-weight: var(--sopro-font-weight-regular, 400);
+    pointer-events: none;
+  }
 }
 
 /* Mobile drawer: off-canvas below the md breakpoint. Hidden drawers are
@@ -141,6 +247,7 @@
   list-style: none;
 }
 .sopro-nav-sub { margin-top: 2px; padding-inline-start: calc(14px * var(--sopro-density)); }
+.sopro-nav-sub.is-closed { display: none; }
 .sopro-nav-item {
   display: flex;
   align-items: center;
