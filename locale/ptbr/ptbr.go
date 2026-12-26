@@ -9,7 +9,18 @@ import (
 	"strconv"
 
 	"github.com/soproui/sopro/ui"
+	"github.com/soproui/sopro/ui/admin"
 )
+
+// Workspace are the texts of admin.Workspace about unsaved work:
+//
+//	ws := admin.NewWorkspace().Texts(ptbr.Workspace)
+var Workspace = admin.WorkspaceTexts{
+	Unsaved:      "não salvo",
+	CloseUnsaved: "Fechar sem salvar?",
+	UnsavedIn:    func(title string) string { return title + " tem alterações que não foram salvas." },
+	UnsavedCount: func(n int) string { return strconv.Itoa(n) + " telas têm alterações que não foram salvas." },
+}
 
 // Locale is Brazilian Portuguese.
 var Locale = ui.Locale{

@@ -1707,7 +1707,16 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-tabpanel[hidden] { display: none; }
 
 /* ---- Tabs: badge, close button, kept panels, scroll buttons ---- */
-/* @when sopro-tab-badge sopro-tab-wrap sopro-tabpanels sopro-tabs-bar sopro-tabs--fill */
+/* @when sopro-tab-badge sopro-tab-unsaved sopro-tab-wrap sopro-tabpanels sopro-tabs-bar sopro-tabs--fill */
+.sopro-tab-unsaved { position: relative; display: inline-flex; flex: none; }
+.sopro-tab-unsaved::before {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+.sopro-tab-unsaved .sopro-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sopro-tab-badge {
   min-width: 1.6em;
   padding: 0 0.45em;

@@ -24,6 +24,9 @@ type Tab struct {
 	Badge string
 	// Disabled leaves the tab in the row but out of reach.
 	Disabled bool
+	// Unsaved, when not empty, marks the tab with a dot. The text is what
+	// assistive technology reads for it, such as "unsaved".
+	Unsaved string
 	// Closable adds a button that closes the tab; see TabsEl.OnClose.
 	Closable bool
 }
@@ -199,12 +202,13 @@ func (v *tabsView) panelID(t *TabsEl, id string) string {
 // that changes redraws only the tabs that differ.
 type tabItem struct {
 	id, label, badge   string
+	unsaved            string
 	disabled, closable bool
 	dup                int // above 0 for a tab whose ID an earlier one has
 }
 
 func itemOf(tab Tab) tabItem {
-	return tabItem{id: tab.ID, label: tab.Label, badge: tab.Badge, disabled: tab.Disabled, closable: tab.Closable}
+	return tabItem{id: tab.ID, label: tab.Label, badge: tab.Badge, unsaved: tab.Unsaved, disabled: tab.Disabled, closable: tab.Closable}
 }
 
 // tab renders one tab of the row.
@@ -236,7 +240,7 @@ func (t *TabsEl) tab(sc *reactive.Scope, v *tabsView, it tabItem, icon Component
 				n.Reveal()
 			}
 		}).Ref(&ref)
-	if icon == nil && it.badge == "" {
+	if icon == nil && it.badge == "" && it.unsaved == "" {
 		b.Add(html.Text(it.label))
 	} else {
 		if icon != nil {
@@ -245,6 +249,9 @@ func (t *TabsEl) tab(sc *reactive.Scope, v *tabsView, it tabItem, icon Component
 		b.Add(html.Span(html.Text(it.label)).Class("sopro-tab-label"))
 		if it.badge != "" {
 			b.Add(html.Span(html.Text(it.badge)).Class("sopro-tab-badge"))
+		}
+		if it.unsaved != "" {
+			b.Add(html.Span(html.Span(html.Text(it.unsaved)).Class("sopro-sr-only")).Class("sopro-tab-unsaved"))
 		}
 	}
 	if it.disabled {

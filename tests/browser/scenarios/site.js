@@ -1590,6 +1590,99 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- Workspace tabs: a limit, unsaved work and tabs that come back ----
+  {
+    localStorage.removeItem("sopro-docs-workspace");
+    let f = await loadFrame(1000, "/ui/workspace", "workspace-keep");
+    let d = f.contentDocument, w = f.contentWindow;
+    const demo = () => q("workspace-keep", d);
+    const open = (title) => [...q("workspace-keep-menu", d).querySelectorAll("button")].find((b) => b.textContent === title).click();
+    const tabs = () => [...demo().querySelectorAll("[role=tab]")];
+    const names = () => tabs().map((t) => t.dataset.tab + (t.querySelector(".sopro-tab-unsaved") ? "!" : "") + (t.getAttribute("aria-selected") === "true" ? "*" : "")).join(" ");
+    const tab = (id) => tabs().find((t) => t.dataset.tab === id);
+    const panel = () => [...demo().querySelectorAll("[role=tabpanel]")].find((p) => !p.hidden);
+    const type = (text) => {
+      const input = panel().querySelector("input");
+      input.value = text;
+      input.dispatchEvent(new w.Event("input", { bubbles: true }));
+    };
+    const closeButton = (id) => tab(id).parentElement.querySelector(".sopro-tab-close");
+    const question = () => demo().querySelector("dialog.sopro-dialog[open]");
+    const answer = (text) => [...question().querySelectorAll("button")].find((b) => b.textContent === text).click();
+    const leaving = () => {
+      const e = new w.Event("beforeunload", { cancelable: true });
+      w.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    equal(names(), "home*", "the pinned screen is open");
+
+    // The limit: one more does not open, and the application says so.
+    open("Customers");
+    open("Orders");
+    open("Reports");
+    await until(() => names() === "home customers orders reports*", "three screens and the pinned one: " + names());
+    open("Calendar");
+    await until(() => [...d.querySelectorAll(".sopro-toast")].some((t) => t.textContent.includes("Four screens are open")), "the application is told the workspace is full");
+    equal(names(), "home customers orders reports*", "and the screen does not open");
+    open("Customers");
+    await until(() => names() === "home customers* orders reports", "a screen that is open is still shown at the limit: " + names());
+
+    // Unsaved work marks the tab.
+    assert(!leaving(), "with nothing unsaved the page is left without a question");
+    type("call Ana");
+    await until(() => names() === "home customers!* orders reports", "typing marks the tab: " + names());
+    assert(tab("customers").textContent.includes("unsaved"), "and the mark has a text for who cannot see it: " + tab("customers").textContent);
+    equal(panel().querySelector("input").value, "call Ana", "the screen was not built again by the mark");
+    assert(leaving(), "the browser asks before the page is left");
+    a11y("a tab with unsaved work", d);
+
+    // Closing it asks.
+    closeButton("customers").click();
+    await until(question, "the question before closing");
+    assert(question().textContent.includes("Close without saving?") && question().textContent.includes("Customers has changes that were not saved."),
+      "it names the screen: " + question().textContent);
+    a11y("the question before closing a tab", d);
+    answer("Cancel");
+    await until(() => !question(), "Cancel closes the question");
+    equal(names(), "home customers!* orders reports", "and keeps the tab");
+    // Saved: no mark, no question.
+    panel().querySelector("button[type=submit]").click();
+    await until(() => names() === "home customers* orders reports", "saving clears the mark: " + names());
+    closeButton("customers").click();
+    await until(() => names() === "home orders* reports", "a saved screen closes at once: " + names());
+    assert(!question(), "without a question");
+
+    // Several at once: one question.
+    type("order 7");
+    tab("reports").click();
+    await until(() => names() === "home orders! reports*", "the mark stays while another screen is shown: " + names());
+    type("march");
+    const b = tab("home").getBoundingClientRect();
+    tab("home").dispatchEvent(new w.MouseEvent("contextmenu", { clientX: b.left + 5, clientY: b.top + 5, bubbles: true, cancelable: true }));
+    [...demo().querySelectorAll(".sopro-context-menu [role=menuitem]")].find((i) => i.textContent === "Close all").click();
+    await until(question, "the question before closing all");
+    assert(question().textContent.includes("2 screens have changes that were not saved."), "it says how many: " + question().textContent);
+    equal(names(), "home orders! reports!*", "nothing closes before the answer");
+    answer("Close");
+    await until(() => names() === "home*", "confirming closes them: " + names());
+    await until(() => d.activeElement === tab("home"), "and the focus goes to the tab shown");
+    assert(!leaving(), "nothing is unsaved after that");
+
+    // The open tabs come back after a reload.
+    open("Reports");
+    open("Customers");
+    tab("reports").click();
+    await until(() => names() === "home reports* customers", "two screens before the reload: " + names());
+    f.remove();
+    f = await loadFrame(1000, "/ui/workspace", "workspace-keep");
+    d = f.contentDocument;
+    w = f.contentWindow;
+    await until(() => names() === "home reports* customers", "the same tabs, in order, and the same one shown: " + names());
+    assert(panel().textContent.includes("A note about Reports"), "with their screens: " + panel().textContent);
+    f.remove();
+    localStorage.removeItem("sopro-docs-workspace");
+  }
+
   // ---- Drawers on the top and the bottom, a bottom sheet and windows ----
   {
     let f = await loadFrame(1000, "/ui/windows", "open-top");

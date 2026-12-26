@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/soproui/sopro/core"
@@ -561,4 +562,195 @@ func TestWorkspaceTabs(t *testing.T) {
 	if tabs() != "home " {
 		t.Fatalf("after Close all: %q", tabs())
 	}
+}
+
+func TestWorkspaceLimit(t *testing.T) {
+	full := 0
+	ws := admin.NewWorkspace().Limit(2).OnFull(func() { full++ })
+	screen := func() core.Component { return ui.Text("screen") }
+	ws.Pin("home", "Home", screen)
+	ws.Open("a", "A", screen)
+	ws.Open("b", "B", screen)
+	if ws.IsOpen("b") || full != 1 || ws.Current().Get() != "a" {
+		t.Fatalf("past the limit: open %v, told %d times, current %q", ws.IsOpen("b"), full, ws.Current().Get())
+	}
+	ws.Open("home", "Home", screen) // open already: shown, whatever the limit
+	if full != 1 || ws.Current().Get() != "home" {
+		t.Fatalf("showing an open screen at the limit: told %d times, current %q", full, ws.Current().Get())
+	}
+	ws.Close("a")
+	ws.Open("b", "B", screen)
+	if !ws.IsOpen("b") || full != 1 {
+		t.Fatal("a screen did not open after one was closed")
+	}
+}
+
+func TestWorkspaceUnsaved(t *testing.T) {
+	ws := admin.NewWorkspace()
+	dirty := map[string]*reactive.Signal[bool]{}
+	screen := func(id string) func() core.Component {
+		return func() core.Component {
+			dirty[id] = reactive.NewSignal(false)
+			ws.Unsaved(id, dirty[id])
+			return ui.Text("screen of " + id)
+		}
+	}
+	n := render(t, admin.WorkspaceTabs(ws).Label("Open screens"))
+	root := n.ChildNodes()[0]
+	tab := func(id string) dom.Node {
+		t.Helper()
+		for _, b := range root.ByRole("tab") {
+			if b.Attr("data-tab") == id {
+				return b
+			}
+		}
+		t.Fatalf("no tab %q in %s", id, root.HTML())
+		return dom.Node{}
+	}
+	ids := func() string {
+		out := ""
+		for _, tab := range ws.Tabs().Get() {
+			out += tab.ID + " "
+		}
+		return out
+	}
+	dialog := func() dom.Node { return root.ByClass("sopro-dialog")[0] }
+	asked := func() bool { return dialog().HasAttr("open") }
+	button := func(text string) dom.Node {
+		t.Helper()
+		for _, b := range dialog().ByClass("sopro-btn") {
+			if b.Text() == text {
+				return b
+			}
+		}
+		t.Fatalf("no button %q in %s", text, dialog().HTML())
+		return dom.Node{}
+	}
+	ws.Pin("home", "Home", screen("home"))
+	ws.Open("a", "Customers", screen("a"))
+	ws.Open("b", "Orders", screen("b"))
+	ws.Open("c", "Reports", screen("c"))
+
+	// The mark follows the value.
+	if len(root.ByClass("sopro-tab-unsaved")) != 0 || ws.HasUnsaved() || dom.Unload() {
+		t.Fatalf("marks with nothing unsaved: %s", root.HTML())
+	}
+	dirty["a"].Set(true)
+	if marks := tab("a").ByClass("sopro-tab-unsaved"); len(marks) != 1 || marks[0].Text() != "unsaved" || !ws.HasUnsaved() {
+		t.Fatalf("the tab of a screen with unsaved work: %s", tab("a").HTML())
+	}
+	if !dom.Unload() {
+		t.Fatal("the page can be left without a question")
+	}
+	if !strings.Contains(root.Text(), "screen of a") || ws.Current().Get() != "c" {
+		t.Fatal("marking a tab touched its screen or the one shown")
+	}
+
+	// Closing it asks; canceling keeps it.
+	root.ByClass("sopro-tab-close")[0].Click()
+	if !asked() || !ws.IsOpen("a") || !strings.Contains(dialog().Text(), "Close without saving?") ||
+		!strings.Contains(dialog().Text(), "Customers has changes that were not saved.") {
+		t.Fatalf("closing a tab with unsaved work: asked %v, %s", asked(), dialog().HTML())
+	}
+	button("Cancel").Click()
+	if asked() || !ws.IsOpen("a") {
+		t.Fatal("canceling closed the tab")
+	}
+	// A tab with nothing unsaved closes at once.
+	ws.Close("b")
+	if asked() || ws.IsOpen("b") {
+		t.Fatal("a tab with nothing unsaved asked")
+	}
+	// Several: one question, with how many.
+	dirty["c"].Set(true)
+	ws.CloseAll()
+	if !asked() || ids() != "home a c " || !strings.Contains(dialog().Text(), "2 screens have changes that were not saved.") {
+		t.Fatalf("closing all: asked %v, open %q, %s", asked(), ids(), dialog().Text())
+	}
+	button("Close").Click()
+	dom.Advance(1)
+	if a, _ := dom.ActiveElement(); !a.Equal(tab("home")) {
+		t.Fatalf("after confirming, the focus is not on the tab shown: %s", a.HTML())
+	}
+	if asked() || ids() != "home " || ws.Current().Get() != "home" || ws.HasUnsaved() {
+		t.Fatalf("after confirming: open %q, current %q", ids(), ws.Current().Get())
+	}
+	// A closed screen is no longer followed.
+	if dirty["a"].Observers() != 0 || dirty["c"].Observers() != 0 {
+		t.Fatalf("closed screens are still followed: %d, %d", dirty["a"].Observers(), dirty["c"].Observers())
+	}
+	// Saved work: the mark goes, and so does the question. Discard never asks.
+	ws.Open("a", "Customers", screen("a"))
+	dirty["a"].Set(true)
+	dirty["a"].Set(false)
+	if len(root.ByClass("sopro-tab-unsaved")) != 0 {
+		t.Fatal("the mark stayed after the work was saved")
+	}
+	dirty["a"].Set(true)
+	ws.Discard("a")
+	if asked() || ws.IsOpen("a") || dom.Unload() {
+		t.Fatal("Discard asked, or left the tab")
+	}
+	// Other texts.
+	other := admin.NewWorkspace().Texts(admin.WorkspaceTexts{Unsaved: "não salvo"})
+	other.Open("x", "X", func() core.Component { return ui.Text("x") })
+	other.Unsaved("x", reactive.NewSignal(true))
+	if other.Tabs().Get()[0].Unsaved != "não salvo" {
+		t.Fatalf("texts of the application: %q", other.Tabs().Get()[0].Unsaved)
+	}
+}
+
+func TestWorkspaceRemember(t *testing.T) {
+	screen := func() core.Component { return ui.Text("screen") }
+	titles := map[string]string{"a": "Customers", "b": "Orders", "c": "Reports"}
+	screens := func(id string) (ui.Tab, bool) {
+		title, ok := titles[id]
+		return ui.Tab{ID: id, Label: title, Content: screen, Closable: true}, ok
+	}
+	ids := func(ws *admin.Workspace) string {
+		out := ""
+		for _, tab := range ws.Tabs().Get() {
+			out += tab.ID + ":" + tab.Label + " "
+		}
+		return out
+	}
+	open := func() *admin.Workspace {
+		ws := admin.NewWorkspace().Screens(screens)
+		ws.Pin("home", "Home", screen)
+		return ws.Remember("test-workspace")
+	}
+	ws := open()
+	if ids(ws) != "home:Home " || ws.Current().Get() != "home" {
+		t.Fatalf("nothing kept yet: %q", ids(ws))
+	}
+	ws.OpenTab(mustTab(screens("b")))
+	ws.OpenTab(mustTab(screens("a")))
+	ws.Select("b")
+	if kept, _ := dom.StorageGet("test-workspace"); kept != "b\nhome\nb\na" {
+		t.Fatalf("kept = %q", kept)
+	}
+	// After a reload: the same tabs, in order, and the one that was shown.
+	again := open()
+	if ids(again) != "home:Home b:Orders a:Customers " || again.Current().Get() != "b" {
+		t.Fatalf("restored = %q, current %q", ids(again), again.Current().Get())
+	}
+	// A screen the application no longer has is left out; so is what was shown.
+	delete(titles, "b")
+	again = open()
+	if ids(again) != "home:Home a:Customers " || again.Current().Get() != "home" {
+		t.Fatalf("restored without a screen = %q, current %q", ids(again), again.Current().Get())
+	}
+	// The limit holds for what comes back, and Restore works without the storage.
+	ws = admin.NewWorkspace().Screens(screens).Limit(2)
+	ws.Restore([]string{"a", "c", "a", "zz"}, "c")
+	if ids(ws) != "a:Customers c:Reports " || ws.Current().Get() != "c" {
+		t.Fatalf("Restore = %q, current %q", ids(ws), ws.Current().Get())
+	}
+}
+
+func mustTab(tab ui.Tab, ok bool) ui.Tab {
+	if !ok {
+		panic("no such screen")
+	}
+	return tab
 }

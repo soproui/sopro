@@ -10,6 +10,12 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `BottomSheet(open, title, body...)`: a panel at the bottom, as tall as its content, that can also be dragged down to close.
 - `Window(open, title, body...)`: a floating panel that does not block the page. The user moves it by its title bar and resizes it by its corner, with the pointer or the keyboard; it stays in the viewport, comes to the front when touched and opens again where it was left. `Size`, `At`, `FixedSize`.
 
+- `admin.Workspace` gained a limit, a mark for unsaved work and a way to bring the open tabs back:
+  - `Limit(screens)` and `OnFull(fn)`: past the limit a screen does not open, and the application is told.
+  - `Unsaved(id, value)` marks the tab of a screen while a value is true, such as the `Dirty` of its form. Closing a marked tab asks first, one question for several tabs, and the browser asks before the page is left. `Discard(id)` closes without asking; `HasUnsaved()` tells whether anything is marked.
+  - `Screens(of)`, `Restore(ids, current)` and `Remember(key)`: the open screens and the one shown are kept in the storage of the browser and opened again after a reload.
+  - `Texts(texts)` sets the texts about unsaved work; `ptbr.Workspace` has them in Portuguese.
+- `ui.Tab` gained `Unsaved`: a text that marks the tab with a dot and is read by assistive technology.
 - `client.Upload(api, path, file, done)` sends a file as a form and returns the transfer: `Progress()` is a reactive value from 0 to 100, `Cancel()` stops it, `Field(name, value)` adds values to the form. `client.UploadTo` decodes a JSON answer. The files come from `dom.Event.Files()`, in the `change` of a file input or in a `drop`; a `dom.File` has `Name`, `Size` and `Type`.
 - `FileUpload(files)`: an area to choose files by clicking, with the keyboard or by dropping them, over the file input of the browser, and the list of what was chosen, each with a button to take it out. `Accept`, `Multiple`, `MaxSize`, `Previews`, `Disabled`, `Help`, `Prompt`. A file left out is named with the reason. It sends nothing: `ui.NewFiles()` is the list the application reads (`Get`, `Remove`, `Clear`) and sends with `client.Upload`. `ui.FileSize` writes a number of bytes.
 - `dom.File.URL()` and `dom.RevokeURL`: an address for the content of a chosen file, for a picture of it in the page.
@@ -30,6 +36,7 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ### Changed
 
+- `Workspace.Close`, `CloseOthers` and `CloseAll` wait for the user to confirm when a screen being closed is marked as unsaved. After several tabs are closed, the one shown is the tab after the one that was shown, not the first.
 - A page built by `sopro build` carries a Content Security Policy: everything from its own origin, no inline code, no `eval`. **An application that calls an API on another origin has to name it**: `sopro build -connect https://api.example.com`. `-policy "<text>"` writes another policy and `-policy none` writes none. `sopro audit` fails a policy that allows inline code or `eval`. See [the policy](docs/content-security-policy.md).
 - `sopro dev` loads its reload script from a file instead of writing it in the page.
 - Subscribing to a signal and canceling cost the same however many subscribers it has; before, each copied the whole list, and ten thousand rows following one signal allocated hundreds of megabytes. The rules did not change and are written in [docs/execution-model.md](docs/execution-model.md). Applications got smaller: the reference application by 4.4 KB.
