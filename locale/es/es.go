@@ -1,0 +1,72 @@
+// Package es is the Spanish locale: the texts of the components, dates as
+// 21/03/2026 and numbers as 1.234,56, as they are written in Spain and in
+// most of South America. An application that does not import it does not
+// ship it.
+//
+//	ui.SetLocale(&es.Locale)
+//
+// The currency is left empty, since each country has its own, and Mexico
+// and some others write numbers as 1,234.56. Copy the locale and change
+// what differs:
+//
+//	mx := es.Locale
+//	mx.Decimal, mx.Group, mx.Currency = ".", ",", "$"
+//	ui.SetLocale(&mx)
+//
+// The texts were written without review by a native speaker.
+package es
+
+import (
+	"strconv"
+
+	"github.com/soproui/sopro/ui"
+	"github.com/soproui/sopro/ui/admin"
+)
+
+// Workspace are the texts of admin.Workspace about unsaved work:
+//
+//	ws := admin.NewWorkspace().Texts(es.Workspace)
+var Workspace = admin.WorkspaceTexts{
+	Unsaved:      "sin guardar",
+	CloseUnsaved: "¿Cerrar sin guardar?",
+	UnsavedIn:    func(title string) string { return title + " tiene cambios que no se han guardado." },
+	UnsavedCount: func(n int) string { return strconv.Itoa(n) + " pantallas tienen cambios que no se han guardado." },
+}
+
+// Locale is Spanish.
+var Locale = ui.Locale{
+	Date: ui.DateLocale{
+		Months:   [12]string{"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"},
+		Weekdays: [7]string{"Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"},
+		Order:    "dmy", Sep: "/",
+		Open: "Elegir fecha", Previous: "Mes anterior", Next: "Mes siguiente",
+	},
+	Decimal: ",", Group: ".",
+	Close: "Cerrar", Dismiss: "Descartar", Confirm: "Confirmar", Cancel: "Cancelar", Clear: "Limpiar",
+	Resize:     "Redimensionar",
+	Loading:    "Cargando",
+	ChooseTime: "Elegir hora", DatePart: "Fecha", TimePart: "Hora",
+	NoResults:  "Sin resultados",
+	Remove:     func(label string) string { return "Quitar " + label },
+	Pagination: "Paginación", PreviousPage: "Página anterior", NextPage: "Página siguiente",
+	PageOf: func(page, pages int) string {
+		return "Página " + strconv.Itoa(page) + " de " + strconv.Itoa(pages)
+	},
+	LoadMore:    "Cargar más",
+	CloseOthers: "Cerrar las demás", CloseAll: "Cerrar todas",
+	StepDone: "completado", StepInvalid: "requiere atención",
+	SelectAllRows: "Seleccionar todas las filas", SelectRow: "Seleccionar fila", ShowDetails: "Mostrar detalles",
+	ChooseFiles:     "Elija un archivo o suéltelo aquí",
+	FileTooLarge:    func(name, limit string) string { return name + " es mayor que " + limit },
+	FileNotAccepted: func(name string) string { return name + " no es de un tipo aceptado" },
+	MainNavigation:  "Principal", Breadcrumb: "Ruta de navegación", Sidebar: "Barra lateral",
+	Notifications: func(unread int) string {
+		switch unread {
+		case 0:
+			return "Notificaciones"
+		case 1:
+			return "Notificaciones, 1 sin leer"
+		}
+		return "Notificaciones, " + strconv.Itoa(unread) + " sin leer"
+	},
+}

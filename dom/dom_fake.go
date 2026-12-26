@@ -541,6 +541,14 @@ func Apple() bool { return apple }
 // SetApple says whether the device is an Apple one from now on.
 func SetApple(on bool) { apple = on }
 
+var languages []string
+
+// Languages returns what SetLanguages said.
+func Languages() []string { return languages }
+
+// SetLanguages says which languages the user asked the browser for.
+func SetLanguages(tags ...string) { languages = tags }
+
 // AltKey reports whether Alt was held during the event.
 func (e Event) AltKey() bool { return e.Alt }
 
@@ -811,7 +819,7 @@ func Reset() {
 	clear(mediaListeners)
 	clear(storage)
 	downloads, uploads, liveURLs = nil, nil, 0
-	apple = false
+	apple, languages = false, nil
 	for _, t := range timers {
 		if !t.done {
 			liveCallbacks--

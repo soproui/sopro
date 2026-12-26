@@ -409,18 +409,21 @@ func lessonFurther() ui.Component {
 		section("The language of the application",
 			code(`
 ui.SetLocale(&ptbr.Locale) // before the application is mounted`),
-			prose("A locale holds what the components say (the texts of a calendar, of a pagination, of an empty list) and how dates, numbers and money are written. Portuguese of Brazil comes in package `locale/ptbr`, with its masks and the checks of its documents; another language is a `ui.Locale` of your own."),
+			prose("A locale holds what the components say (the texts of a calendar, of a pagination, of an empty list) and how dates, numbers and money are written. Portuguese of Brazil comes in package `locale/ptbr`, with its masks and the checks of its documents, and Spanish in `locale/es`; another language is a `ui.Locale` of your own."),
+			code(`
+i18n.T("actions.save")                        // "Salvar", from static/i18n/pt-BR.json
+i18n.Text("cart.items", i18n.Args{"count": 3}) // follows i18n.Set("es", nil)`),
+			prose("The texts of the application itself are in package `i18n`: a JSON file for each language, loaded when the language is chosen, with values put in the texts, plurals, and a change of language while the application runs."),
 		),
 		section("What is being written",
 			prose("The rest of this lesson is the work of version 0.4, and is not in a release yet. Each part gets its page here when it exists:"),
 			list(
-				"Texts of the application itself in several languages, loaded when asked for and changed while it runs.",
 				"A splash screen shown while the application downloads, with the real progress.",
 				"Whether there is a network, and data kept in the browser: preferences, and records in IndexedDB.",
 				"An application that installs and opens without a network. This tutor will be the first.",
 			),
 		),
-		further("localization", "accessibility"),
+		further("localization", "translations", "accessibility"),
 	)
 }
 

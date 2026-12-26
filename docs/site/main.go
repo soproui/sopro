@@ -11,6 +11,7 @@ import (
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
+	"github.com/soproui/sopro/i18n"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/router"
 	"github.com/soproui/sopro/ui"
@@ -72,6 +73,18 @@ func main() {
 	// page was reached: a link, the back button, an address typed.
 	reactive.NewEffect(reactive.NewScope(), func() { reveal(app.Path().Get()) }, app.Path())
 
+	// The texts of the tutor are in English in its source; package i18n
+	// holds its language and the texts of the examples that have others.
+	i18n.Start(i18n.Config{
+		Languages: []string{"en", "es", "pt-BR"},
+		Load:      i18n.Files("/static/i18n"),
+		Remember:  "sopro-docs-language",
+	}, func(error) { mount(root) })
+	select {} // keep the program alive to receive events
+}
+
+// mount builds the tutor, once its language is known.
+func mount(root dom.Node) {
 	core.Mount(root, ui.Box(
 		admin.SkipLink("Skip to content"),
 		ui.HBox(
@@ -113,7 +126,6 @@ func main() {
 		search(),
 	))
 	dom.SetTimeout(0, toAnchor)
-	select {} // keep the program alive to receive events
 }
 
 // The site's appearance: a scheme and one of the ready-made themes.

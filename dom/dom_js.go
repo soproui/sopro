@@ -482,6 +482,25 @@ func Apple() bool {
 	return len(platform) >= 3 && (platform[:3] == "Mac" || platform[:2] == "iP")
 }
 
+// Languages returns the languages the user asked the browser for, the one
+// they prefer first, as tags such as "pt-BR" and "en".
+func Languages() []string {
+	nav := js.Global().Get("navigator")
+	list := nav.Get("languages")
+	var out []string
+	if list.Truthy() {
+		for i := 0; i < list.Length(); i++ {
+			out = append(out, list.Index(i).String())
+		}
+	}
+	if len(out) == 0 {
+		if one := nav.Get("language"); one.Type() == js.TypeString {
+			out = append(out, one.String())
+		}
+	}
+	return out
+}
+
 // AltKey reports whether Alt was held during a keyboard or mouse event.
 func (e Event) AltKey() bool { return e.v.Get("altKey").Bool() }
 

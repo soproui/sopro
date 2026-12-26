@@ -1,0 +1,14 @@
+{
+  "title": "Your basket",
+  "welcome": "Welcome back, {name}",
+  "items": {
+    "zero": "The basket is empty",
+    "one": "{count} item in the basket",
+    "other": "{count} items in the basket"
+  },
+  "actions": {
+    "add": "Add an item",
+    "empty": "Empty the basket"
+  },
+  "note": "Only the English catalog has this sentence, so every language shows it."
+}

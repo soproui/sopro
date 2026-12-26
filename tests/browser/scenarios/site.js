@@ -958,6 +958,66 @@ scenario(async () => {
     f.remove();
   }
 
+  // ---- Translations: catalogs asked for when needed, texts that follow the language ----
+  {
+    let f = await loadFrame(1000, "/translations", "i18n-demo");
+    let d = f.contentDocument, w = f.contentWindow;
+    const text = (id) => q(id, d).textContent;
+    const choose = (lang) => [...q("i18n-languages", d).querySelectorAll("button")].find((b) => b.lang === lang).click();
+    const pressed = () => [...q("i18n-languages", d).querySelectorAll('button[aria-pressed="true"]')].map((b) => b.lang).join();
+    const asked = (lang) => w.performance.getEntriesByType("resource").some((e) => e.name.includes("/static/i18n/" + lang));
+
+    // Whatever language the browser asked for, the example starts from English here.
+    choose("en");
+    await until(() => text("i18n-welcome") === "Welcome back, Ana" && pressed() === "en", "the texts in English");
+    equal(d.documentElement.lang, "en", "the page says its language");
+    equal(text("i18n-items"), "2 items in the basket", "a plural with its count");
+    equal(text("i18n-add"), "Add an item", "the label of a button");
+    q("i18n-add", d).click();
+    equal(text("i18n-items"), "3 items in the basket", "the count changes the text");
+    a11y("the translations example", d);
+
+    // Another language: its catalog is asked for only now, and the texts
+    // change where they are.
+    const other = ["pt-BR", "es"].find((lang) => !asked(lang));
+    assert(other, "a language not in use was not asked for");
+    const welcome = q("i18n-welcome", d).firstChild, heading = q("page-title", d);
+    choose("pt-BR");
+    await until(() => text("i18n-welcome") === "Bem-vinda de volta, Ana", "the texts in Portuguese");
+    assert(q("i18n-welcome", d).firstChild === welcome, "a text changes in place: its node is the same");
+    assert(q("page-title", d) === heading, "and the page around it was not built again");
+    equal(text("i18n-items"), "3 itens na cesta", "what was counted stays, in the new language");
+    equal(text("i18n-add"), "Adicionar um item", "a button made again has its new label");
+    equal(text("i18n-note"), "Only the English catalog has this sentence, so every language shows it.", "a text missing in a language comes from the first one");
+    equal(d.documentElement.lang, "pt-BR", "the page says its new language");
+    equal(pressed(), "pt-BR", "the choice is marked");
+    equal(localStorage.getItem("sopro-docs-language"), "pt-BR", "and kept");
+    assert(asked("pt-BR/demo.json"), "the namespace in use came with the language");
+
+    // The forms of a plural, by the rule of each language.
+    q("i18n-empty", d).click();
+    equal(text("i18n-items"), "A cesta está vazia", "the form for zero");
+    q("i18n-add", d).click();
+    equal(text("i18n-items"), "1 item na cesta", "the form for one");
+    choose("es");
+    await until(() => text("i18n-items") === "1 artículo en la cesta", "the texts in Spanish");
+    assert(asked("es.json") && asked("es/demo.json"), "its catalogs were asked for");
+    q("i18n-add", d).click();
+    equal(text("i18n-items"), "2 artículos en la cesta", "the form for the others");
+    f.remove();
+
+    // The choice is the language of the next visit.
+    f = await loadFrame(1000, "/translations", "i18n-demo");
+    d = f.contentDocument;
+    w = f.contentWindow;
+    await until(() => text("i18n-welcome") === "Bienvenida de nuevo, Ana", "the language chosen is the one the application opens in");
+    equal(d.documentElement.lang, "es", "with the page saying so");
+    choose("en");
+    await until(() => text("i18n-welcome") === "Welcome back, Ana", "back to English");
+    equal(localStorage.getItem("sopro-docs-language"), "en", "which is kept for the checks that follow");
+    f.remove();
+  }
+
   // ---- The path: every lesson runs what it shows, and old addresses lead to it ----
   {
     let f = await loadFrame(1000, "/start", "page-title");

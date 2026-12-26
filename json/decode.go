@@ -111,6 +111,10 @@ func (d *Decoder) literal(word string) bool {
 	return false
 }
 
+// IsObject reports whether the next value is an object, without reading
+// it. Use it where a value may be either a text or a group of values.
+func (d *Decoder) IsObject() bool { return d.peek() == '{' }
+
 // Null consumes a null value if one is next and reports whether it did. Use
 // it before reading an optional value.
 func (d *Decoder) Null() bool { return d.literal("null") }

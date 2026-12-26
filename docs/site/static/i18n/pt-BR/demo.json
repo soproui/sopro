@@ -1,0 +1,13 @@
+{
+  "title": "Sua cesta",
+  "welcome": "Bem-vinda de volta, {name}",
+  "items": {
+    "zero": "A cesta está vazia",
+    "one": "{count} item na cesta",
+    "other": "{count} itens na cesta"
+  },
+  "actions": {
+    "add": "Adicionar um item",
+    "empty": "Esvaziar a cesta"
+  }
+}

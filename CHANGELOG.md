@@ -12,6 +12,9 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `ui.CommandPalette(open, label).Source(find, deps...)`: the palette shows what a function finds for what was typed, in the order it gives, and asks again when a signal it depends on changes, for results that arrive later. `Command.Detail` is a second line under the label.
 - The tutor has a search of everything in it: pages, sections, the functions, methods and options of the tables, and the text around them, whatever the case and the accents. Ctrl+K or Command+K opens it, and so does a button at the top of every page; a result opens its page at its section. It looks in an index written from the source of the pages by `go run ./docs/site/indexer`, a file of 28 KB compressed that is asked for the first time the search opens.
 - The directory `static` of an application accepts `.json`: data the application asks for when it needs it.
+- Package `i18n`: the texts of an application in more than one language. A catalog is a JSON file for each language, asked for when the language is chosen (`i18n.Files`), with groups of keys, values put where a text says `{name}`, plurals by the rule of the language, and a part of the texts in a file of its own (`i18n.Need`). `i18n.Start` chooses the language the user chose before, or the first the browser asks for that the application has, or the default; `i18n.T` gives a text, `i18n.Text` and `i18n.Bind` give one that follows `i18n.Set` in place, and a text missing in a language comes from the first one. An application that does not import the package does not carry it.
+- Package `locale/es`: the texts of the components, dates and numbers in Spanish.
+- `dom.Languages()`, the languages the user asked the browser for, and `json.Decoder.IsObject()`.
 - `dom.Anchor()`, what is after the `#` of the address, and `dom.Node.ScrollIntoView()`.
 
 ### Changed

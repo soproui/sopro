@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/soproui/sopro/locale/es"
 	"github.com/soproui/sopro/locale/ptbr"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
@@ -52,23 +53,29 @@ func TestLocaleFormats(t *testing.T) {
 }
 
 // A locale with an empty text would show an unnamed button.
-func TestPortugueseIsComplete(t *testing.T) {
-	v := reflect.ValueOf(ptbr.Locale)
-	for i := range v.NumField() {
-		f, name := v.Field(i), v.Type().Field(i).Name
-		switch f.Kind() {
-		case reflect.String:
-			if f.String() == "" {
-				t.Errorf("%s is empty", name)
-			}
-		case reflect.Func:
-			if f.IsNil() {
-				t.Errorf("%s is nil", name)
+func TestTheLocalesAreComplete(t *testing.T) {
+	for name, l := range map[string]ui.Locale{"ptbr": ptbr.Locale, "es": es.Locale} {
+		v := reflect.ValueOf(l)
+		for i := range v.NumField() {
+			f, field := v.Field(i), v.Type().Field(i).Name
+			switch f.Kind() {
+			case reflect.String:
+				// Spanish has no currency of its own: each country has one.
+				if f.String() == "" && !(name == "es" && field == "Currency") {
+					t.Errorf("%s: %s is empty", name, field)
+				}
+			case reflect.Func:
+				if f.IsNil() {
+					t.Errorf("%s: %s is nil", name, field)
+				}
 			}
 		}
+		if d := l.Date; d.Months[11] == "" || d.Weekdays[6] == "" || d.Open == "" || d.Previous == "" || d.Next == "" {
+			t.Errorf("%s: the date names are incomplete", name)
+		}
 	}
-	if d := ptbr.Locale.Date; d.Months[11] == "" || d.Weekdays[6] == "" || d.Open == "" || d.Previous == "" || d.Next == "" {
-		t.Error("the date names are incomplete")
+	if w := es.Workspace; w.Unsaved == "" || w.CloseUnsaved == "" || w.UnsavedIn == nil || w.UnsavedCount == nil {
+		t.Error("es: the texts of the workspace are incomplete")
 	}
 }
 

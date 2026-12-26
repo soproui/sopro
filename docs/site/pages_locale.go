@@ -3,6 +3,7 @@
 package main
 
 import (
+	"github.com/soproui/sopro/locale/es"
 	"github.com/soproui/sopro/locale/ptbr"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
@@ -10,7 +11,7 @@ import (
 
 func localePage() ui.Component {
 	k := newKnobs()
-	lang := k.pick("Locale", "English", "Português (locale/ptbr)")
+	lang := k.pick("Locale", "English", "Português (locale/ptbr)", "Español (locale/es)")
 	return page("Localization",
 		"One place for what the components say and for how dates and numbers are written.",
 		section("Playground",
@@ -20,8 +21,11 @@ func localePage() ui.Component {
 					// A component reads the locale when it is created. This
 					// page changes it only for what it builds here.
 					loc := &ui.English
-					if name != "English" {
+					switch name {
+					case "Português (locale/ptbr)":
 						loc = &ptbr.Locale
+					case "Español (locale/es)":
+						loc = &es.Locale
 					}
 					ui.SetLocale(loc)
 					defer ui.SetLocale(nil)
@@ -49,6 +53,18 @@ func localePage() ui.Component {
 							`loc.FormatDate("2026-12-25")  // 2026-12-25`,
 							`loc.FormatNumber(1234567)     // 1,234,567`,
 							`loc.FormatAmount(990, 2)      // 9.90`,
+						)
+					}
+					if name == "Español (locale/es)" {
+						return lines(
+							`import "github.com/soproui/sopro/locale/es"`,
+							" ",
+							`ui.SetLocale(&es.Locale) // in main, before building the interface`,
+							" ",
+							`loc := ui.CurrentLocale()`,
+							`loc.FormatDate("2026-12-25")  // 25/12/2026`,
+							`loc.FormatNumber(1234567)     // 1.234.567`,
+							`loc.FormatAmount(990, 2)      // 9,90`,
 						)
 					}
 					return lines(
@@ -80,8 +96,9 @@ de.Decimal, de.Group = ",", "."
 de.Date.Order, de.Date.Sep = "dmy", "."
 ui.SetLocale(&de)`),
 			list(
-				"English is in the `ui` package. Other locales are separate packages, such as `locale/ptbr`: an application ships only the one it imports.",
+				"English is in the `ui` package. Other locales are separate packages, `locale/ptbr` and `locale/es`: an application ships only the ones it imports. The Spanish one has no currency, since each country has its own, and writes numbers as Spain does; copy it and change what differs.",
 				"`SetLocale` is read when a component is created. To change language while running, set the locale and build the screen again, for example with a `core.Switch` on the language.",
+				"The texts of the application itself, and the change of language, are the subject of Translations.",
 			),
 		),
 		section("Searching without accents",

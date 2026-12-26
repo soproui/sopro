@@ -75,7 +75,8 @@ var catalog = []part{
 		{id: "routing", path: "/routing", title: "Routing", summary: "Pages with addresses, parameters, layouts and guards.", render: routing},
 		{id: "data", path: "/data", title: "Data and JSON", summary: "Requests, cancellation and asynchronous loads.", render: dataPage},
 		{id: "forms", path: "/forms", title: "Forms", summary: "Fields, validation and submission.", render: formsPage},
-		{id: "localization", path: "/localization", title: "Localization", summary: "Texts, dates and numbers in the language of the application.", render: localePage},
+		{id: "localization", path: "/localization", title: "Localization", summary: "What the components say, and how dates and numbers are written.", render: localePage},
+		{id: "translations", path: "/translations", title: "Translations", summary: "The texts of the application in several languages, changed while it runs.", render: translationsPage},
 		{id: "accessibility", path: "/accessibility", title: "Accessibility", summary: "What the components do for you, and what was not tested.", render: accessibility},
 	}},
 	{"library", "Library", "Every component, live, with the properties you can change.", []entry{

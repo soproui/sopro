@@ -61,7 +61,8 @@ An application pays for what it uses. What the browser downloads for each exampl
 | `ui` | The components, the layout, the theme and the locale |
 | `ui/admin` | The admin kit |
 | `ui/icons`, `ui/themes` | Line icons, one function each, and ready-made themes: high contrast, square, rounded, dense |
-| `locale/ptbr` | Brazilian Portuguese |
+| `locale/ptbr`, `locale/es` | What the components say, dates and numbers in Brazilian Portuguese and in Spanish |
+| `i18n` | The texts of the application in several languages: JSON catalogs loaded on demand, plurals, and a change of language at run time |
 | `router` | Client-side routes over the History API: parameters, redirects, guards, not-found |
 | `client` | JSON requests with cancellation, a timeout and typed errors; `Resource`, a reactive asynchronous load; upload with progress and download |
 | `json` | Reflection-free JSON with explicit codecs |
