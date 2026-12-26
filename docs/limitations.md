@@ -78,6 +78,12 @@ This is the list to read before deciding to build something with Sopro. The mile
   know it was installed. There is no push notification, no background
   sync and no share target. Installing from the browser, and what happens
   when the browser discards the files, were not tried by hand.
+- The browser tests still have checks that are taken while something moves
+  (a drawer coming in, the colors of a change of scheme) and fail now and
+  then, mostly in Safari, on a check that passes when the run is repeated.
+  At the end of v0.4 this happened in two of four runs of the tutor's
+  scenario. A failure that repeats is a failure; one that does not has so
+  far been one of these.
 - The Sopro Pocket Guide (the tutor, installed): the button installs only
   in Chromium browsers; elsewhere it opens the steps for each browser,
   which are written by hand and follow the browsers as they were when this

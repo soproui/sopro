@@ -1,8 +1,8 @@
 # Sopro UI — Technical and product specification
 
-**Version:** 0.3 — after the experimental release v0.1.0  
-**Date:** 25/12/2026  
-**Status:** research project; v0.3.0 released, experimental, no stable API  
+**Version:** 0.4 — documentation, internationalization and offline  
+**Date:** 26/12/2026  
+**Status:** research project; v0.3.0 released and v0.4 in preparation, experimental, no stable API  
 **Proposed license:** MIT  
 **Working name:** Sopro UI — availability of trademark, domain and repository not yet verified.  
 **Tagline:** Write Go. Ship less.
@@ -12,6 +12,7 @@
 - v0.1 (23/12/2026): initial architecture, TinyGo-first, declarative UI, headless, composable admin panel.
 - v0.2 (24/12/2026): definitive decision not to integrate Inertia or JavaScript frameworks/libraries; own navigation and reactivity in Go; asynchronous APIs; DOM bridge in minimal native JavaScript; performance budget from the proof of concept onward; enterprise catalog mandatory for the v1.0 line.
 - v0.3 (25/12/2026): v0.1.0 released. The state of every part of this specification is tracked in [docs/evolution-audit.md](docs/evolution-audit.md) (implemented, partial, absent, with measured sizes) and what is known not to work in [docs/limitations.md](docs/limitations.md). Sections 3 to 13 describe the target; where they and those two documents disagree about what exists today, the documents are right. Added: the rules of section 17.
+- v0.4 (26/12/2026): the tutor is the product of the version, in three languages, behind a real splash screen, installable and read offline as the Sopro Pocket Guide. What it needed became packages for applications: `i18n`, `network`, `storage`, `pwa`, a boot loader in every application. Sopro is stated to be for management systems, and its default look and its data grid follow that. No Node.js and no JavaScript library, still. SQLite, the origin private file system and synchronization were left for v0.5. Added: sections 18 and 19. The steps, with what each decided and what it left out, are in [docs/v0.4-roadmap.md](docs/v0.4-roadmap.md).
 
 ## 1. Vision
 
@@ -479,3 +480,71 @@ These rules were added after the first release and bind every later change.
 - **Engine changes follow numbers.** A change to `reactive`, `dom`, `core` or `html` needs a benchmark that shows the problem before it and the gain after it, and an ADR when it changes a contract.
 - **Static files** of an application (images, fonts, documents) are copied from the package's `static` directory. They are the only files in a build that Sopro does not generate, they run nothing, and `sopro audit` enforces both.
 - **Breaking changes** are allowed before v1.0 when justified, and are listed under "Changed" in the changelog with what to do about them.
+
+## 18. Documentation, internationalization and offline (v0.4)
+
+This section is the contract of what v0.4 added. What each part costs and what it does not do are in [docs/v0.4-roadmap.md](docs/v0.4-roadmap.md), [docs/limitations.md](docs/limitations.md) and [docs/benchmarks/v0.4.md](docs/benchmarks/v0.4.md).
+
+### 18.1 What Sopro is for
+
+Sopro is for management systems: administrative, commercial and industrial applications that people work in all day. It is not a framework for sites. The default theme, the density of the controls and the data grid MUST look and work like part of such a system without any configuration: neutral colors, small corners, firm lines, numbers that line up. The primary color stays one token, which is the identity of each application. Freedom of look (section 8) is kept: everything is a token or a class that a stylesheet changes without building again.
+
+### 18.2 The tutor
+
+- The tutor (`docs/site`) is an application written in Sopro and is the reference application of the version. Its pages come from one catalog: the menu, the breadcrumbs, previous and next, the routes and the search index are read from it, and an address that existed keeps working.
+- A page of a component shows it working, with a playground whose code changes with the properties chosen.
+- Code is shown on a dark background in both color schemes, colored by kind of word by a tokenizer that is part of the tutor (`internal/highlight`: Go, JSON, HTML, CSS, shell, SQL and JavaScript), and is copied exactly as it was written.
+- The search covers titles, sections, properties and text, ignores accents, opens with Ctrl+K or Cmd+K and works without a network, over an index the repository writes (`docs/site/indexer`), one for each language.
+
+### 18.3 Internationalization
+
+- Package `i18n` holds the language of the application: catalogs in JSON asked for when needed, namespaces, a fallback language, interpolation, plurals, the language of the browser, a choice that is kept, and a change at run time. A text made with `i18n.Text` or `i18n.Bind` changes in place; a text given to a component as a string is read when the component is created.
+- The texts of the components come from `ui.Locale`, with `locale/ptbr` and `locale/es` as optional packages.
+- The tutor is written once, in English, in Go. The key of a text is made from the English text, so a text that changes shows as one to translate again, and CI fails when a key, a page or an anchor is missing in a language. English, Spanish and Brazilian Portuguese are complete; the Spanish was not reviewed by a native speaker.
+- Translations are files beside the application, never part of the WebAssembly binary, and are measured on their own.
+
+### 18.4 Starting: the loader and the splash screen
+
+- The loader is part of the script every application has. It reports the start in the page (`data-sopro-boot`, `--sopro-load-progress`, the event `sopro:boot`), with the real progress of the download or none, never an invented one, and shows an error with a retry that happens only when asked for. `core.Mount` is the sign that the application is ready.
+- A splash screen is optional, written into the page by the build from a file of configuration, shown before WebAssembly runs, translated without it, and absent from the output when turned off. It adds no delay: it leaves when the application is ready.
+
+### 18.5 Network and storage
+
+- `network.Online()` is one reactive value for the page; `network.Watch` checks an address only when asked to.
+- The HTTP client retries only methods that are safe to repeat.
+- `storage` has two shapes, kept apart on purpose: `Box` (memory, `localStorage`, `sessionStorage`), synchronous, and `Database` (IndexedDB), asynchronous; both with namespaces and versions.
+
+### 18.6 Installed applications
+
+- `sopro build` writes the manifest and the service worker when the application has a `pwa.json`; no tool outside the Go toolchain takes part. `-pwa none` leaves them out.
+- A version is every file of a build, kept in one cache and checked against its SHA-256 before it is offered. A page reads files of one build only: pages open while a newer build arrives keep the one they started with. A build that arrives incomplete is refused and the one in use stays.
+- A newer version is used when the user says so (`pwa.Update`, `pwa.Apply`), never in the middle of work.
+- The base path of the application is the scope of everything: nothing outside it is kept or answered.
+- Only what the build wrote is kept. Data of the application offline is the application's, through `storage`.
+
+### 18.7 The Sopro Pocket Guide
+
+The tutor, installed. It MUST: invite without getting in the way of reading and accept a refusal for good; offer the installation where the browser allows it and explain it where it does not; work without a network in the three languages, with the search, the code and the demos that need no server; say when it is whole on the device and when there is no network; and, after a new publication, keep working in the version it has until the new one is whole and the reader accepts it. Preferences (language, color, scheme) survive an update. Nobody installs again for a release.
+
+### 18.8 The data grid of a management system
+
+`DataGrid` has a frame, a solid header, striped rows when asked for, a toolbar and a pager inside the frame, a loading state over the rows and a fixed height with a header that stays. What a grid may or may not have is a function that takes the grid, so that a grid without it does not carry it (see "One binary" in section 17): filters and a menu in the titles (`HeaderFilters`, `ColumnMenu`), grouping with totals (`GroupRows`, `GroupTotals`), editing a whole row in place (`EditRows`), besides resizing, reordering, pinning, virtual rows and export.
+
+### 18.9 Left out of v0.4, on purpose
+
+SQLite in WebAssembly, the origin private file system and synchronization (an outbox, conflicts, push and pull) are for v0.5, each after a note of feasibility: the first two need a worker and, to perform, headers that a static host such as GitHub Pages does not send; the third cannot be tried honestly without a server that plays the other side. Push notifications, background sync and share targets are not offered.
+
+## 19. Roadmap
+
+A forecast that is revised at each release, not a promise.
+
+| Version | Theme |
+|---|---|
+| 0.1 — Foundation | The engine, the DOM, reactivity, the essential components |
+| 0.2 — Enterprise components | Forms, the admin kit, the data grid, layouts |
+| 0.3 — Expansion and stability | More components, navigation, fixes, performance |
+| 0.4 — Documentation, internationalization and offline | Section 18 |
+| 0.5 — Components and applications | To be evaluated: WebSocket and server-sent events, a terminal, a log viewer, a code editor, a file explorer, charts and sparklines, a Kanban and a scheduler; SQLite, the origin private file system and synchronization, if their notes of feasibility allow; a gallery of small applications |
+| 0.6 — Real applications | Pilots in real administrative and industrial systems, integration with APIs in Laravel and in Go, and what their use teaches |
+| 0.7 to 0.9 — Maturity | The API settled, security, accessibility, compatibility, tests and audits |
+| 1.0 — Stable | A stable API, a compatibility policy, complete documentation, real use and contributions |

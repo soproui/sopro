@@ -4,7 +4,9 @@
 
 A lightweight, declarative Go UI framework for WebAssembly. TinyGo-first, reactive, highly customizable, and free of JavaScript framework dependencies.
 
-**[Open the tutor](https://soproui.github.io/sopro/)**, an interactive documentation written with Sopro itself: a tutorial, a playground for every component and recipes for complete screens.
+Sopro is for management systems: administrative, commercial and industrial applications that people work in all day. Its defaults and its data grid look and work the part.
+
+**[Open the tutor](https://soproui.github.io/sopro/)**, an interactive documentation written with Sopro itself: a tutorial, a playground for every component and recipes for complete screens, in English, Spanish and Brazilian Portuguese. It installs as the Sopro Pocket Guide and is read without a network.
 
 > **Status: v0.3, an experimental release of a research project.** The engine, a catalog of components for administrative applications, a router, an HTTP client, a command line, the documentation and a reference application exist and are tested in Chrome, Firefox and Safari. **No API here is stable**: anything may change before v1.0. The components have not been tried with a screen reader or on a touch screen. Read the [known limitations](docs/limitations.md) before building on it.
 
@@ -28,10 +30,10 @@ An application pays for what it uses. What the browser downloads for each exampl
 
 | Example | What it has | Transfer |
 |---|---|---|
-| [hello](examples/hello/main.go) | The counter above | 33.8 KB |
-| [admin](examples/admin/main.go) | Three administrative layouts, a dialog, menus and themes changed at run time | 73.7 KB |
-| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 127.1 KB |
-| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 224.2 KB |
+| [hello](examples/hello/main.go) | The counter above | 34.4 KB |
+| [admin](examples/admin/main.go) | Three administrative layouts, a dialog, menus and themes changed at run time | 76.9 KB |
+| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 131.5 KB |
+| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 259.9 KB |
 
 `./scripts/check-budgets.sh` builds them and fails when one grows past its budget.
 
@@ -43,12 +45,13 @@ An application pays for what it uses. What the browser downloads for each exampl
 | Display | Card, button, badge, avatar, alert, spinner, progress, skeleton, accordion, tree |
 | Forms | Input, text area, select, checkbox, radio, switch, number, currency, masks, combobox and multi-select; fieldsets and sections; validation, also asynchronous, and a guard for unsaved changes |
 | Dates and times | Calendar, and pickers for a date, a period, a month, a year and a time |
-| Data | Table; data grid with pinned columns, selection, rows that expand, cards on a phone, column filters, totals, sorting by several columns, columns the user resizes and moves, cells edited in place and CSV export; a data view that filters, sorts and pages rows in memory; lists and grids with virtual rows; pagination |
+| Data | Table; data grid with pinned columns, selection, rows that expand, cards on a phone, column filters, totals, sorting by several columns, columns the user resizes and moves, filters and a menu in the titles, rows in groups with totals, cells and whole rows edited in place, a pager with numbered pages and CSV export; a data view that filters, sorts and pages rows in memory; lists and grids with virtual rows; pagination |
 | Navigation | Tabs, stepper, dropdown, menu bar, context menu, menus inside menus, command palette and keyboard shortcuts |
 | Overlays and feedback | Dialog, drawer on any edge, bottom sheet, floating window, popover, tooltip, toast and confirmation |
 | Admin kit | Sidebar, app bar, navigation, breadcrumb, user menu, notification bell and workspace tabs, where each open screen keeps its state |
 | Look | A theme of tokens changed at run time, light and dark schemes, ready-made themes and original line icons |
-| Localization | One place for texts, dates and numbers; Brazilian Portuguese with its masks and document checks |
+| Localization | One place for texts, dates and numbers; Brazilian Portuguese with its masks and document checks, and Spanish; the texts of the application in several languages, changed at run time |
+| Platform | A splash screen with the real progress of the start, the state of the network, storage in the browser, and an application that is installed and works offline, written by the build |
 
 ## Packages
 
@@ -80,7 +83,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 
 - **[The tutor](https://soproui.github.io/sopro/)**. To run it from a checkout: `go run ./cmd/sopro dev ./docs/site`.
 - [Changelog](CHANGELOG.md), [known limitations](docs/limitations.md) and the [backlog](docs/backlog.md).
-- [The roadmap for v0.4](docs/v0.4-roadmap.md): documentation, translations and working offline.
+- [The roadmap for v0.4](docs/v0.4-roadmap.md): documentation, translations and working offline; [what it costs, measured](docs/benchmarks/v0.4.md), and [what changes for an application written for v0.3](docs/migrating-to-v0.4.md).
 - [Where the project is and where it goes](docs/evolution-audit.md): what exists, measured, and the order of the work ahead. [How Sopro runs](docs/execution-model.md): the order of things between a value changing and the page showing it. For v0.3: [what was checked](docs/v0.3-audit.md) and [the order of the work](docs/v0.3-roadmap.md).
 - [SOPRO-SPEC.md](SOPRO-SPEC.md): the full requirements, and the [architecture decision records](docs/adr).
 - [What the accessibility checks cover and what they do not](docs/accessibility.md).
@@ -128,6 +131,7 @@ go test ./...                                    # native, on the in-memory DOM
 go test -tags browser ./tests/browser -v         # Chrome headless; SOPRO_BROWSERS=chrome,firefox,safari for all three
 ./scripts/check-budgets.sh                       # size budgets and output audit
 go run ./cmd/sopro bench                         # engine benchmarks in a real browser
+SOPRO_MEASURE=start,heap go test -tags browser ./tests/browser -run TestMeasure -v   # how long each example takes to start, and what the tutor holds on to
 ```
 
 ## Contributing

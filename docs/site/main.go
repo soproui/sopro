@@ -120,7 +120,7 @@ func mount(root dom.Node) {
 					}
 					return html.Img(dom.Href(file), "Sopro UI").Class("doc-logo", "sopro-sidebar-hide").
 						Attr("width", "150").Attr("height", "32")
-				}), versionLine(), offlineLine()).Padding(8),
+				}), versionLine(), offlineLine(), diagProbe()).Padding(8),
 				// The field keeps what was typed in it across a change of
 				// language: only its name changes.
 				core.Func(func(ctx *core.Context) core.Component {

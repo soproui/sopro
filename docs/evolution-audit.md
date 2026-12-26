@@ -1,5 +1,7 @@
 # Audit after v0.1 and the plan for the evolution
 
+> This is the state of the tree at v0.1.0, kept as it was written, with notes added as its steps were done. What v0.4 added (translations, the loader and the splash screen, the network, storage beyond `localStorage`, installed applications, the data grid of a management system) is in [the roadmap for v0.4](v0.4-roadmap.md), with its sizes in [benchmarks/v0.4.md](benchmarks/v0.4.md).
+
 Written on 2026-12-25, on the tree of v0.1.0 plus static files in the build. It answers one question: what does Sopro have today, measured, and what has to change for it to carry complete enterprise applications without losing what makes it small.
 
 Everything stated as a fact here was read in the source or measured on this tree. What was not verified says so.

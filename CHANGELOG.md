@@ -112,6 +112,14 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `dom.Reload()` and `icons.Download()`.
 - `sopro serve` and `sopro dev` send a `.webmanifest` as
   `application/manifest+json`.
+- A measure of how long each example takes to start, over thirty loads with
+  and without what the browser keeps, and of what the tutor holds on to as
+  its 59 pages are opened: `SOPRO_MEASURE=start,heap go test -tags browser
+  ./tests/browser -run TestMeasure -v`. What v0.4 costs against v0.3.0 is in
+  `docs/benchmarks/v0.4.md`, and what changes for an application written
+  for v0.3 in `docs/migrating-to-v0.4.md`.
+- The specification says what Sopro is for, management systems, and holds
+  the contract of this version (section 18) and the roadmap (section 19).
 
 ### Changed
 
