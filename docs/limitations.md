@@ -64,7 +64,7 @@ This is the list to read before deciding to build something with Sopro. The mile
 
 ## Application layer
 
-- The router has no nested routes and no scroll restoration.
+- The router has no scroll restoration, and a page already on the screen is not told of a change of its query string other than through `Location()`. The only type a segment can ask for is a whole number. With `-routes hash`, a link to a place inside a page (`#section`) is not possible, since the `#` holds the address of the page.
 - Under a base path (`sopro build -base`), links made with the router and the admin kit carry the base; an `<a>` written by hand needs `dom.Href`. Requests are not touched: an application that calls `/api/…` calls the root of the site.
 - On GitHub Pages a deep link is answered with status 404 and the fallback page, which then shows the right screen. People see no difference; crawlers and link checkers do.
 - `Resource` has no cache, retry or optimistic update.

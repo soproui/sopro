@@ -516,6 +516,21 @@ var base = func() string {
 	return s
 }()
 
+// hashRoutes is whether the address of a page of the application is kept
+// after a "#", as `sopro build -routes hash` records in index.html: for a
+// host that answers only for the files it has.
+var hashRoutes = js.Global().Get("document").Get("documentElement").Call("getAttribute", "data-sopro-routes").Equal(js.ValueOf("hash"))
+
+// hashURL returns what is after the "#" of the address: the URL of the page
+// of the application, in hash mode.
+func hashURL() string {
+	h := js.Global().Get("location").Get("hash").String()
+	if len(h) > 0 && h[0] == '#' {
+		h = h[1:]
+	}
+	return h
+}
+
 // Base returns the path the application is served from, without a trailing
 // slash, or "" when it is served from the root of its site. Path, PushState
 // and ReplaceState already account for it; use Href for the href of a link.
@@ -523,7 +538,22 @@ func Base() string { return base }
 
 // Href returns the address to put in a link to a path of the application:
 // the path after the base. Other URLs are returned unchanged.
-func Href(path string) string { return withBase(path) }
+//
+// In hash mode the address of a page goes after a "#"; a file of the
+// directory static is addressed as before.
+func Href(path string) string {
+	if hashRoutes && isPage(path) {
+		return "#" + path
+	}
+	return withBase(path)
+}
+
+// isPage reports whether a path is one of a page of the application, and
+// not of a file in its directory static or a URL of somewhere else.
+func isPage(path string) bool {
+	return len(path) > 0 && path[0] == '/' && !(len(path) > 1 && path[1] == '/') &&
+		!(len(path) >= 8 && path[:8] == "/static/")
+}
 
 func withBase(url string) string {
 	if base == "" || len(url) == 0 || url[0] != '/' || (len(url) > 1 && url[1] == '/') {
@@ -545,10 +575,34 @@ func withoutBase(path string) string {
 
 // Path returns the path of the current URL inside the application, such as
 // "/customers/3": the base the application is served from is left out.
-func Path() string { return withoutBase(js.Global().Get("location").Get("pathname").String()) }
+func Path() string {
+	if hashRoutes {
+		h := hashURL()
+		for i := 0; i < len(h); i++ {
+			if h[i] == '?' {
+				h = h[:i]
+				break
+			}
+		}
+		if h == "" || h[0] != '/' {
+			return "/"
+		}
+		return h
+	}
+	return withoutBase(js.Global().Get("location").Get("pathname").String())
+}
 
 // Search returns the query of the current URL without the leading "?".
 func Search() string {
+	if hashRoutes {
+		h := hashURL()
+		for i := 0; i < len(h); i++ {
+			if h[i] == '?' {
+				return h[i+1:]
+			}
+		}
+		return ""
+	}
 	s := js.Global().Get("location").Get("search").String()
 	if len(s) > 0 && s[0] == '?' {
 		return s[1:]
@@ -566,12 +620,13 @@ func PushState(url string) { setHistory("pushState", url) }
 func ReplaceState(url string) { setHistory("replaceState", url) }
 
 func setHistory(method, url string) {
+	url = Href(url)
 	// The bridge catches the refusal, which would otherwise stop the program.
 	if helper := js.Global().Get("soproHistory"); helper.Truthy() {
-		helper.Invoke(method, withBase(url))
+		helper.Invoke(method, url)
 		return
 	}
-	js.Global().Get("history").Call(method, js.Null(), "", withBase(url))
+	js.Global().Get("history").Call(method, js.Null(), "", url)
 }
 
 // OnPopState calls handler when the user moves through the history (back and

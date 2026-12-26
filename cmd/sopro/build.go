@@ -61,6 +61,7 @@ func cmdBuild(args []string) error {
 	fallback := fs.String("fallback", "", "also write index.html under this name, such as 404.html, for hosts that\nserve that file for unknown paths (GitHub Pages)")
 	precompress := fs.Bool("precompress", false, "also write .gz (and .br when the brotli tool is installed) next to each file")
 	revision := fs.String("revision", "", "text that identifies this build, such as a commit; the page carries it in\n<meta name=\"sopro-revision\"> for the application to show")
+	routes := fs.String("routes", "path", "where the address of a page is kept: \"path\", which needs a host that\nanswers every path with index.html, or \"hash\", after a #, which works on any host")
 	connect := fs.String("connect", "", "other origins the application may call, separated by spaces, such as\nhttps://api.example.com; the page's policy allows only its own otherwise")
 	policy := fs.String("policy", "", "Content Security Policy written in the page instead of Sopro's; \"none\"\nwrites no policy, for a host that sends its own in a header")
 	quiet := fs.Bool("quiet", false, "do not print the summary line")
@@ -150,6 +151,13 @@ func cmdBuild(args []string) error {
 	baseAttr := ""
 	if prefix != "/" {
 		baseAttr = ` data-sopro-base="` + html.EscapeString(prefix) + `"`
+	}
+	switch *routes {
+	case "path":
+	case "hash":
+		baseAttr += ` data-sopro-routes="hash"`
+	default:
+		return fmt.Errorf("-routes takes path or hash, not %q", *routes)
 	}
 	wasmURL, err := writeHashed(*out, "app", ".wasm", wasm)
 	if err != nil {

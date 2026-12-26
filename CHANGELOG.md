@@ -10,6 +10,9 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - `BottomSheet(open, title, body...)`: a panel at the bottom, as tall as its content, that can also be dragged down to close.
 - `Window(open, title, body...)`: a floating panel that does not block the page. The user moves it by its title bar and resizes it by its corner, with the pointer or the keyboard; it stays in the viewport, comes to the front when touched and opens again where it was left. `Size`, `At`, `FixedSize`.
 
+- `router.Layout(prefix, around, routes...)`: routes inside a layout that stays mounted, with its state, while the user moves between them; only its outlet changes. Layouts nest, and a prefix can be empty. `NotFound` inside a layout is the page for whatever else is under its prefix.
+- A route can ask for a number: `/customers/:id(int)` matches only whole numbers, read with `Params.Number`. A last segment starting with `*` takes the rest of the path.
+- `sopro build -routes hash`: the address of a page is kept after a `#`, for a host that answers only for the files it has. The application does not change.
 - `sopro generate codec [package]` writes the JSON codecs of the structs marked with `//sopro:json` (or `//sopro:json decode`, `//sopro:json encode`), in `name_json.go` beside `name.go`: the same code one writes by hand, with no reflection. Names are in snake case unless a `json` tag says otherwise; the tag also takes `decode`, `encode` and `omitempty`. Strings, booleans, numbers, named types over them, structs with codecs, pointers, slices and embedded structs are written; anything else is refused with the file and the line. `-check` fails when a file is out of date. The codecs of the reference application and of the CRUD example are generated.
 - `ui.NewRemoteView(scope, load)`: a list that lives on a server, with the names of `DataView` (`Search`, `Filter`, `Sort`, `Page`, `PageSize`, `Rows`, `Count`, `Pages`) so that a grid, its filters and its pagination work the same over it. One change makes one request; a new search, filter or order goes back to the first page; the search and the filters wait to be quiet (`Delay`); a request overtaken is canceled and a late answer ignored; nothing is asked for what is already shown. `Loading`, `Failed`, `Err`, `Query` and `Reload`.
 - `RemoteView.Endless()` with `More()` and `HasMore()`, and `ui.EndlessRows(grid, view, height)`: a grid that asks for the next page as its end is reached, with a button that does the same.
@@ -32,6 +35,7 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ### Fixed
 
+- Going from one address that does not exist to another left the page for the first one on the screen.
 - In a page written from right to left that scrolls, `Popover`, `Tooltip` and the list of a `Combobox` were off by the width of the scroll bar, which browsers put on the left there.
 - In Safari, a request aborted before its answer kept its callbacks for as long as the page lived: every screen left while it was loading held on to a little more memory. The request is now made by the bridge, which lets the callback go at the abort.
 - A change of address refused by the browser stopped the application. Safari refuses after a hundred changes in thirty seconds, which a filter kept in the URL can reach. The application now goes on, with the address the browser kept.

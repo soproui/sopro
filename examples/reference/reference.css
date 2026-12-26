@@ -27,3 +27,15 @@
 }
 .ref-facts dt { font-size: 0.9em; }
 .ref-facts dd { margin: 2px 0 0; }
+
+/* The pages of the account: a row of links above the one shown. */
+.ref-account-nav { display: flex; gap: 4px; border-bottom: 1px solid var(--sopro-border); }
+.ref-account-link {
+  padding: 8px 12px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--sopro-muted);
+  text-decoration: none;
+}
+.ref-account-link:hover { color: var(--sopro-foreground); }
+.ref-account-link[aria-current="page"] { border-bottom-color: var(--sopro-primary); color: var(--sopro-foreground); }

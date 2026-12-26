@@ -64,6 +64,14 @@ func (p Params) Get(name string) string {
 // Prefer it to strconv.Atoi, which is costly under TinyGo.
 func (p Params) Int(name string) (int, bool) { return num.Atoi(p.Get(name)) }
 
+// Number returns the named path segment as an integer, or 0 when it is not
+// one. It is for a segment the pattern says is a number, ":id(int)", which
+// reaches the page only as one.
+func (p Params) Number(name string) int {
+	n, _ := num.Atoi(p.Get(name))
+	return n
+}
+
 // Query returns the first value of a query parameter, or "".
 func (p Params) Query(name string) string { return QueryValue(p.query, name) }
 
@@ -78,20 +86,38 @@ func Unescape(s string) string { return urlenc.Unescape(s) }
 // Escape encodes a string for use as a query component or path segment.
 func Escape(s string) string { return urlenc.Escape(s) }
 
-// RouteDef is one entry of a router: the result of Route, Redirect or
-// NotFound.
+// RouteDef is one entry of a router: the result of Route, Redirect,
+// NotFound or Layout.
 type RouteDef struct {
 	pattern  string
 	segments []string
 	render   func(Params) core.Component
 	redirect string
 	notFound bool
+	// For a Layout: what goes around its routes, and the routes.
+	around   func(Params, core.Component) core.Component
+	children []RouteDef
+	// layers are the layouts a route is inside, the outermost first. New
+	// fills it in.
+	layers []layer
+}
+
+// layer is one layout around a route.
+type layer struct {
+	id     int // which Layout it is, among the ones of the router
+	params int // how many values of the route belong to the prefix of the layout
+	render func(Params, core.Component) core.Component
 }
 
 // Route maps a path pattern to a page. A segment starting with ":" matches
 // any single segment and is passed to render by name:
 //
 //	router.Route("/customers/:id", func(p router.Params) core.Component { ... })
+//
+// ":id(int)" matches only a whole number, so that /customers/new, or a
+// link with a typo, does not reach the page of a customer: read it with
+// p.Number("id"). A last segment starting with "*" matches the rest of the
+// path, slashes included: "/files/*path".
 func Route(pattern string, render func(Params) core.Component) RouteDef {
 	return RouteDef{pattern: pattern, segments: split(pattern), render: render}
 }
@@ -107,6 +133,63 @@ func NotFound(render func(Params) core.Component) RouteDef {
 	return RouteDef{render: render, notFound: true}
 }
 
+// Layout puts routes inside a layout: around receives the component that
+// shows the route of the moment, the outlet, and returns what goes around
+// it, such as a title and a row of tabs.
+//
+//	router.Layout("/customers/:id(int)", customerShell,
+//		router.Route("/", customerOverview),
+//		router.Route("/orders", customerOrders),
+//	)
+//
+// The patterns of the routes come after the prefix: "/orders" above is
+// /customers/:id/orders. The layout stays mounted, with its state, while
+// the user moves between its routes, and only the outlet changes; it is
+// built again when a parameter of its prefix changes. It receives the
+// parameters of the prefix, and each route receives all of them. Layouts
+// can be inside layouts, and a prefix can be "" for routes that share a
+// layout and no path.
+func Layout(prefix string, around func(p Params, outlet core.Component) core.Component, routes ...RouteDef) RouteDef {
+	return RouteDef{pattern: prefix, around: around, children: routes}
+}
+
+// flatten returns the routes with the ones inside layouts in their place,
+// each with its whole pattern and the layouts around it.
+func flatten(routes []RouteDef, prefix string, layers []layer, next *int) []RouteDef {
+	var out []RouteDef
+	for _, def := range routes {
+		if def.around == nil {
+			if !def.notFound || len(layers) > 0 {
+				def.pattern = join(prefix, def.pattern)
+				if def.notFound {
+					// Inside a layout: whatever else is under its prefix.
+					def.pattern, def.notFound = join(def.pattern, "*path"), false
+				}
+				def.segments = split(def.pattern)
+			}
+			def.layers = layers
+			out = append(out, def)
+			continue
+		}
+		*next++
+		inner := join(prefix, def.pattern)
+		params := 0
+		for _, s := range split(inner) {
+			if s[0] == ':' || s[0] == '*' {
+				params++
+			}
+		}
+		// A copy, so that two layouts side by side do not share one list.
+		around := append(append([]layer(nil), layers...), layer{*next, params, def.around})
+		out = append(out, flatten(def.children, inner, around, next)...)
+	}
+	return out
+}
+
+func join(prefix, pattern string) string {
+	return "/" + strings.Trim(strings.Trim(prefix, "/")+"/"+strings.Trim(pattern, "/"), "/")
+}
+
 func split(path string) []string {
 	path = strings.Trim(path, "/")
 	if path == "" {
@@ -116,25 +199,52 @@ func split(path string) []string {
 }
 
 func (r *RouteDef) match(segments []string) ([]string, bool) {
-	if r.notFound || len(segments) != len(r.segments) {
+	if r.notFound {
+		return nil, false
+	}
+	rest := len(r.segments) > 0 && r.segments[len(r.segments)-1][0] == '*'
+	if len(segments) != len(r.segments) && !(rest && len(segments) >= len(r.segments)-1) {
 		return nil, false
 	}
 	var values []string
 	for i, want := range r.segments {
-		if strings.HasPrefix(want, ":") {
+		switch {
+		case want[0] == '*' && i == len(r.segments)-1:
+			var parts []string
+			for _, s := range segments[i:] {
+				parts = append(parts, Unescape(s))
+			}
+			values = append(values, strings.Join(parts, "/"))
+		case want[0] == ':':
+			if strings.HasSuffix(want, "(int)") && !digits(segments[i]) {
+				return nil, false
+			}
 			values = append(values, Unescape(segments[i]))
-		} else if want != segments[i] {
+		case want != segments[i]:
 			return nil, false
 		}
 	}
 	return values, true
 }
 
+// digits reports whether s is a whole number an int holds.
+func digits(s string) bool {
+	if s == "" || len(s) > 18 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 func (r *RouteDef) names() []string {
 	var names []string
 	for _, s := range r.segments {
-		if strings.HasPrefix(s, ":") {
-			names = append(names, s[1:])
+		if s[0] == ':' || s[0] == '*' {
+			names = append(names, strings.TrimSuffix(s[1:], "(int)"))
 		}
 	}
 	return names
@@ -151,7 +261,6 @@ type Router struct {
 	pop      func()
 	location *reactive.Signal[Location]
 	path     *reactive.Computed[string]
-	key      *reactive.Computed[string]
 	off      func()
 }
 
@@ -159,18 +268,10 @@ type Router struct {
 // current URL. Routes are tried in order. It listens to the back and forward
 // buttons until Close is called.
 func New(routes ...RouteDef) *Router {
-	r := &Router{routes: routes}
+	layouts := 0
+	r := &Router{routes: flatten(routes, "", nil, &layouts)}
 	r.location = reactive.NewSignal(Location{})
 	r.path = reactive.NewComputed(nil, func() string { return r.location.Get().Path }, r.location)
-	// The outlet remounts when the matched route or its path parameters
-	// change, not when only the query does.
-	r.key = reactive.NewComputed(nil, func() string {
-		route, values := r.find(r.location.Get().Path)
-		if route == nil {
-			return "\x00"
-		}
-		return route.pattern + "\x00" + strings.Join(values, "\x00")
-	}, r.location)
 	r.off = dom.OnPopState(func() {
 		if r.pop != nil {
 			r.pop()
@@ -344,19 +445,45 @@ func (r *Router) find(path string) (*RouteDef, []string) {
 	return nil, nil
 }
 
-// Outlet returns the component that shows the page for the current URL.
-func (r *Router) Outlet() core.Component {
-	return core.Switch[string](r.key, func(string) core.Component {
-		loc := r.location.Get()
-		if route, values := r.find(loc.Path); route != nil && route.render != nil {
-			return route.render(Params{route.names(), values, loc.Query})
-		}
-		for i := range r.routes {
-			if r.routes[i].notFound {
-				return r.routes[i].render(Params{[]string{"path"}, []string{loc.Path}, loc.Query})
+// Outlet returns the component that shows the page for the current URL,
+// inside the layouts of its route.
+func (r *Router) Outlet() core.Component { return r.outlet(0) }
+
+// outlet shows what is at one depth of the layouts: the layout of that
+// depth, with the outlet of the next inside it, or the page. It is built
+// again when what it shows changes, not when only the query does, nor, for
+// a layout, when the user moves between its routes.
+func (r *Router) outlet(depth int) core.Component {
+	return core.Func(func(ctx *core.Context) core.Component {
+		key := reactive.NewComputed(ctx.Scope(), func() string {
+			path := r.location.Get().Path
+			route, values := r.find(path)
+			switch {
+			case route == nil:
+				return "\x00" + path // the page for what is not found says the path
+			case depth < len(route.layers):
+				l := route.layers[depth]
+				return "\x01" + string(rune(l.id)) + "\x00" + strings.Join(values[:l.params], "\x00")
 			}
-		}
-		return nil
+			return route.pattern + "\x00" + strings.Join(values, "\x00")
+		}, r.location)
+		return core.Switch[string](key, func(string) core.Component {
+			loc := r.location.Get()
+			route, values := r.find(loc.Path)
+			switch {
+			case route != nil && depth < len(route.layers):
+				l := route.layers[depth]
+				return l.render(Params{route.names()[:l.params], values[:l.params], loc.Query}, r.outlet(depth+1))
+			case route != nil && route.render != nil:
+				return route.render(Params{route.names(), values, loc.Query})
+			}
+			for i := range r.routes {
+				if r.routes[i].notFound {
+					return r.routes[i].render(Params{[]string{"path"}, []string{loc.Path}, loc.Query})
+				}
+			}
+			return nil
+		})
 	})
 }
 

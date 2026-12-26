@@ -407,6 +407,13 @@ scenario(async () => {
   await page("Page not found");
   goTo("/nowhere");
   await page("Page not found");
+  // A record is a number: anything else in its place is not a page.
+  goTo("/customers/abc");
+  await page("Page not found");
+  goTo("/orders/7x");
+  await page("Page not found");
+  goTo("/customers/0");
+  await page("Page not found");
   a11y("not found");
 
   // ---- Report ----
@@ -562,6 +569,28 @@ scenario(async () => {
   // ---- Profile: saving updates what the shell shows ----
   navLink("/profile").click();
   await page("Profile");
+  {
+    // The pages of the account share a layout, which is not built again
+    // from one to the other.
+    const nav = q("account-nav");
+    const link = (text) => [...nav.querySelectorAll("a")].find((a) => a.textContent === text);
+    nav.kept = true;
+    equal(link("Profile").getAttribute("aria-current"), "page", "the link of the page shown");
+    assert(!link("Preferences").hasAttribute("aria-current"), "and only that one");
+    link("Preferences").click();
+    await page("Preferences");
+    assert(q("account-nav") === nav && nav.kept, "the layout stayed from one page of the account to the other");
+    equal(link("Preferences").getAttribute("aria-current"), "page", "its links follow");
+    a11y("a page inside a layout");
+    link("Profile").click();
+    await page("Profile");
+    assert(q("account-nav") === nav, "and back");
+    navLink("/reports").click();
+    await page("Reports");
+    assert(!q("account-nav"), "outside the account the layout is gone");
+    navLink("/profile").click();
+    await page("Profile");
+  }
   await ready("profile-form");
   assert(q("profile-reset").disabled, "nothing to discard yet");
   type(q("profile-name"), "Ana Souza");

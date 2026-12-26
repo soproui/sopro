@@ -128,40 +128,68 @@ func runExamples(t *testing.T, examples, compilers []string, flags string) {
 // way GitHub Pages serves a project (files under the path, 404.html with
 // status 404 for anything else) and checks links, navigation and deep links.
 func TestBasePath(t *testing.T) {
+	served(t, "scenarios/base.js", []string{"-base", "/sopro/", "-fallback", "404.html", "-revision", "test-revision"}, func(dist string) http.HandlerFunc {
+		notFound, err := os.ReadFile(filepath.Join(dist, "404.html"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return func(w http.ResponseWriter, r *http.Request) {
+			rel := strings.TrimPrefix(r.URL.Path, "/sopro")
+			if rel == "/" {
+				rel = "/index.html"
+			}
+			file := filepath.Join(dist, filepath.FromSlash(path.Clean("/"+rel)))
+			if info, err := os.Stat(file); rel == r.URL.Path || err != nil || info.IsDir() {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				w.WriteHeader(http.StatusNotFound)
+				w.Write(notFound)
+				return
+			}
+			http.ServeFile(w, r, file)
+		}
+	})
+}
+
+// TestHashRoutes runs the tutor built with -routes hash on a host that
+// answers only for the files it has, under a path.
+func TestHashRoutes(t *testing.T) {
+	served(t, "scenarios/hash.js", []string{"-base", "/app/", "-routes", "hash"}, func(dist string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			rel := strings.TrimPrefix(r.URL.Path, "/app")
+			if rel == "/" {
+				rel = "/index.html"
+			}
+			file := filepath.Join(dist, filepath.FromSlash(path.Clean("/"+rel)))
+			if info, err := os.Stat(file); rel == r.URL.Path || err != nil || info.IsDir() {
+				http.NotFound(w, r)
+				return
+			}
+			http.ServeFile(w, r, file)
+		}
+	})
+}
+
+// served builds the tutor with the given options, serves it with what
+// host returns and runs a scenario from a page of its own, outside the
+// application.
+func served(t *testing.T, scenarioFile string, options []string, host func(dist string) http.HandlerFunc) {
 	root, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
 	harness, _ := scripts.ReadFile("harness.js")
-	scenario, err := scripts.ReadFile("scenarios/base.js")
+	scenario, err := scripts.ReadFile(scenarioFile)
 	if err != nil {
 		t.Fatal(err)
 	}
 	script := append(append(bytes.Clone(harness), '\n'), scenario...)
 	dist := filepath.Join(t.TempDir(), "site")
-	build := exec.Command("go", "run", "./cmd/sopro", "build", "-o", dist, "-base", "/sopro/", "-fallback", "404.html", "-revision", "test-revision", "./docs/site")
+	build := exec.Command("go", append(append([]string{"run", "./cmd/sopro", "build", "-o", dist}, options...), "./docs/site")...)
 	build.Dir = root
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
-	notFound, err := os.ReadFile(filepath.Join(dist, "404.html"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	pages := func(w http.ResponseWriter, r *http.Request) {
-		rel := strings.TrimPrefix(r.URL.Path, "/sopro")
-		if rel == "/" {
-			rel = "/index.html"
-		}
-		file := filepath.Join(dist, filepath.FromSlash(path.Clean("/"+rel)))
-		if info, err := os.Stat(file); rel == r.URL.Path || err != nil || info.IsDir() {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.WriteHeader(http.StatusNotFound)
-			w.Write(notFound)
-			return
-		}
-		http.ServeFile(w, r, file)
-	}
+	pages := host(dist)
 	for _, browser := range list("SOPRO_BROWSERS", "chrome") {
 		t.Run(browser, func(t *testing.T) {
 			results := make(chan result, 1)

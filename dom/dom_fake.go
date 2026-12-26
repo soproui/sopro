@@ -782,6 +782,7 @@ func Reset() {
 	clear(media)
 	today = [3]int{2026, 1, 15}
 	base = ""
+	hashRoutes = false
 	liveCallbacks -= len(mediaListeners)
 	clear(mediaListeners)
 	clear(storage)
@@ -989,6 +990,14 @@ func Clipboard() string { return clipboard }
 
 var base string
 
+var hashRoutes bool
+
+// SetHashRoutes says whether the addresses of the pages are kept after a
+// "#", as in an application built with -routes hash. Path, PushState and
+// ReplaceState work with paths inside the application either way; Href is
+// what changes.
+func SetHashRoutes(on bool) { hashRoutes = on }
+
 // Base returns the path set with SetBase.
 func Base() string { return base }
 
@@ -1000,6 +1009,9 @@ func SetBase(path string) { base = path }
 // Href returns the address to put in a link to a path of the application:
 // the path after the base. Other URLs are returned unchanged.
 func Href(path string) string {
+	if hashRoutes && len(path) > 0 && path[0] == '/' && !strings.HasPrefix(path, "//") && !strings.HasPrefix(path, "/static/") {
+		return "#" + path
+	}
 	if base == "" || len(path) == 0 || path[0] != '/' || (len(path) > 1 && path[1] == '/') {
 		return path
 	}

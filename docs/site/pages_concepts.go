@@ -211,7 +211,43 @@ ui.VBox(
 				"Routes are tried in order, so `/customers/new` goes before `/customers/:id`.",
 				"A change of query alone does not remount the page. Read `app.Location()` to react to it.",
 				"`app.Link(href, ...)` is an anchor that navigates without loading; a click with a modifier key is left to the browser, so opening in a new tab works.",
-				"The server must answer unknown paths with `index.html`. `sopro serve` does.",
+				"The server must answer unknown paths with `index.html`. `sopro serve` does. For a host that cannot, see the last section.",
+			),
+		),
+		section("Numbers and the rest of a path",
+			code(`
+router.Route("/customers/new", newCustomer),
+router.Route("/customers/:id(int)", func(p router.Params) core.Component {
+    return Customer(p.Number("id")) // a whole number, always
+}),
+router.Route("/files/*path", func(p router.Params) core.Component {
+    return File(p.Get("path")) // "reports/2026/march.pdf"
+}),`),
+			list(
+				"`:id(int)` matches only a whole number. `/customers/abc` does not reach the page: it goes on to the next route, and to `NotFound` when there is none.",
+				"`p.Number(name)` reads such a segment. `p.Int(name)` also says whether the segment was a number, for a pattern that does not.",
+				"A last segment starting with `*` takes the rest of the path, slashes included.",
+			),
+		),
+		section("Layouts",
+			code(`
+router.Layout("/customers/:id(int)", func(p router.Params, outlet core.Component) core.Component {
+    return ui.VBox(
+        CustomerHeader(p.Number("id")), // loaded once for the three pages
+        CustomerTabs(p.Number("id")),
+        outlet,                         // the page of the moment
+    )
+},
+    router.Route("/", customerOverview),      // /customers/7
+    router.Route("/orders", customerOrders),  // /customers/7/orders
+    router.Route("/notes", customerNotes),    // /customers/7/notes
+),`),
+			prose("`Layout` puts routes inside what they share. It receives the outlet, the component that shows the route of the moment, and returns what goes around it. The layout stays mounted, with its state, while the user moves between its routes; it is built again when a parameter of its prefix changes, as from one customer to another."),
+			list(
+				"The patterns of the routes come after the prefix. The layout receives the parameters of the prefix, and each route all of them.",
+				"A layout can be inside another. A prefix can be `\"\"`, for routes that share a layout and no path.",
+				"`Redirect` works inside a layout, and `NotFound` inside one is the page for whatever else is under its prefix; it receives the rest of the path as `path`.",
+				"The Profile and Preferences pages of the reference application share a layout.",
 			),
 		),
 		section("Guards",
@@ -223,6 +259,16 @@ app.Guard(func(to router.Location) string {
     return ""
 })`),
 			ui.Alert(ui.Warning, ui.Text("A guard decides what the interface shows. It is not access control: anything in a browser can be changed by its user, so the server must authorize every request.")),
+		),
+		section("A host that cannot answer every path",
+			code(`
+sopro build -routes hash   # https://example.com/app/#/customers/7`),
+			prose("With `-routes hash` the address of a page is kept after a `#`, which the browser never sends to the host: the host is only ever asked for `index.html` and the files beside it. Nothing changes in the application: the routes, `app.Link`, the menus of the admin kit and `dom.Href` write and read the address in the new place."),
+			list(
+				"A link written by hand needs `dom.Href(\"/customers\")` for its `href`, as under a base path.",
+				"Files of the directory `static` keep their addresses.",
+				"The price is the look of the address, and that the part after the `#` is not sent to the server, so a server cannot answer differently for each page.",
+			),
 		),
 	)
 }

@@ -248,3 +248,130 @@ func TestBlock(t *testing.T) {
 		t.Fatal("a removed blocker is not asked")
 	}
 }
+
+func TestLayouts(t *testing.T) {
+	dom.Reset()
+	dom.ReplaceState("/customers/7")
+	built := map[string]int{}
+	shell := func(name string) func(router.Params, core.Component) core.Component {
+		return func(p router.Params, outlet core.Component) core.Component {
+			built[name]++
+			return html.Div(html.Text("["+name+" "+p.Get("id")+p.Query("tab")+": "), outlet, html.Text("]"))
+		}
+	}
+	leaf := func(name string) func(router.Params) core.Component {
+		return func(p router.Params) core.Component {
+			built[name]++
+			return html.Text(name + " " + p.Get("id") + p.Get("line") + p.Get("path"))
+		}
+	}
+	r := router.New(
+		router.Route("/", leaf("home")),
+		router.Layout("/customers/:id(int)", shell("customer"),
+			router.Route("/", leaf("overview")),
+			router.Route("/notes", leaf("notes")),
+			router.Layout("/orders", shell("orders"),
+				router.Route("/", leaf("list")),
+				router.Route("/:line", leaf("line")),
+			),
+			router.Redirect("/old", "/customers/1/notes"),
+			router.NotFound(leaf("no such page of a customer:")),
+		),
+		router.Layout("", shell("account"),
+			router.Route("/profile", leaf("profile")),
+			router.Route("/preferences", leaf("preferences")),
+		),
+		router.NotFound(leaf("404")),
+	)
+	h := core.Mount(dom.Body(), r.Outlet())
+	defer func() {
+		h.Unmount()
+		r.Close()
+		if dom.LiveCallbacks() != 0 {
+			t.Errorf("LiveCallbacks = %d after Close", dom.LiveCallbacks())
+		}
+	}()
+	shown := func() string { return dom.Body().Text() }
+	check := func(url, want string, counts map[string]int) {
+		t.Helper()
+		if url != "" {
+			r.Navigate(url)
+		}
+		if shown() != want {
+			t.Fatalf("%s shows %q, want %q", url, shown(), want)
+		}
+		for name, n := range counts {
+			if built[name] != n {
+				t.Fatalf("at %s, %s was built %d times, want %d (%v)", url, name, built[name], n, built)
+			}
+		}
+	}
+	check("", "[customer 7: overview 7]", map[string]int{"customer": 1, "overview": 1})
+	// Inside the layout only the outlet changes.
+	check("/customers/7/notes", "[customer 7: notes 7]", map[string]int{"customer": 1, "notes": 1})
+	check("/customers/7/orders", "[customer 7: [orders 7: list 7]]", map[string]int{"customer": 1, "orders": 1, "list": 1})
+	check("/customers/7/orders/3", "[customer 7: [orders 7: line 73]]", map[string]int{"customer": 1, "orders": 1, "line": 1})
+	check("/customers/7/orders/4", "[customer 7: [orders 7: line 74]]", map[string]int{"customer": 1, "orders": 1, "line": 2})
+	// The query is not a reason to build anything again.
+	check("/customers/7/orders/4?tab=x", "[customer 7: [orders 7: line 74]]", map[string]int{"customer": 1, "orders": 1, "line": 2})
+	check("/customers/7", "[customer 7: overview 7]", map[string]int{"customer": 1, "overview": 2, "orders": 1})
+	// Another customer is another layout.
+	check("/customers/8/notes", "[customer 8: notes 8]", map[string]int{"customer": 2, "notes": 2})
+	// A redirect and a page not found inside the layout.
+	check("/customers/8/old", "[customer 1: notes 1]", map[string]int{"customer": 3})
+	check("/customers/1/no/such", "[customer 1: no such page of a customer: 1no/such]", map[string]int{"customer": 3})
+	// A number is asked for: anything else is not a customer.
+	check("/customers/abc", "404 /customers/abc", nil)
+	check("/customers/12x/notes", "404 /customers/12x/notes", nil)
+	// A layout without a path of its own.
+	check("/profile", "[account : profile ]", map[string]int{"account": 1})
+	check("/preferences", "[account : preferences ]", map[string]int{"account": 1})
+	check("/", "home ", map[string]int{"account": 1})
+	// Back goes into a layout again.
+	dom.Back()
+	check("", "[account : preferences ]", map[string]int{"account": 2})
+}
+
+func TestTypedAndRestSegments(t *testing.T) {
+	dom.Reset()
+	dom.ReplaceState("/files/reports/2026/march.pdf")
+	r := router.New(
+		router.Route("/customers/new", page("new")),
+		router.Route("/customers/:id(int)", func(p router.Params) core.Component {
+			n, ok := p.Int("id")
+			if !ok || n != p.Number("id") {
+				t.Errorf("Int = %d, %v; Number = %d", n, ok, p.Number("id"))
+			}
+			return html.Text("customer " + p.Get("id"))
+		}),
+		router.Route("/customers/:slug", page("by name")),
+		router.Route("/files/*path", page("file")),
+		router.NotFound(page("404")),
+	)
+	h := core.Mount(dom.Body(), r.Outlet())
+	defer func() { h.Unmount(); r.Close() }()
+	for _, c := range [][2]string{
+		{"", "file reports/2026/march.pdf"},
+		{"/files/a%20b/c", "file a b/c"},
+		{"/files", "file"},
+		{"/customers/new", "new"},
+		{"/customers/42", "customer 42"},
+		{"/customers/042", "customer 042"},
+		{"/customers/-1", "by name"},
+		{"/customers/4.5", "by name"},
+		{"/customers/ana", "by name"},
+		{"/customers/99999999999999999999", "by name"},
+		{"/customers/1/2", "404 /customers/1/2"},
+	} {
+		url, want := c[0], c[1]
+		if url != "" {
+			r.Navigate(url)
+		}
+		if got := dom.Body().Text(); got != want {
+			t.Errorf("%q shows %q, want %q", url, got, want)
+		}
+	}
+	if (router.Params{}).Number("id") != 0 {
+		t.Error("Number of a parameter that is not there is not 0")
+	}
+}

@@ -60,18 +60,22 @@ func main() {
 		router.Route("/", func(router.Params) core.Component { return dashboardPage() }),
 		router.Route("/customers", func(router.Params) core.Component { return customersPage() }),
 		router.Route("/customers/new", func(router.Params) core.Component { return customerPage(0) }),
-		router.Route("/customers/:id", func(p router.Params) core.Component {
+		router.Route("/customers/:id(int)", func(p router.Params) core.Component {
 			return withID(p, "/customers/", customerPage)
 		}),
 		router.Route("/orders", func(router.Params) core.Component { return ordersPage() }),
-		router.Route("/orders/:id", func(p router.Params) core.Component {
+		router.Route("/orders/:id(int)", func(p router.Params) core.Component {
 			return withID(p, "/orders/", orderPage)
 		}),
 		router.Route("/reports", func(router.Params) core.Component { return reportPage() }),
 		router.Route("/files", func(router.Params) core.Component { return filesPage() }),
 		router.Route("/notifications", func(router.Params) core.Component { return notificationsPage() }),
-		router.Route("/profile", func(router.Params) core.Component { return profilePage() }),
-		router.Route("/preferences", func(router.Params) core.Component { return preferencesPage() }),
+		// The two pages of the account share a layout, which stays while
+		// the user goes from one to the other.
+		router.Layout("", accountLayout,
+			router.Route("/profile", func(router.Params) core.Component { return profilePage() }),
+			router.Route("/preferences", func(router.Params) core.Component { return preferencesPage() }),
+		),
 		router.Redirect("/home", "/"),
 		router.NotFound(func(p router.Params) core.Component { return notFound(p.Get("path")) }),
 	)
@@ -119,13 +123,13 @@ func main() {
 	select {} // keep the program alive to receive events
 }
 
-// withID renders a page that needs the numeric ID of the route.
+// withID renders a page for the ID of the route, which the pattern says
+// is a number. IDs start at 1.
 func withID(p router.Params, prefix string, page func(id int) ui.Component) ui.Component {
-	id, ok := p.Int("id")
-	if !ok || id < 1 {
-		return notFound(prefix + p.Get("id"))
+	if id := p.Number("id"); id > 0 {
+		return page(id)
 	}
-	return page(id)
+	return notFound(prefix + p.Get("id"))
 }
 
 func splash() ui.Component {

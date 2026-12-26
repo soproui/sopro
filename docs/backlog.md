@@ -37,7 +37,7 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 
 ## Application layer
 
-- Router: nested routes, scroll restoration, and a way for a mounted page to follow changes of its query string.
+- Router: scroll restoration, a way for a mounted page to follow changes of its query string, and more types for a segment than a whole number.
 - `Resource`: cache, retry, optimistic updates.
 - A form in a drawer or dialog that has its own address (the recipe in the tutor keeps it in a signal).
 

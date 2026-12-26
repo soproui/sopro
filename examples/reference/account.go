@@ -7,13 +7,31 @@ import (
 
 	"github.com/soproui/sopro/client"
 	"github.com/soproui/sopro/core"
+	"github.com/soproui/sopro/html"
 	"github.com/soproui/sopro/reactive"
+	"github.com/soproui/sopro/router"
 	"github.com/soproui/sopro/ui"
 	"github.com/soproui/sopro/ui/admin"
 )
 
 // profilePage edits the signed-in user. The server validates on its own
 // and its messages land next to the fields they are about.
+// accountLayout goes around the pages of the account: a row of links to
+// them, above the one shown.
+func accountLayout(_ router.Params, outlet core.Component) core.Component {
+	return core.Func(func(ctx *core.Context) core.Component {
+		link := func(path, text string) ui.Component {
+			current := reactive.NewComputed(ctx.Scope(), func() bool { return app.Path().Get() == path }, app.Path())
+			return app.Link(path, ui.Text(text)).Class("ref-account-link").BindAttrWhen("aria-current", "page", current)
+		}
+		return ui.VBox(
+			html.Nav(link("/profile", "Profile"), link("/preferences", "Preferences")).
+				Class("ref-account-nav").Attr("aria-label", "Account").Attr(testID("account-nav")),
+			outlet,
+		).Gap(16)
+	})
+}
+
 func profilePage() ui.Component {
 	return core.Func(func(ctx *core.Context) ui.Component {
 		profile := client.NewResource(ctx.Scope(), func(done func(Profile, error)) func() {
