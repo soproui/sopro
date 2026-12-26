@@ -1770,6 +1770,31 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 }
 .sopro-datagrid--cards.is-cards .sopro-datagrid-group > tr > td { display: block; }
 
+/* ---- A whole row edited in place ---- */
+/* @when sopro-rowedit */
+.sopro-rowedit { display: block; min-width: 0; }
+.sopro-rowedit-input { box-sizing: border-box; width: 100%; min-width: 0; height: calc(var(--sopro-control-height) - 8px); padding-inline: 6px; }
+.sopro-cell--end .sopro-rowedit-input { text-align: end; }
+.sopro-rowedit-error { display: block; margin-top: 2px; color: var(--sopro-danger); font-size: 0.85em; white-space: normal; text-align: start; }
+.sopro-rowedit-error:empty { display: none; }
+.sopro-rowedit-tools { display: inline-flex; gap: 4px; }
+.sopro-datagrid .sopro-cell--utility:has(.sopro-rowedit-start, .sopro-rowedit-tools) { width: 92px; white-space: nowrap; }
+.sopro-datagrid .sopro-datagrid-row:has(.sopro-rowedit) > tr > td,
+.sopro-datagrid .sopro-datagrid-row:has(.sopro-rowedit) > tr:hover > td {
+  background: color-mix(in srgb, var(--sopro-primary) 7%, var(--sopro-datagrid-background, var(--sopro-surface)));
+  vertical-align: top;
+}
+.sopro-datagrid .sopro-datagrid-row:has(.sopro-rowedit) > tr > td:not(:has(.sopro-rowedit, .sopro-rowedit-tools)) { padding-top: calc(8px * var(--sopro-density) + 4px); }
+.sopro-datagrid .sopro-datagrid-note > td { padding-block: 0 calc(8px * var(--sopro-density)); }
+.sopro-rowedit-problem {
+  padding: 6px 10px;
+  border: var(--sopro-border-width) solid color-mix(in srgb, var(--sopro-danger) 45%, transparent);
+  border-radius: var(--sopro-radius-sm);
+  background: color-mix(in srgb, var(--sopro-danger) 9%, var(--sopro-surface));
+  color: var(--sopro-foreground);
+  white-space: normal;
+}
+
 /* ---- Columns the user resizes and reorders ---- */
 /* @when sopro-col-resize */
 .sopro-datagrid:has(.sopro-col-resize) { table-layout: fixed; }

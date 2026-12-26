@@ -1899,6 +1899,75 @@ scenario(async () => {
       await until(() => chips() === "City" && groups().length === 5, "and the menu groups");
     }
 
+    // Editing a whole row.
+    {
+      const g = q("rowedit-demo", d);
+      const bodies = () => [...g.querySelectorAll("tbody.sopro-datagrid-row")];
+      const cells = (i) => [...bodies()[i].querySelectorAll("tr:first-child > td")].map((c) => c.textContent);
+      const pencils = () => [...g.querySelectorAll(".sopro-rowedit-start")];
+      const fields = () => [...g.querySelectorAll(".sopro-rowedit-input")];
+      const tools = () => [...g.querySelectorAll(".sopro-rowedit-tools button")];
+      const press = (el, name) => el.dispatchEvent(new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+      equal(pencils().length, 6, "each row has the button that edits it");
+      equal(pencils()[0].getAttribute("aria-label"), "Edit the row", "which says what it does");
+      pencils()[1].click();
+      await until(() => fields().length === 3, "the row gains a field for each column that has one");
+      equal(fields().map((f) => f.tagName + ":" + f.value + ":" + f.getAttribute("aria-label")).join("|"), "INPUT:Birch & Sons 2:Account|SELECT:Porto:City|INPUT:137:Amount", "each with the value of the row and the name of its column");
+      equal(d.activeElement, fields()[0], "the first field has the focus");
+      equal(pencils().length, 5, "and the buttons that save and cancel take the place of the pencil");
+      equal(tools().map((b) => b.getAttribute("aria-label")).join("|"), "Save|Cancel", "they say what they do");
+
+      // What is wrong with a field.
+      put(fields()[0], "");
+      put(fields()[2], "-4");
+      tools()[0].click();
+      await until(() => g.querySelectorAll(".sopro-rowedit-error:not(:empty)").length === 2, "each field that is wrong says why");
+      equal(fields()[0].getAttribute("aria-invalid"), "true", "and is marked");
+      equal(d.activeElement, fields()[0], "the focus goes to the first of them");
+      a11y("a grid with a row being edited", d);
+
+      // What only saving can tell.
+      put(fields()[0], "Amber Supplies 1");
+      put(fields()[2], "900");
+      press(fields()[2], "Enter");
+      const problem = await until(() => g.querySelector(".sopro-rowedit-problem"), "what went wrong when saving is shown under the row");
+      equal(problem.textContent, "There is already an account with this name", "as the application said it");
+      equal(fields().length, 3, "and the row stays open");
+      put(fields()[0], "Birch & Daughters");
+      put(fields()[1], "Recife", "change");
+      tools()[0].click();
+      await until(() => fields().length === 0, "saving ends the editing");
+      equal(cells(1).slice(0, 4).join("|"), "#2|Birch & Daughters|Recife|900", "and the row has what was typed");
+      equal(d.activeElement, pencils()[1], "the focus goes back to the button of the row");
+
+      // Giving up, and one row at a time.
+      pencils()[0].click();
+      await until(() => fields().length === 3, "another row");
+      put(fields()[0], "Nobody");
+      pencils()[1].click();
+      await until(() => fields().length === 3 && fields()[0].value === "Cedar Logistics 3", "editing a row gives up the one that was open");
+      press(fields()[0], "Escape");
+      await until(() => fields().length === 0, "Escape gives up");
+      equal(cells(0)[1], "Amber Supplies 1", "and nothing was stored");
+
+      // A new row from the toolbar.
+      g.querySelector(".sopro-datagrid-bar--top button").click();
+      await until(() => bodies().length === 7 && fields().length === 3, "the button of the toolbar opens a new row");
+      assert(bodies()[0].contains(fields()[0]), "at the top");
+      equal(fields()[1].value, "Lisbon", "with the values it was given");
+      tools()[0].click();
+      await until(() => g.querySelector(".sopro-rowedit-error:not(:empty)"), "a new row is checked as the others");
+      put(fields()[0], "Harbor Freight");
+      put(fields()[2], "50");
+      tools()[0].click();
+      await until(() => fields().length === 0 && bodies().length === 7, "saving it adds the row");
+      equal(cells(0).slice(0, 4).join("|"), "#7|Harbor Freight|Lisbon|50", "as the application stored it");
+      g.querySelector(".sopro-datagrid-bar--top button").click();
+      await until(() => bodies().length === 8, "another new row");
+      tools()[1].click();
+      await until(() => bodies().length === 7, "cancelling a new row takes it away");
+    }
+
     // Several orders.
     title("City").click();
     equal(sorts(), "- none ascending none", "a click sorts by one column");

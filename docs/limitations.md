@@ -53,6 +53,16 @@ This is the list to read before deciding to build something with Sopro. The mile
   adding. Not with `VirtualRows`. Dragging a title to the band was tried
   with a mouse; on a screen that is touched, the menu of the column is the
   way.
+- Rows edited whole (`ui.EditRows`): the fields are those of the browser,
+  a text, a number, a date or a select, and their values are texts; there
+  is no field with a mask, a calendar of the library or a component of the
+  application's. One row is edited at a time, and starting another gives up
+  the one that was open without asking. There is no button that removes a
+  row: that is a column of the application. A new row is shown at the top
+  whatever the order and the page, and is told apart by being equal to the
+  blank value given to `Add`. While `save` has not answered the buttons
+  wait, with nothing that counts the time. A screen reader was not tried on
+  it.
 - Network: `network.Online()` repeats what the browser knows, which is only
   that the machine has no network at all; with one, it reads true even when
   nothing can be reached. `network.Watch` tells about one address at one

@@ -61,6 +61,9 @@ type Locale struct {
 	// The grouping of the rows of a grid: the invitation in the band over
 	// the titles, and the two items of the menu of a column.
 	GroupHint, GroupByColumn, Ungroup string
+	// The buttons of a row that is edited in place; the one that gives up
+	// is Cancel.
+	EditRow, SaveRow string
 	// The pages as numbers, the ends, the size of a page and what it shows.
 	FirstPage, LastPage, ItemsPerPage string
 	PageNumber                        func(page int) string
@@ -110,6 +113,7 @@ var English = Locale{
 	SortAscending:    "Sort ascending", SortDescending: "Sort descending",
 	PinToStart: "Pin to the start", PinToEnd: "Pin to the end", Unpin: "Unpin", HideColumn: "Hide the column",
 	GroupHint: "Drag a column title here to group by it", GroupByColumn: "Group by this column", Ungroup: "Stop grouping by this column",
+	EditRow: "Edit the row", SaveRow: "Save",
 	FirstPage: "First page", LastPage: "Last page", ItemsPerPage: "items per page",
 	PageNumber: func(page int) string { return "Page " + strconv.Itoa(page) },
 	ItemsOf: func(from, to, total int) string {

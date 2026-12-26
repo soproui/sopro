@@ -71,6 +71,14 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
   and the menu of `ui.ColumnMenu` groups too. `ui.GroupTotals(grid, totals)`
   adds a row of totals under each group. The locale gained `GroupHint`,
   `GroupByColumn` and `Ungroup`.
+- `ui.EditRows(grid, fields, save)`: a whole row edited in place. Each row
+  gains a button that puts a field in every column that has a `RowField`,
+  with buttons that save and cancel (Enter and Escape do the same). `Check`
+  says what is wrong with a field, under it; `save` answers through `done`,
+  now or when a server does, and what went wrong is shown under the row.
+  The editor it returns has `Add(blank)`, for a new row from the toolbar,
+  and `Edit`, `Save`, `Cancel` and `Editing`. The locale gained `EditRow`
+  and `SaveRow`.
 - `ui.MatchText`, and with it the filter of a `Text` field of a `DataView`,
   reads a condition written before the text: `^` starts with, `$` ends
   with, `=` is equal to, `!` does not contain.

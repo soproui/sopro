@@ -7,6 +7,7 @@ import (
 
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
+	"github.com/soproui/sopro/ui/icons"
 )
 
 // editingSection shows a grid whose cells are edited in place and whose
@@ -123,6 +124,98 @@ ui.Button("Export CSV").OnClick(func() {
 			prop{"CSVColumn{Title, Value, Raw}", "A column: its title, the text of a row in it, and whether formulas are let through."},
 			prop{"ui.DownloadCSV(name, csv)", "Gives the text to the user as a UTF-8 file."},
 			prop{"dom.Download(name, mime, content)", "Gives any text to the user as a file."},
+		),
+	)
+}
+
+// rowEditingSection shows a grid whose rows are edited whole, and gain new
+// ones from the toolbar.
+func rowEditingSection() ui.Component {
+	entries := reactive.NewSignalFunc(ledger(6), func(a, b []ledgerEntry) bool { return false })
+	cities := []ui.Option{{Value: "Lisbon", Label: "Lisbon"}, {Value: "Porto", Label: "Porto"},
+		{Value: "Recife", Label: "Recife"}, {Value: "Curitiba", Label: "Curitiba"}, {Value: "Manaus", Label: "Manaus"}}
+
+	grid := ui.DataGrid(entries, func(e ledgerEntry) int { return e.ID }, ledgerColumns()...).
+		Caption("Ledger edited by the row").Striped().MinWidth(ui.Px(720))
+	editor := ui.EditRows(grid, map[string]ui.RowField[ledgerEntry]{
+		"account": {Value: func(e ledgerEntry) string { return e.Account }, Check: func(v string) string {
+			if v == "" {
+				return "An account is required"
+			}
+			return ""
+		}},
+		"city": {Value: func(e ledgerEntry) string { return e.City }, Options: cities},
+		"amount": {Value: func(e ledgerEntry) string { return strconv.Itoa(e.Amount) }, Type: "number", Check: func(v string) string {
+			if n, err := strconv.Atoi(v); err != nil || n < 0 {
+				return "A whole number, zero or more"
+			}
+			return ""
+		}},
+	}, func(e ledgerEntry, values map[string]string, done func(problem string)) {
+		// What only the place that stores the rows can tell.
+		next := append([]ledgerEntry(nil), entries.Get()...)
+		last := 0
+		for _, other := range next {
+			if other.ID != e.ID && other.Account == values["account"] {
+				done("There is already an account with this name")
+				return
+			}
+			last = max(last, other.ID)
+		}
+		e.Account, e.City = values["account"], values["city"]
+		e.Amount, _ = strconv.Atoi(values["amount"])
+		if e.ID == 0 { // a new row
+			e.ID = last + 1
+			next = append([]ledgerEntry{e}, next...)
+		}
+		for i := range next {
+			if next[i].ID == e.ID {
+				next[i] = e
+			}
+		}
+		entries.Set(next)
+		done("")
+	})
+	grid.Toolbar(ui.Button("New entry").Icon(icons.Plus()).Variant(ui.Primary).Size(ui.Small).
+		OnClick(func() { editor.Add(ledgerEntry{City: "Lisbon"}) }))
+
+	return section("Editing a whole row",
+		example(
+			ui.Box(grid).Attr("data-testid", "rowedit-demo"),
+			`
+grid := ui.DataGrid(entries, key, columns...)
+
+editor := ui.EditRows(grid, map[string]ui.RowField[Entry]{
+    "account": {Value: func(e Entry) string { return e.Account }, Check: required},
+    "city":    {Value: func(e Entry) string { return e.City }, Options: cities},
+    "amount":  {Value: func(e Entry) string { return strconv.Itoa(e.Amount) }, Type: "number", Check: wholeNumber},
+}, func(e Entry, values map[string]string, done func(problem string)) {
+    if taken(values["account"]) {
+        done("There is already an account with this name") // shown under the row
+        return
+    }
+    store(e, values) // changes the rows the grid shows; e.ID is 0 for a new row
+    done("")
+})
+grid.Toolbar(ui.Button("New entry").OnClick(func() { editor.Add(Entry{City: "Lisbon"}) }))`),
+		prose("`ui.EditRows` gives the grid a column of buttons at its end. The pencil of a row puts a field in each column that has one in the map, by the ID of the column, and gives place to the buttons that save and cancel; Enter in a field saves as well, and Escape gives up. One row is edited at a time. `Add` opens a new row at the top, with the values it is given, which is how a button of the toolbar adds one."),
+		list(
+			"`Check` returns why a value is not accepted, or an empty text. Every field is checked before the row is saved, and what is wrong is shown under each one.",
+			"The function that saves receives the row as it was and the values typed, by the ID of their columns. It calls `done` with an empty text when they are stored, which ends the editing, or with what went wrong, which is shown under the row while it stays open. It may call `done` later, when a server answers: the buttons wait until then.",
+			"Storing is the application's part: it changes the rows it gives the grid, and the row is drawn again. A new row comes as the value given to `Add`, so its empty key tells it apart.",
+			"`EditCell` is the other way, for a value that is stored the moment it is typed. A grid can have either.",
+		),
+		props("RowField",
+			prop{"Value", "The text the field starts with, for a row."},
+			prop{"Type", "The type of the field: `text` (the default), `number`, `date`."},
+			prop{"Options", "A select instead of a field."},
+			prop{"Check", "Returns why a value is not accepted, or an empty text."},
+		),
+		props("The editor",
+			prop{"ui.EditRows(grid, fields, save)", "Makes the rows of the grid editable in place and returns the editor."},
+			prop{"Add(blank)", "Opens a new row at the top, with the values of `blank`."},
+			prop{"Edit(row) / Save() / Cancel()", "What the buttons of a row do, for a shortcut or a button of your own."},
+			prop{"Editing()", "Whether a row is being edited or added."},
 		),
 	)
 }

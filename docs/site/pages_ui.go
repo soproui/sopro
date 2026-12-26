@@ -868,6 +868,7 @@ func gridPage() ui.Component {
 				prop{"ui.ColumnMenu(grid)", "A menu in each title: sort, pin to a side and hide: see “Filters and totals”."},
 				prop{"ui.GroupRows(grid, by, values)", "A band over the titles where a title is dropped to group the rows by its column, with groups that open and close: see “Filters and totals”."},
 				prop{"ui.GroupTotals(grid, totals)", "A row of totals under each group."},
+				prop{"ui.EditRows(grid, fields, save)", "A whole row edited in place, with buttons that save and cancel, and new rows from the toolbar: see “Filters and totals”."},
 				prop{"ui.ColumnFilters, ui.ColumnFooters, ui.SortMany", "Filters under the titles, totals under the rows and sorting by several columns: see “Filters and totals”."},
 				prop{"ui.VirtualRows(grid, rowHeight, height)", "Only the rows in view are built: see “Long lists”."},
 			),

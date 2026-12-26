@@ -196,6 +196,12 @@ type GridEl[T comparable, K comparable] struct {
 	regroup   reactive.Value[string]
 	groupBody func(ctx *core.Context, table *html.Element, cols any, role func(*html.Element, string) *html.Element)
 	groupItem func(id string) Component
+	// Set by EditRows: the cell of a column while its row is edited, the
+	// buttons of a row, what goes under a row and the new row.
+	editCell  func(id string, row T, shown func(T) Component) Component
+	editTools func(row T) Component
+	rowNote   func(row T, span int, role func(*html.Element, string) *html.Element) Component
+	lead      func(ctx *core.Context, cols any, role func(*html.Element, string) *html.Element) Component
 }
 
 // gridView is what one mounted grid shares between its container and its
@@ -382,6 +388,7 @@ type gridCol[T any] struct {
 const (
 	utilSelect = 1 + iota
 	utilExpand
+	utilEdit
 )
 
 // layout returns the visible columns in display order with the offsets of
@@ -418,6 +425,18 @@ func (g *GridEl[T, K]) layout() []gridCol[T] {
 		start = append(utility, start...)
 	} else {
 		middle = append(utility, middle...)
+	}
+
+	// The buttons that edit a row come last, with the columns pinned to the
+	// end when there are any.
+	if g.editTools != nil {
+		tools := gridCol[T]{GridColumn: GridColumn[T]{Width: "92px"}, utility: utilEdit}
+		if len(end) > 0 {
+			tools.Pin = PinEnd
+			end = append(end, tools)
+		} else {
+			middle = append(middle, tools)
+		}
 	}
 
 	offsets := func(cols []gridCol[T]) {
@@ -581,6 +600,8 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 			head.Add(th.Add(g.selectAllBox(sc)))
 		case col.utility == utilExpand:
 			head.Add(th.Add(html.Span(html.Text(g.expand)).Class("sopro-sr-only")))
+		case col.utility == utilEdit:
+			head.Add(th.Add(html.Span(html.Text(locale.EditRow)).Class("sopro-sr-only")))
 		case col.Sort != "" && g.sortHead != nil:
 			head.Add(g.sortHead(sc, th, col.Title, col.Sort))
 		case col.Sort != "" && g.sort != nil:
@@ -608,6 +629,9 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 			})
 			break
 		}
+	}
+	if g.lead != nil {
+		table.Add(g.lead(ctx, cols, role))
 	}
 	if g.body != nil {
 		g.body(ctx, v, table, cols, role)
@@ -697,12 +721,21 @@ func (g *GridEl[T, K]) row(row T, at int, cols []gridCol[T], role func(*html.Ele
 					return "false"
 				}, open))
 				td.Add(button)
+			case utilEdit:
+				td.Add(g.editTools(row))
 			default:
-				td.Add(col.Cell(row))
+				if g.editCell != nil {
+					td.Add(g.editCell(col.id(), row, col.Cell))
+				} else {
+					td.Add(col.Cell(row))
+				}
 			}
 			tr.Add(td)
 		}
 		body.Add(tr)
+		if g.rowNote != nil {
+			body.Add(g.rowNote(row, len(cols), role))
+		}
 		if open != nil {
 			body.Add(core.If(open, core.Func(func(*core.Context) core.Component {
 				return role(html.Tr(
