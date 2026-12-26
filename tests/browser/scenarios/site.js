@@ -351,9 +351,11 @@ scenario(async () => {
     setKnob(f, "Width", "320");
     q("drawer-demo", d).querySelector("button").click();
     const drawer = d.querySelector("dialog.sopro-drawer[open]");
-    await sleep(250);
-    const r = drawer.getBoundingClientRect();
-    assert(Math.abs(r.left) < 2 && Math.abs(r.width - 320) < 2, `the drawer comes from the start edge, 320px wide (${r.left}, ${r.width})`);
+    const r = await eventually(() => {
+      const r = drawer.getBoundingClientRect();
+      assert(Math.abs(r.left) < 2 && Math.abs(r.width - 320) < 2, `the drawer comes from the start edge, 320px wide (${r.left}, ${r.width})`);
+      return r;
+    });
     assert(sourceOf(d, "drawer-demo").includes("Start()") && sourceOf(d, "drawer-demo").includes("ui.Px(320)"), "the code of the drawer follows");
     a11y("playground, drawer from the start", d);
     drawer.querySelector("button").click();
@@ -1609,8 +1611,7 @@ scenario(async () => {
     const search = pages.querySelector("input[type=search]");
     for (const text of ["a", "am", "amb", "ambe", "amber"]) {
       search.value = text;
-      search.dispatchEvent(new w.Event("input", { bubbles: true }));
-      await sleep(30);
+      search.dispatchEvent(new w.Event("input", { bubbles: true })); // no pause: see the search of the CRUD example
     }
     equal(asked(pages), 1, "nothing is asked while typing");
     await until(() => q("remote-count", d).textContent === "286 entries" && settled(pages), "the search, done by the server: " + q("remote-count", d).textContent);
@@ -2408,7 +2409,6 @@ scenario(async () => {
   for (const scheme of ["light", "dark"]) {
     for (const theme of ["default", "contrast", "square", "rounded", "dense"]) {
       q("theme-" + theme).click();
-      await sleep(300); // color transitions settle
       await a11ySettled(`theme ${theme}, ${scheme}`);
     }
     if (scheme === "light") {

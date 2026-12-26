@@ -51,8 +51,7 @@ scenario(async () => {
   assert(rect(label).width <= 1 && label.textContent === "Customers", "label is visually hidden, not removed");
   equal(navLink("/customers").title, "Customers", "collapsed item has a tooltip");
   q("menu-button").click();
-  await sleep(300);
-  assert(close(rect(aside).width, 240), "sidebar expanded again");
+  await eventually(() => assert(close(rect(aside).width, 240), "sidebar expanded again"));
 
   // ---- User menu: keyboard and focus ----
   const trigger = one(".sopro-user-menu .sopro-dropdown-trigger");
@@ -91,23 +90,22 @@ scenario(async () => {
   q("scheme-dark").click();
   equal(style(html).backgroundColor, "rgb(15, 15, 17)", "dark background");
   equal(style(card).backgroundColor, "rgb(25, 25, 28)", "dark surface");
-  await sleep(300);
-  a11y("layout 1, dark scheme");
+  await a11ySettled("layout 1, dark scheme");
   q("scheme-system").click();
   equal(style(html).backgroundColor,
     matchMedia("(prefers-color-scheme: dark)").matches ? "rgb(15, 15, 17)" : "rgb(246, 246, 247)",
     "system scheme follows the OS");
   q("scheme-light").click();
-  await sleep(300); // colors with a transition settle
-  equal(style(primaryButton).backgroundColor, "rgb(15, 118, 110)", "default primary");
+  // Colors have a transition: they are checked when it has ended.
+  await eventually(() => equal(style(primaryButton).backgroundColor, "rgb(15, 118, 110)", "default primary"));
   q("primary-indigo").click();
-  await sleep(300); // the button's background has a transition
-  equal(style(primaryButton).backgroundColor, "rgb(79, 70, 229)", "primary changed");
-  equal(style(navLink("/")).color, "rgb(79, 70, 229)", "active nav item follows the primary");
-  a11y("indigo primary");
+  await eventually(() => {
+    equal(style(primaryButton).backgroundColor, "rgb(79, 70, 229)", "primary changed");
+    equal(style(navLink("/")).color, "rgb(79, 70, 229)", "active nav item follows the primary");
+  });
+  await a11ySettled("indigo primary");
   q("primary-default").click();
-  await sleep(300);
-  equal(style(primaryButton).backgroundColor, "rgb(15, 118, 110)", "primary restored");
+  await eventually(() => equal(style(primaryButton).backgroundColor, "rgb(15, 118, 110)", "primary restored"));
   q("radius-0").click();
   equal(style(card).borderTopLeftRadius, "0px", "square corners");
   q("radius-16").click();
@@ -193,36 +191,37 @@ scenario(async () => {
     assert(hidden(), `${side}: drawer starts off-canvas and hidden (visibility ${style(drawer).visibility}, left ${rect(drawer).left}, right ${rect(drawer).right})`);
     assert(doc.documentElement.scrollWidth <= vw(), `${side}: no horizontal overflow on mobile`);
 
+    // The drawer slides in and out: each step waits for the slide to end,
+    // however long it takes, and not for a time that it usually takes.
+    const shown = () => rect(drawer).left >= 0 && rect(drawer).right <= vw() &&
+      (side === "left" ? close(rect(drawer).left, 0) : close(rect(drawer).right, vw()));
     button.focus();
     button.click();
-    await sleep(300);
-    assert(rect(drawer).left >= 0 && rect(drawer).right <= vw(), `${side}: open drawer is on screen`);
+    await until(shown, `${side}: open drawer is on screen`);
     equal(style(backdrop).display, "block", `${side}: backdrop`);
     assert(drawer.contains(doc.activeElement), `${side}: focus moved into the drawer`);
     if (side === "left") assert(close(rect(drawer).left, 0), "left drawer is at the left edge");
     else assert(close(rect(drawer).right, vw()), "right drawer is at the right edge");
 
     key(doc.activeElement, "Escape");
-    await sleep(300);
-    assert(hidden(), `${side}: Escape closes the drawer`);
+    await until(hidden, `${side}: Escape closes the drawer`);
     assert(doc.activeElement === button, `${side}: focus returned to the menu button`);
 
     button.click();
-    await sleep(300);
+    await until(shown, `${side}: the drawer opens again`);
     navLink("/customers", doc).click();
-    await sleep(300);
-    equal(title(doc), "Customers", `${side}: navigated from the drawer`);
-    assert(hidden(), `${side}: navigating closes the drawer`);
+    await until(() => title(doc) === "Customers", `${side}: navigated from the drawer`);
+    await until(hidden, `${side}: navigating closes the drawer`);
 
     button.click();
-    await sleep(300);
+    await until(shown, `${side}: the drawer opens a third time`);
     backdrop.click();
     await until(hidden, `${side}: the backdrop closes the drawer`); // however long the slide takes
 
     button.click();
-    await sleep(300);
+    await until(shown, `${side}: the drawer opens before going home`);
     navLink("/", doc).click();
-    await sleep(300);
+    await until(() => title(doc) === "Dashboard" && hidden(), `${side}: back at the dashboard with the drawer closed`);
   };
   await drawerChecks("left");
   q("layout-3", doc).click();

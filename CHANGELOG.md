@@ -2,6 +2,12 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
+## Unreleased
+
+### Fixed
+
+- The browser tests waited a fixed time for a transition or an answer and failed on a busy machine, which is what failed in CI once during v0.3. They now wait for what they check (`until` takes a check that throws as not true yet, and `eventually` repeats a group of checks), and a search is typed without pauses.
+
 ## v0.3.0 — 2026-12-26
 
 What an administrative application meets once it is real: drawers, sheets and windows on every side, placed by one positioner; file upload with progress, downloads and a client with a timeout; a Content Security Policy on every build; workspace tabs with a limit, a mark for unsaved work and a memory; lists that live on a server, by pages or endless; JSON codecs written by a tool; and a router with layouts, typed segments and a hash mode. Phase 2 of [the plan](docs/evolution-audit.md) is done, except for event delegation, which waits for a benchmark that justifies it; charts and Kanban come next.

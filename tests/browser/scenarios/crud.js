@@ -73,10 +73,9 @@ scenario(async () => {
   const search = q("search");
   equal(document.querySelector(`label[for="${search.id}"]`).textContent, "Search", "search label");
   let before = (await stats()).requests;
-  for (const text of ["c", "ca", "car", "carl", "carla"]) {
-    type(search, text);
-    await sleep(30);
-  }
+  // Typed in one go: a pause between the letters, on a busy machine, may be
+  // longer than the wait of the search, and each letter would then ask.
+  for (const text of ["c", "ca", "car", "carl", "carla"]) type(search, text);
   await until(() => q("total").textContent === "5 customers", "search results");
   await idle();
   equal((await stats()).requests - before, 1, "requests for five keystrokes");
@@ -231,8 +230,7 @@ scenario(async () => {
   assert(dialog.open, "confirmation opens");
   assert(dialog.textContent.includes("Zed Edited will be removed permanently"), "confirmation names the record");
   a11y("confirmation dialog");
-  await sleep(50);
-  equal(document.activeElement.textContent, "Cancel", "focus starts on the safe choice");
+  await eventually(() => equal(document.activeElement.textContent, "Cancel", "focus starts on the safe choice"));
   document.activeElement.click();
   assert(!dialog.open, "cancel closes the dialog");
   assert(document.activeElement === opener, "focus returns to the button that opened it");
@@ -256,15 +254,17 @@ scenario(async () => {
   // ---- Leaving a page cancels its request and releases everything ----
   await control("delay_ms=600");
   before = (await stats()).canceled;
+  const asked = (await stats()).requests;
   q("clear-search").click();
-  await sleep(350); // past the debounce: the request is in flight
-  equal(diag().fetches, 1, "request in flight before leaving");
+  // Past the wait of the search, and with the server holding the request:
+  // one given up before it arrives is not one the server sees canceled.
+  await until(async () => diag().fetches === 1 && (await stats()).requests > asked, "request in flight before leaving");
   navLink("/").click();
   equal(title(), "Dashboard", "dashboard");
   equal(diag().fetches, 0, "requests in flight after leaving the page");
-  await until(async () => true, "tick");
+  await until(async () => (await stats()).canceled - before === 1, "the server saw the cancellation");
   await sleep(100);
-  equal((await stats()).canceled - before, 1, "the server saw the cancellation");
+  equal((await stats()).canceled - before, 1, "and only one");
   await control("delay_ms=0");
   for (const t of document.querySelectorAll(".sopro-toast button")) t.click();
   equal(document.querySelectorAll(".sopro-toast").length, 0, "toasts after dismissing");

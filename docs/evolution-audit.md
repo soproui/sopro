@@ -212,7 +212,7 @@ Each step ends with tests, a TinyGo build, sizes against the baseline, documenta
 14. Overlays: done. `Drawer` gained `Top`, `Bottom` and `Height`; `BottomSheet` and `Window` are new. The drawer and the sheet are the native `<dialog>` with other styles, so focus and closing are the browser's; a window is not modal and is an ordinary element placed in the viewport. Each has its own section of CSS, and an application without them did not grow. Writing the browser check for the sheet found that a dialog closed and opened again at once stayed closed, which was fixed in `Dialog`. Moving and resizing were tried with a real mouse in Chrome; dragging the sheet was checked with synthetic pointer events only, and nothing was tried on a touch screen. Not done: minimizing and maximizing a window, snapping to the edges, a sheet with several resting heights.
 15. Client: timeout, upload with progress, download; `FileUpload`. Done, as step 3 of [the roadmap for v0.3](v0.3-roadmap.md), which orders what comes next.
 
-**Phase 3 — visualization**
+**Phase 3 — visualization** (after v0.4, which is about the documentation, translations and working offline: see [the roadmap for v0.4](v0.4-roadmap.md))
 
 16. Charts in a separate package, SVG first: shared scales, axes and legend; line, area, bar, pie, sparkline, gauge.
 17. Kanban and scheduler, each with a feasibility note before any code.

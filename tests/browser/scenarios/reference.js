@@ -439,8 +439,8 @@ scenario(async () => {
   await page("Files");
   await idle("files-table");
   await quiet();
+  await eventually(() => equal(rowsOf("files-table").length, 1, "files at the start"));
   const leakBase = diag(); // the page as it opens, to compare with the same after it was used
-  equal(rowsOf("files-table").length, 1, "files at the start");
   assert(q("file-send").disabled && q("file-cancel").disabled, "nothing to send or to cancel yet");
   const bytesOf = (n) => Uint8Array.from({ length: n }, (_, i) => (i * 7 + (i >> 8)) & 255); // every byte value: not text
   const pickFile = (name, bytes) => {
@@ -674,17 +674,13 @@ scenario(async () => {
 
   pick("dark");
   equal(html.getAttribute("data-sopro-scheme"), "dark", "dark scheme");
-  await sleep(250);
-  a11y("layout 3, dark");
+  await a11ySettled("layout 3, dark");
   choose(q("theme"), "contrast");
-  await sleep(250);
-  a11y("layout 3, dark, high contrast");
+  await a11ySettled("layout 3, dark, high contrast");
   pick("light");
-  await sleep(250);
-  a11y("layout 3, light, high contrast");
+  await a11ySettled("layout 3, light, high contrast");
   choose(q("theme"), "dense");
-  await sleep(250);
-  a11y("layout 3, dense");
+  await a11ySettled("layout 3, dense");
   equal(localStorage.getItem("sopro.reference.theme"), "dense", "theme remembered");
   equal(localStorage.getItem("sopro.reference.scheme"), "light", "scheme remembered");
   choose(q("theme"), "default");
@@ -810,7 +806,7 @@ scenario(async () => {
   equal((await stats()).sessions, 0, "sessions on the server after signing out");
   history.back();
   await sleep(150);
-  assert(q("login-form") && location.pathname === "/login", "the back button does not bring a page back");
+  await eventually(() => assert(q("login-form") && location.pathname === "/login", "the back button does not bring a page back"));
 
   // A deep link while signed out keeps the destination for after sign-in.
   const guest = await loadFrame(900, "/orders/140", "login-form");
@@ -820,5 +816,5 @@ scenario(async () => {
   guest.remove();
 
   a11ySelfTest();
-  return { readyMs, a11yRuns: a11yStats.runs, a11yTexts: a11yStats.texts, listeners: baseline.callbacks };
+  return { readyMs, a11yRuns: a11yStats.runs, a11yTexts: a11yStats.texts, listeners: baseline.callbacks, heapKB: Math.round(heaps.at(-1) / 1024) };
 });

@@ -125,12 +125,29 @@ const policyHolds = async () => {
 };
 
 // Resolves with the first truthy value of fn, polling; rejects after 5 s.
+// A fn that throws is one that is not true yet: what it looks at may be off
+// the page for a moment, as while a screen loads again.
 const until = async (fn, msg) => {
   const start = performance.now();
   for (;;) {
-    const v = fn();
+    let v, failure = "";
+    try { v = await fn(); } catch (e) { failure = " (" + e.message + ")"; }
     if (v) return v;
-    if (performance.now() - start > 5000) throw new Error("timed out waiting for: " + msg);
+    if (performance.now() - start > 5000) throw new Error("timed out waiting for: " + msg + failure);
+    await sleep(20);
+  }
+};
+
+// Runs checks that are true once the page has settled (a transition ended,
+// an answer arrived), trying again until they pass; after 5 s, fails with
+// the check that did not. To be used in place of a wait of a fixed time,
+// which a busy machine does not respect.
+const eventually = async (checks) => {
+  const start = performance.now();
+  for (;;) {
+    try { return await checks(); } catch (e) {
+      if (performance.now() - start > 5000) throw e;
+    }
     await sleep(20);
   }
 };
