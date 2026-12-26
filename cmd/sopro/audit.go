@@ -180,7 +180,7 @@ func cmdAudit(args []string) error {
 		return fmt.Errorf("audit of %s failed with %d problem(s)", dir, len(problems))
 	}
 	if counts["static"] > 0 {
-		fmt.Printf("note: %d static file(s) of the application (images, fonts, documents)\n", counts["static"])
+		fmt.Printf("note: %d static file(s) of the application (images, fonts, documents, data)\n", counts["static"])
 	}
 	fmt.Printf("ok: %s holds only Sopro's output: no JavaScript framework or library, nothing loaded from another origin\n", dir)
 	return nil

@@ -508,6 +508,8 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-palette-option[aria-selected="true"] { background: var(--sopro-subtle); box-shadow: inset 2px 0 0 var(--sopro-primary); }
 [dir="rtl"] .sopro-palette-option[aria-selected="true"] { box-shadow: inset -2px 0 0 var(--sopro-primary); }
 .sopro-palette-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sopro-palette-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding: 6px 0; }
+.sopro-palette-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sopro-muted); font-size: 0.85em; }
 .sopro-palette-keys { flex: none; color: var(--sopro-muted); font-size: 0.85em; }
 .sopro-palette-empty { padding: 18px 10px; color: var(--sopro-muted); text-align: center; }
 

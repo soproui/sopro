@@ -57,6 +57,20 @@ scenario(async () => {
   await until(() => w.scrollY > 0 && Math.abs(heads[1].getBoundingClientRect().top) < 120, "a line of the index scrolls to its section");
   equal(w.location.hash, "#/ui/grid", "and the address stays");
   equal(title(d), "Data grid", "on the same page");
+
+  // The search: its index is a file, under the base, and a result opens a
+  // page after the "#" and scrolls to its section.
+  q("search-open", d).click();
+  const found = () => [...q("search", d).querySelectorAll("[role=option]")];
+  const field = () => q("search", d).querySelector(".sopro-palette-input");
+  await until(() => field(), "the search opens");
+  field().value = "maxsize";
+  field().dispatchEvent(new w.Event("input", { bubbles: true }));
+  await until(() => found().length === 1 && found()[0].textContent.includes("MaxSize(bytes)"), "the index is found under the base");
+  found()[0].click();
+  await until(() => title(d) === "File upload", "a result opens its page");
+  equal(w.location.pathname + w.location.hash, base + "/#/ui/upload", "after the #");
+  await until(() => Math.abs(d.getElementById("properties").getBoundingClientRect().top) < 120, "and scrolls to its section");
   f.remove();
 
   f = await loadFrame(1100, base + "/#/nowhere", "page-title");

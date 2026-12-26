@@ -498,7 +498,7 @@ myapp/
 			code(`html.Img(dom.Href("/static/logo.png"), "My company")`),
 			list(
 				"`dom.Href` adds the base path, so the address is right under `-base` too.",
-				"Images, fonts (`.woff2`), `.txt`, `.pdf` and `.webmanifest` are accepted. A script, a page or a stylesheet in `static` stops the build: the output holds no code Sopro did not generate, and `sopro audit` checks it.",
+				"Images, fonts (`.woff2`), `.txt`, `.pdf`, `.json` and `.webmanifest` are accepted. A script, a page or a stylesheet in `static` stops the build: the output holds no code Sopro did not generate, and `sopro audit` checks it.",
 				"The names are not hashed. `sopro serve` asks the browser to check them again on each visit; behind another server, give them a short cache time.",
 			),
 		),

@@ -96,6 +96,7 @@ func main() {
 						OnClick(admin.ToggleSidebar(collapsed, drawer)),
 					ui.Text("Documentation").Muted(),
 					ui.Spacer(),
+					searchButton(),
 					core.Switch(dark, func(on bool) ui.Component {
 						if on {
 							return ui.IconButton(icons.Sun()).Label("Use the light scheme").Variant(ui.Ghost).
@@ -109,6 +110,7 @@ func main() {
 			).Grow(1).MinWidth(ui.Px(0)),
 		).MinHeight(ui.VH(100)),
 		toasts.View(),
+		search(),
 	))
 	dom.SetTimeout(0, toAnchor)
 	select {} // keep the program alive to receive events

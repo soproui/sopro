@@ -8,7 +8,10 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 - `admin.NavGroup(...).Open(signal)`: whether a group of the menu is open lives in a signal of the application, which can open the group of the current page and remember what the user opened.
 - `admin.Crumb(label, "")`: a step of a breadcrumb with no address is shown as text, for a level that has no page.
-- `icons.Copy()` and `icons.Check()`.
+- `icons.Copy()`, `icons.Check()` and `icons.Code()`.
+- `ui.CommandPalette(open, label).Source(find, deps...)`: the palette shows what a function finds for what was typed, in the order it gives, and asks again when a signal it depends on changes, for results that arrive later. `Command.Detail` is a second line under the label.
+- The tutor has a search of everything in it: pages, sections, the functions, methods and options of the tables, and the text around them, whatever the case and the accents. Ctrl+K or Command+K opens it, and so does a button at the top of every page; a result opens its page at its section. It looks in an index written from the source of the pages by `go run ./docs/site/indexer`, a file of 28 KB compressed that is asked for the first time the search opens.
+- The directory `static` of an application accepts `.json`: data the application asks for when it needs it.
 - `dom.Anchor()`, what is after the `#` of the address, and `dom.Node.ScrollIntoView()`.
 
 ### Changed

@@ -20,7 +20,10 @@ type Command struct {
 	Keys string
 	// Keywords are other words the command is found by.
 	Keywords string
-	Icon     Component
+	// Detail is a second line under the label, smaller: where the thing
+	// is, or a few words about it. It is shown, not searched.
+	Detail string
+	Icon   Component
 	// Run is called after the palette closes.
 	Run func()
 }
@@ -33,6 +36,8 @@ type PaletteEl struct {
 	open     *reactive.Signal[bool]
 	label    string
 	commands []Command
+	source   func(query string) []Command
+	deps     []reactive.Source
 }
 
 // CommandPalette returns a dialog, shown while open is true, in which the
@@ -47,9 +52,35 @@ func CommandPalette(open *reactive.Signal[bool], label string, commands ...Comma
 	return &PaletteEl{open: open, label: label, commands: commands}
 }
 
-// find returns the commands that have every word of the query, those of a
-// group together, in the order the groups first appear.
-func (p *PaletteEl) find(query string) []int {
+// Source makes the palette show what find returns for what was typed,
+// instead of looking in a fixed list: the results of a search over
+// records, pages or anything the application holds. The commands are shown
+// in the order they come, a title above each run of the same group, and
+// only the first fifty.
+//
+// find is asked when the palette opens, with "", at each thing typed, and
+// again when one of deps changes while the palette is open, which is how
+// results that arrive later, from a server or a file, get shown.
+//
+//	ui.CommandPalette(open, "Search customers").Source(func(query string) []ui.Command {
+//	    return matches(customers.Get(), query)
+//	}, customers)
+func (p *PaletteEl) Source(find func(query string) []Command, deps ...reactive.Source) *PaletteEl {
+	p.source, p.deps = find, deps
+	return p
+}
+
+// find returns what to show for the query: what the source says, or the
+// commands that have every word of the query, those of a group together,
+// in the order the groups first appear.
+func (p *PaletteEl) find(query string) []Command {
+	if p.source != nil {
+		found := p.source(query)
+		if len(found) > paletteMax {
+			found = found[:paletteMax]
+		}
+		return found
+	}
 	words := strings.Fields(query)
 	var groups []string
 	var hits []int
@@ -77,11 +108,11 @@ func (p *PaletteEl) find(query string) []int {
 			groups = append(groups, c.Group)
 		}
 	}
-	out := make([]int, 0, min(len(hits), paletteMax))
+	out := make([]Command, 0, min(len(hits), paletteMax))
 	for _, g := range groups {
 		for _, i := range hits {
 			if p.commands[i].Group == g && len(out) < paletteMax {
-				out = append(out, i)
+				out = append(out, p.commands[i])
 			}
 		}
 	}
@@ -95,13 +126,14 @@ func (p *PaletteEl) Mount(ctx *core.Context) dom.Node {
 	listID := NewID("sopro-palette")
 	active := reactive.NewSignal(0)
 	rev := reactive.NewSignal(0) // counts the changes of what is shown
-	var shown []int
+	var shown []Command
+	query := ""
 	optionID := func(at int) string { return listID + "-" + strconv.Itoa(at) }
 	run := func(at int) {
 		if at < 0 || at >= len(shown) {
 			return
 		}
-		c := p.commands[shown[at]]
+		c := shown[at]
 		p.open.Set(false)
 		if c.Run != nil {
 			c.Run()
@@ -120,8 +152,21 @@ func (p *PaletteEl) Mount(ctx *core.Context) dom.Node {
 
 	content := core.Func(func(cctx *core.Context) core.Component {
 		sc := cctx.Scope()
+		query = ""
 		shown = p.find("")
 		active.Set(0)
+		if len(p.deps) > 0 {
+			first := true
+			reactive.NewEffect(sc, func() {
+				if first {
+					first = false
+					return
+				}
+				shown = p.find(query)
+				active.Set(0)
+				rev.Set(rev.Get() + 1)
+			}, p.deps...)
+		}
 		input := html.Input("text").Class("sopro-input", "sopro-palette-input").
 			Attr("role", "combobox").Attr("aria-expanded", "true").Attr("aria-controls", listID).
 			Attr("aria-autocomplete", "list").Attr("aria-label", p.label).Attr("placeholder", p.label).
@@ -133,7 +178,8 @@ func (p *PaletteEl) Mount(ctx *core.Context) dom.Node {
 				return optionID(active.Get())
 			}, active, rev)).
 			On("input", func(e dom.Event) {
-				shown = p.find(e.Value())
+				query = e.Value()
+				shown = p.find(query)
 				active.Set(0)
 				rev.Set(rev.Get() + 1)
 			}).
@@ -153,8 +199,7 @@ func (p *PaletteEl) Mount(ctx *core.Context) dom.Node {
 		results := core.Switch(rev, func(int) Component {
 			list := html.Div().Class("sopro-palette-list").ID(listID).Attr("role", "listbox").Attr("aria-label", p.label)
 			holder, group := list, ""
-			for at, i := range shown {
-				c := p.commands[i]
+			for at, c := range shown {
 				if c.Group != group {
 					group, holder = c.Group, list
 					if group != "" {
@@ -170,7 +215,11 @@ func (p *PaletteEl) Mount(ctx *core.Context) dom.Node {
 				if c.Icon != nil {
 					option.Add(c.Icon)
 				}
-				option.Add(html.Span(html.Text(c.Label)).Class("sopro-palette-label"))
+				label := html.Span(html.Text(c.Label)).Class("sopro-palette-label")
+				if c.Detail != "" {
+					label = html.Span(label, html.Span(html.Text(c.Detail)).Class("sopro-palette-detail")).Class("sopro-palette-text")
+				}
+				option.Add(label)
 				if c.Keys != "" {
 					option.Add(html.Span(html.Text(c.Keys)).Class("sopro-palette-keys"))
 				}

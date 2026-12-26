@@ -26,6 +26,7 @@ func TestCopyStatic(t *testing.T) {
 	write(t, filepath.Join(pkg, "static", "favicon.png"), "png")
 	write(t, filepath.Join(pkg, "static", "favicon.ico"), "ico")
 	write(t, filepath.Join(pkg, "static", "img", "logo.svg"), "<svg/>")
+	write(t, filepath.Join(pkg, "static", "data", "cities.json"), "[]")
 	write(t, filepath.Join(pkg, "static", ".DS_Store"), "x")
 	write(t, filepath.Join(out, "static", "stale.png"), "old")
 
@@ -36,7 +37,7 @@ func TestCopyStatic(t *testing.T) {
 	if icon != "static/favicon.png" {
 		t.Fatalf("icon = %q, want the .png, which comes before the .ico", icon)
 	}
-	for name, want := range map[string]bool{"favicon.png": true, "img/logo.svg": true, ".DS_Store": false, "stale.png": false} {
+	for name, want := range map[string]bool{"favicon.png": true, "img/logo.svg": true, "data/cities.json": true, ".DS_Store": false, "stale.png": false} {
 		_, err := os.Stat(filepath.Join(out, "static", filepath.FromSlash(name)))
 		if (err == nil) != want {
 			t.Errorf("static/%s present = %v, want %v", name, err == nil, want)

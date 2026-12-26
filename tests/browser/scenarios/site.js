@@ -873,6 +873,91 @@ scenario(async () => {
     localStorage.setItem("sopro-docs-menu", kept);
   }
 
+  // ---- The search of the whole tutor ----
+  {
+    let f = await loadFrame(1100, "/ui/button", "page-title");
+    let d = f.contentDocument, w = f.contentWindow;
+    const apple = /^(Mac|iP)/.test(w.navigator.platform);
+    const dialog = () => q("search", d).querySelector("dialog");
+    const input = () => dialog().querySelector(".sopro-palette-input");
+    const options = () => [...dialog().querySelectorAll("[role=option]")];
+    const label = (o) => o.querySelector(".sopro-palette-label").textContent;
+    const detail = (o) => (o.querySelector(".sopro-palette-detail") || {}).textContent || "";
+    const group = (o) => o.closest("[role=group]").getAttribute("aria-label");
+    const typeIn = (text) => { input().value = text; input().dispatchEvent(new w.Event("input", { bubbles: true })); };
+    const enter = () => input().dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    assert(!dialog().open, "the search starts closed");
+
+    // The button says the keys, and the keys open it from anywhere.
+    const opener = q("search-open", d);
+    equal(opener.getAttribute("aria-label"), "Search the documentation", "the button has a name");
+    equal(opener.querySelector("kbd").textContent, apple ? "⌘K" : "Ctrl+K", "and says the keys");
+    const e = new w.KeyboardEvent("keydown", { key: "k", bubbles: true, cancelable: true, ...(apple ? { metaKey: true } : { ctrlKey: true }) });
+    d.body.dispatchEvent(e);
+    assert(e.defaultPrevented, "the keys are not left to the browser");
+    await until(() => dialog().open && d.activeElement === input(), "the keys open the search, with the focus in its field");
+    // Nothing typed: where a reader starts.
+    assert(options().length > 5 && options().every((o) => group(o) === "Pages"), "with nothing typed, the pages to start with");
+    equal(label(options()[0]), "Home", "the first of them");
+
+    // The index arrives: what is inside the pages is found, not only them.
+    typeIn("maxsize");
+    await until(() => options().length === 1 && label(options()[0]) === "MaxSize(bytes)", "a method is found by its name, whatever the case");
+    equal(group(options()[0]), "Functions, methods and options", "under what it is");
+    assert(detail(options()[0]).startsWith("File upload › Properties — "), "with where it is and what it does: " + detail(options()[0]));
+    a11y("the search with a result", d);
+
+    // Every word typed has to be in the item; the title weighs more than the text.
+    typeIn("data grid");
+    await until(() => options().length > 1 && label(options()[0]) === "Data grid", "a page by its title comes first");
+    equal(group(options()[0]), "Pages", "as a page");
+    assert(options().some((o) => group(o) === "Sections"), "and sections follow");
+    assert(options().length <= 30, "a limited number of results");
+    typeIn("acordeon"); // no such word
+    await until(() => options().length === 0 && dialog().querySelector(".sopro-palette-empty"), "nothing found says so");
+    typeIn("ACCORDÍON");
+    await until(() => options().length > 0 && label(options()[0]) === "Accordion", "case and accents do not matter");
+    typeIn("leaving changes");
+    await until(() => options().some((o) => label(o) === "Leaving with changes not saved"), "a section by words of its title");
+
+    // A result opens its page at its section.
+    typeIn("maxsize");
+    await until(() => options().length === 1, "one result again");
+    w.__marker = 1;
+    enter();
+    await until(() => !dialog().open, "Enter closes the search");
+    await until(() => q("page-title", d).textContent === "File upload", "and opens the page of the result");
+    equal(w.location.pathname, "/ui/upload", "at its address");
+    const section = d.getElementById("properties");
+    await until(() => w.scrollY > 0 && Math.abs(section.getBoundingClientRect().top) < 120, "scrolled to its section");
+    equal(w.__marker, 1, "without loading the page again");
+
+    // A click on the button opens it again, empty.
+    opener.click();
+    await until(() => dialog().open, "the button opens the search");
+    equal(input().value, "", "empty");
+    typeIn("home");
+    await until(() => options().length > 0 && label(options()[0]) === "Home", "the first page is found");
+    options()[0].click();
+    await until(() => !dialog().open && q("page-title", d).textContent === "Sopro UI", "a click opens a result");
+    f.remove();
+
+    // On a phone: the button is an icon, and the search fits the screen.
+    f = await loadFrame(380, "/ui/button", "page-title");
+    d = f.contentDocument;
+    w = f.contentWindow;
+    const small = q("search-open", d);
+    assert(w.getComputedStyle(small.querySelector("kbd")).display === "none", "the keys are not shown on a phone");
+    const sb = small.getBoundingClientRect();
+    assert(sb.width >= 24 && sb.right <= d.documentElement.clientWidth, "the button is on the screen");
+    small.click();
+    await until(() => q("search", d).querySelector("dialog").open, "the search opens on a phone");
+    const box = q("search", d).querySelector("dialog").getBoundingClientRect();
+    assert(box.left >= 0 && box.right <= d.documentElement.clientWidth, "and fits its screen");
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "the page does not scroll sideways");
+    f.remove();
+  }
+
   // ---- The path: every lesson runs what it shows, and old addresses lead to it ----
   {
     let f = await loadFrame(1000, "/start", "page-title");
@@ -1685,7 +1770,7 @@ scenario(async () => {
       el.dispatchEvent(e);
       return e;
     };
-    const dialog = () => d.querySelector("dialog.sopro-palette");
+    const dialog = () => q("palette-demo", d).querySelector("dialog.sopro-palette");
     const input = () => dialog().querySelector(".sopro-palette-input");
     const options = () => [...dialog().querySelectorAll("[role=option]")];
     const labels = () => options().map((o) => o.querySelector(".sopro-palette-label").textContent);
@@ -1696,9 +1781,9 @@ scenario(async () => {
     // The shortcut opens it, and the browser's own action is canceled.
     const opener = [...q("palette-demo", d).querySelectorAll("button")].find((b) => b.textContent.includes("Open the palette"));
     opener.focus();
-    const e = key(d.body, "k", mod);
+    const e = key(d.body, "j", mod);
     assert(e.defaultPrevented, "the keys of a shortcut are not left to the browser");
-    await until(() => dialog().open, "mod+K opens the palette");
+    await until(() => dialog().open, "mod+J opens the palette");
     assert(d.activeElement === input(), "its field has the focus");
     equal(labels().length, 7, "every command is listed");
     equal(labels().slice(0, 2).join("|"), "New customer|Import customers", "those of a group together");
@@ -1739,15 +1824,15 @@ scenario(async () => {
     equal(heard(), "Heard F2", "a function key is heard from a field");
     key(field, "e", { ...mod, shiftKey: true });
     assert(heard().startsWith("Heard ") && heard() !== "Heard F2", "and so is a shortcut with Ctrl or Command: " + heard());
-    key(d.body, "k", apple ? { ctrlKey: true } : { metaKey: true });
+    key(d.body, "j", apple ? { ctrlKey: true } : { metaKey: true });
     assert(!dialog().open, "mod is one key on each kind of device, not both");
     f.remove();
 
     f = await loadFrame(380, "/ui/palette", "palette-demo");
     d = f.contentDocument;
     [...q("palette-demo", d).querySelectorAll("button")].find((b) => b.textContent.includes("Open the palette")).click();
-    await until(() => d.querySelector("dialog.sopro-palette").open, "the palette opens on a phone");
-    const pb = d.querySelector("dialog.sopro-palette").getBoundingClientRect();
+    await until(() => q("palette-demo", d).querySelector("dialog.sopro-palette").open, "the palette opens on a phone");
+    const pb = q("palette-demo", d).querySelector("dialog.sopro-palette").getBoundingClientRect();
     assert(pb.left >= 0 && pb.right <= d.documentElement.clientWidth, "and fits its screen");
     f.remove();
   }

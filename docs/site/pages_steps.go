@@ -152,11 +152,11 @@ func palettePage() ui.Component {
 				ui.VBox(
 					ui.HBox(
 						ui.Button("Open the palette").Icon(icons.Search()).OnClick(func() { open.Set(true) }),
-						ui.Text(ui.ShortcutLabel("mod+k")).Muted(),
+						ui.Text(ui.ShortcutLabel("mod+j")).Muted(),
 					).Gap(12).Align(ui.AlignCenter),
 					ui.TextValue[string](last).Muted().Attr("data-testid", "palette-ran"),
 					palette,
-					ui.Shortcut("mod+k", func() { open.Set(true) }),
+					ui.Shortcut("mod+j", func() { open.Set(true) }),
 				).Gap(12).Attr("data-testid", "palette-demo"),
 				`
 open := reactive.NewSignal(false)
@@ -166,7 +166,7 @@ ui.CommandPalette(open, "Type a command or search",
     ui.Command{Label: "Go to orders", Group: "Navigation", Keywords: "sales", Run: goToOrders},
     ui.Command{Label: "Sign out", Run: signOut},
 )
-ui.Shortcut("mod+k", func() { open.Set(true) }) // Command+K on Apple devices, Ctrl+K on the others
+ui.Shortcut("mod+j", func() { open.Set(true) }) // Command+J on Apple devices, Ctrl+J on the others
 ui.Button("Open the palette").OnClick(func() { open.Set(true) })`),
 			prose("Every word typed has to be in the label, the group or the keywords of a command, whatever the case and the accents: `cust imp` finds \"Import customers\" and `sales` finds \"Go to orders\". The up and down arrows move over the results, Enter or a click runs one and Escape closes the dialog."),
 			list(
@@ -179,7 +179,32 @@ ui.Button("Open the palette").OnClick(func() { open.Set(true) })`),
 				prop{"Command.Label, Command.Group", "The text of the command and the title it is listed under."},
 				prop{"Command.Keywords", "Other words the command is found by."},
 				prop{"Command.Icon, Command.Keys", "An icon before the label and the text of a shortcut after it."},
+				prop{"Command.Detail", "A second line under the label, smaller: where the thing is, or a few words about it. Shown, not searched."},
 				prop{"Command.Run", "What the command does, called after the palette closes."},
+			),
+		),
+		section("Results that come from a search",
+			prose("A palette can show what a function finds instead of looking in a fixed list: customers, orders, pages. `Source` hands it that function, which is asked for what to show at each thing typed, and with nothing typed when the palette opens."),
+			code(`
+ui.CommandPalette(open, "Search customers").Source(func(query string) []ui.Command {
+    var found []ui.Command
+    for _, c := range customers.Get() {
+        if ui.ContainsFold(c.Name, query) {
+            found = append(found, ui.Command{
+                Label: c.Name, Detail: c.City, Group: "Customers",
+                Run:   func() { app.Navigate("/customers/" + c.ID) },
+            })
+        }
+    }
+    return found
+}, customers)`),
+			list(
+				"The commands are shown in the order they come, with a title above each run of the same group: the function decides what comes first.",
+				"The signals given after the function are what the results depend on. When one of them changes while the palette is open, the function is asked again, for what is typed: this is how results that arrive later, from a server or from a file, get shown.",
+				"The search of this tutor is made this way. Press Ctrl+K, Command+K on an Apple device, or the button at the top of the page: it looks in an index of the pages, their sections and their tables, a file asked for the first time the search opens.",
+			),
+			props("Source",
+				prop{"Source(find, deps...)", "The function asked for what to show, and the signals its results depend on."},
 			),
 		),
 		section("Shortcuts",

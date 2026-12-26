@@ -10,12 +10,13 @@ import (
 )
 
 // staticTypes are the kinds of file an application may ship next to the
-// build: images, fonts and documents the browser shows or downloads without
-// running anything. Scripts, pages, stylesheets and binaries are not among
-// them, so that the output still holds no code Sopro did not generate.
+// build: images, fonts, documents the browser shows or downloads and data
+// the application reads, none of which runs. Scripts, pages, stylesheets
+// and binaries are not among them, so that the output still holds no code
+// Sopro did not generate.
 var staticTypes = map[string]bool{
 	".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".avif": true,
-	".svg": true, ".ico": true, ".woff2": true, ".txt": true, ".pdf": true, ".webmanifest": true,
+	".svg": true, ".ico": true, ".woff2": true, ".txt": true, ".pdf": true, ".webmanifest": true, ".json": true,
 }
 
 // faviconNames are looked for, in this order, at the top of the static
@@ -59,7 +60,7 @@ func copyStatic(pkgDir, out string) (icon string, err error) {
 			return nil // editor and system files
 		}
 		if !staticTypes[strings.ToLower(filepath.Ext(p))] {
-			return fmt.Errorf("static/%s: files of this type are not shipped (images, fonts, .txt, .pdf and .webmanifest are)", filepath.ToSlash(rel))
+			return fmt.Errorf("static/%s: files of this type are not shipped (images, fonts, .txt, .pdf, .json and .webmanifest are)", filepath.ToSlash(rel))
 		}
 		data, err := os.ReadFile(p)
 		if err != nil {

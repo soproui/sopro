@@ -25,6 +25,12 @@
 
 /* The boxes of the examples of layout, a link out of the site, a column of numbers. */
 .doc-tile { padding: 10px 14px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); text-align: center; }
+.doc-search { display: inline-flex; align-items: center; gap: 8px; height: var(--sopro-control-height); padding: 0 10px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius); background: var(--sopro-surface); color: var(--sopro-muted); font: inherit; cursor: pointer; }
+.doc-search:hover { color: var(--sopro-foreground); border-color: var(--sopro-muted); }
+.doc-search:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
+.doc-search-text { min-width: 9em; text-align: start; }
+.doc-search-keys { padding: 1px 6px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-sm); font: inherit; font-size: 0.8em; }
+@media (max-width: 639px) { .doc-search-text, .doc-search-keys { display: none; } .doc-search { border-color: transparent; background: none; } }
 .doc-out { color: var(--sopro-primary); }
 .doc-out:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
 .doc-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }

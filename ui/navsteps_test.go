@@ -321,3 +321,60 @@ func TestCommandPalette(t *testing.T) {
 		t.Fatal("closing the dialog did not tell the signal")
 	}
 }
+
+func TestCommandPaletteSource(t *testing.T) {
+	open := reactive.NewSignal(false)
+	loaded := reactive.NewSignal(false)
+	var asked []string
+	ran := ""
+	n := render(t, ui.CommandPalette(open, "Search").Source(func(query string) []ui.Command {
+		asked = append(asked, query)
+		found := []ui.Command{{Label: "Button", Group: "Pages", Detail: "Library", Run: func() { ran = "button" }}}
+		if loaded.Get() {
+			found = append(found,
+				ui.Command{Label: "Variant", Group: "Properties", Detail: "Button › Playground"},
+				ui.Command{Label: "Buttons in a row", Group: "Pages"})
+		}
+		return found
+	}, loaded))
+	labels := func() string {
+		var out []string
+		for _, o := range n.ByClass("sopro-palette-label") {
+			out = append(out, o.Text())
+		}
+		return strings.Join(out, "|")
+	}
+
+	open.Set(true)
+	if strings.Join(asked, "|") != "" || len(asked) != 1 || labels() != "Button" {
+		t.Fatalf("on opening: asked %q, shown %s", asked, labels())
+	}
+	if got := first(t, n, "sopro-palette-detail").Text(); got != "Library" {
+		t.Fatalf("detail = %q", got)
+	}
+	first(t, n, "sopro-palette-input").Dispatch("input", dom.Event{TargetValue: "but"})
+	if asked[len(asked)-1] != "but" {
+		t.Fatalf("asked %q", asked)
+	}
+
+	// What arrives later is shown, for what is typed, in the order given: a
+	// title at each change of group.
+	loaded.Set(true)
+	if asked[len(asked)-1] != "but" || labels() != "Button|Variant|Buttons in a row" {
+		t.Fatalf("after loading: asked %q, shown %s", asked, labels())
+	}
+	if got := len(n.ByClass("sopro-palette-group")); got != 3 {
+		t.Fatalf("groups = %d, want one for each run", got)
+	}
+	first(t, n, "sopro-palette-input").Key("Enter")
+	if ran != "button" || open.Get() {
+		t.Fatalf("ran %q, open %v", ran, open.Get())
+	}
+
+	// Closed, a change of what it depends on asks nothing.
+	before := len(asked)
+	loaded.Set(false)
+	if len(asked) != before {
+		t.Fatalf("asked while closed: %q", asked[before:])
+	}
+}

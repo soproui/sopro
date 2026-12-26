@@ -108,6 +108,9 @@ func Folder() core.Component { return Icon("M3 6h6l2 2h10v11H3z") }
 // File is a sheet of paper.
 func File() core.Component { return Icon("M6 3h8l4 4v14H6z", "M14 3v4h4") }
 
+// Code is a pair of angle brackets, for source code and what is written in it.
+func Code() core.Component { return Icon("M8 7l-5 5 5 5", "M16 7l5 5-5 5") }
+
 // Copy is two sheets, one over the other, for copying.
 func Copy() core.Component {
 	return Icon("M9 9h11v11H9z", "M5 15H4V4h11v1")
