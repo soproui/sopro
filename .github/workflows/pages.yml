@@ -1,11 +1,21 @@
 name: Pages
 
-# Builds the tutor (docs/site) and publishes it on GitHub Pages. In the
-# repository settings, Pages must have "GitHub Actions" as its source.
+# Builds the tutor (docs/site) and publishes it on GitHub Pages when a
+# release is tagged, so that the public site shows what was released and
+# not the work in progress. It can also be run by hand from the Actions
+# page, with the tag to publish: that is how a release is published again.
+#
+# In the repository settings, Pages must have "GitHub Actions" as its
+# source, and the environment "github-pages" must allow deployments from
+# tags named v*.
 on:
   push:
-    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      ref:
+        description: The tag or commit to publish (default, where the workflow runs)
+        required: false
 
 permissions:
   contents: read
@@ -22,6 +32,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - uses: actions/setup-go@v5
         with:
