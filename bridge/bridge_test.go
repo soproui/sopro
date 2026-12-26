@@ -11,7 +11,7 @@ func TestForKeepsWhatTheBinaryNames(t *testing.T) {
 	if bytes.Contains(all, []byte("@when")) || bytes.Contains(all, []byte("@end")) {
 		t.Fatal("the marks are not part of the script")
 	}
-	for _, helper := range []string{"soproStore", "soproHistory", "soproFetch", "soproUpload", "soproSave"} {
+	for _, helper := range []string{"soproStore", "soproHistory", "soproFetch", "soproUpload", "soproSave", "soproAnchor"} {
 		if !bytes.Contains(all, []byte("globalThis."+helper+" =")) {
 			t.Errorf("%s is missing from the whole script", helper)
 		}

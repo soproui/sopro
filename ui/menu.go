@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"strconv"
-
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
@@ -155,13 +153,17 @@ func (s *SubMenuEl) Mount(ctx *core.Context) dom.Node {
 
 	menu := core.If(open, core.Func(func(mctx *core.Context) core.Component {
 		mctx.OnMount(func() {
+			// Beside the item, on the other side when there is no room.
+			floatMenu(mctx, &list, &trigger, "end-start")
 			if n, ok := list.Node(); ok && enter {
 				focusItem(n, false)
 			}
 			enter = false
 		})
 		return html.Div(s.items...).Class("sopro-menu", "sopro-menu--sub").
-			Attr("role", "menu").Attr("aria-label", s.label).Ref(&list).
+			Attr("role", "menu").Attr("aria-label", s.label).
+			// The first item in line with the item that opens the menu.
+			Attr("popover", "manual").Attr("data-gap", "0").Attr("data-shift", "-5").Ref(&list).
 			On("keydown", func(e dom.Event) {
 				n, _ := list.Node()
 				_, back := sideKeys(n)
@@ -267,17 +269,7 @@ func (c *ContextMenuEl) Mount(ctx *core.Context) dom.Node {
 			}
 			// The menu opens at the point, and on the other side of it
 			// when it would leave the window.
-			_, _, w, h := n.Box()
-			vw, vh := dom.Root().Extent()
-			left, top := x, y
-			if left+w > vw {
-				left = max(0, left-w)
-			}
-			if top+h > vh {
-				top = max(0, top-h)
-			}
-			n.SetStyle("left", strconv.Itoa(left)+"px")
-			n.SetStyle("top", strconv.Itoa(top)+"px")
+			mctx.OnCleanup(n.AnchorAt(x, y, "bottom-start"))
 			focusItem(n, false)
 		})
 		mctx.OnCleanup(dom.Root().On("pointerdown", func(e dom.Event) {
@@ -286,7 +278,8 @@ func (c *ContextMenuEl) Mount(ctx *core.Context) dom.Node {
 			}
 		}))
 		return html.Div(c.items...).Class("sopro-menu", "sopro-context-menu").
-			Attr("role", "menu").Attr("aria-label", c.label).Ref(&list).
+			Attr("role", "menu").Attr("aria-label", c.label).
+			Attr("popover", "manual").Attr("data-gap", "0").Ref(&list).
 			OnClick(func() { hide(true) }). // runs after the item's own handler
 			On("contextmenu", func(e dom.Event) {
 				// Neither the browser's menu nor this one again.
@@ -464,12 +457,14 @@ func (b *MenuBarEl) Mount(ctx *core.Context) dom.Node {
 		popup := core.If(isOpen, core.Func(func(mctx *core.Context) core.Component {
 			var list html.Ref
 			mctx.OnMount(func() {
+				floatMenu(mctx, &list, &titles[i], "bottom-start")
 				if n, ok := list.Node(); ok {
 					focusItem(n, atLast)
 				}
 			})
 			return html.Div(m.items...).Class("sopro-menu").
-				Attr("role", "menu").Attr("aria-label", m.label).Ref(&list).
+				Attr("role", "menu").Attr("aria-label", m.label).
+				Attr("popover", "manual").Attr("data-gap", "4").Ref(&list).
 				OnClick(func() { hide(true) }). // runs after the item's own handler
 				On("keydown", func(e dom.Event) {
 					if n, ok := list.Node(); ok && menuKeys(e, n) {

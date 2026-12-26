@@ -55,8 +55,9 @@ func TestContextMenu(t *testing.T) {
 	if menu.Attr("role") != "menu" || menu.Attr("aria-label") != "File actions" {
 		t.Fatalf("menu = %s", menu.HTML())
 	}
-	if style := styleOf(menu); !strings.Contains(style, "left: 120px") || !strings.Contains(style, "top: 80px") {
-		t.Fatalf("the menu is at %q", style)
+	// Where it goes from the point is the browser's work: see dom.AnchorAt.
+	if menu.Attr("data-at") != "120,80" || menu.Attr("data-side") != "bottom-start" || menu.Attr("popover") != "manual" {
+		t.Fatalf("the menu is at %s", menu.HTML())
 	}
 	if focusText() != "Open" {
 		t.Fatalf("focus = %q", focusText())
@@ -110,7 +111,7 @@ func TestContextMenu(t *testing.T) {
 		t.Fatal("F10 alone opened the menu")
 	}
 	target.Dispatch("keydown", dom.Event{KeyName: "F10", Shift: true})
-	if len(menus()) != 1 || !strings.Contains(styleOf(menus()[0]), "left: 40px") || !strings.Contains(styleOf(menus()[0]), "top: 80px") {
+	if len(menus()) != 1 || menus()[0].Attr("data-at") != "40,80" {
 		t.Fatalf("after Shift+F10: %s", n.HTML())
 	}
 	// A press outside closes it, and the focus is left where it goes.
@@ -145,7 +146,7 @@ func TestContextMenu(t *testing.T) {
 	target.Dispatch("pointerdown", dom.Event{X: 30, Y: 40, Finger: true})
 	target.Dispatch("pointermove", dom.Event{X: 33, Y: 41, Finger: true})
 	dom.Advance(600)
-	if len(menus()) != 1 || !strings.Contains(styleOf(menus()[0]), "left: 30px") {
+	if len(menus()) != 1 || menus()[0].Attr("data-at") != "30,40" {
 		t.Fatalf("after a long press: %s", n.HTML())
 	}
 	press("Escape")
@@ -408,5 +409,41 @@ func TestContextMenuOnOpen(t *testing.T) {
 	dom.Advance(1000)
 	if menus() != 0 {
 		t.Fatal("a long press opened the menu where OnOpen said no")
+	}
+}
+
+// Every menu is put beside what opens it by the same code, which also
+// moves it to the other side when there is no room: here, only that each
+// asks for the right place.
+func TestMenusAskForTheirPlace(t *testing.T) {
+	side := func(n dom.Node) string {
+		menu := first(t, n, "sopro-menu")
+		if menu.Attr("popover") != "manual" {
+			t.Fatalf("not in the top layer: %s", menu.HTML())
+		}
+		return menu.Attr("data-side") + " gap " + menu.Attr("data-gap")
+	}
+	item := func() ui.Component { return ui.MenuItem("One") }
+	for want, c := range map[string]ui.Component{
+		"bottom-start gap 4": ui.Dropdown(ui.Text("More"), item()),
+		"bottom-end gap 4":   ui.Dropdown(ui.Text("More"), item()).AlignEnd(),
+		"top-start gap 4":    ui.Dropdown(ui.Text("More"), item()).Up(),
+		"top-end gap 4":      ui.Dropdown(ui.Text("More"), item()).Up().AlignEnd(),
+	} {
+		n := render(t, c)
+		first(t, n, "sopro-dropdown-trigger").Click()
+		if got := side(n); got != want {
+			t.Errorf("dropdown: %q, want %q", got, want)
+		}
+	}
+
+	n := render(t, ui.MenuBar(ui.Menu("File", ui.SubMenu("Export", item()))))
+	first(t, n, "sopro-menubar-item").Click()
+	if got := side(n); got != "bottom-start gap 4" {
+		t.Errorf("menu of a menu bar: %q", got)
+	}
+	first(t, n, "sopro-submenu-trigger").Click()
+	if sub := first(t, n, "sopro-menu--sub"); sub.Attr("data-side") != "end-start" || sub.Attr("data-gap") != "0" || sub.Attr("popover") != "manual" {
+		t.Errorf("menu inside a menu: %s", sub.HTML())
 	}
 }

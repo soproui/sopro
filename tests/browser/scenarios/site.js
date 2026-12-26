@@ -1269,10 +1269,11 @@ scenario(async () => {
     key("Escape");
     assert(!cmenu() && d.activeElement === cards[0], "Escape closes it and gives the focus back");
     // Near the corner of the window it opens to the other side of the point.
-    e = secondary(cards[1], w.innerWidth - 4, w.innerHeight - 4);
+    const cornerX = d.documentElement.clientWidth - 30, cornerY = w.innerHeight - 30;
+    e = secondary(cards[1], cornerX, cornerY);
     let m = box(cmenu());
     assert(m.right <= w.innerWidth && m.bottom <= w.innerHeight, `near the corner the menu stays in the window: ${m.right}x${m.bottom} in ${w.innerWidth}x${w.innerHeight}`);
-    assert(Math.abs(m.right - (w.innerWidth - 4)) <= 1 && Math.abs(m.bottom - (w.innerHeight - 4)) <= 1, "on the other side of the point");
+    assert(Math.abs(m.right - cornerX) <= 1 && Math.abs(m.bottom - cornerY) <= 1, `on the other side of the point: ${m.right},${m.bottom} for ${cornerX},${cornerY}`);
     equal(cmenu().getAttribute("aria-label"), "Actions for budget.xlsx", "it is the menu of what was clicked");
     [...cmenu().querySelectorAll("[role=menuitem]")].find((i) => i.textContent.startsWith("Rename")).click();
     equal(q("context-chosen", d).textContent, "Chosen: Rename budget.xlsx", "an item runs");
@@ -1324,6 +1325,51 @@ scenario(async () => {
     const rsub = [...rbar.querySelectorAll("[role=menu]")][1];
     assert(box(rsub).right <= box(d.activeElement.closest(".sopro-submenu")).left + 2, "which is on the left of its item");
     f.remove();
+
+    // A menu is not cut by what is around it, follows the page, and goes to
+    // the other side where there is no room.
+    {
+    f = await loadFrame(1000, "/ui/menus", "menubar-demo");
+    d = f.contentDocument; w = f.contentWindow;
+    const sub = q("submenu-demo", d);
+    const host = sub.closest(".sopro-dropdown") || sub.querySelector(".sopro-dropdown");
+    const opener = host.querySelector(".sopro-dropdown-trigger");
+    const inView = (el) => {
+      const r = box(el);
+      return r.left >= 0 && r.top >= 0 && r.right <= d.documentElement.clientWidth && r.bottom <= w.innerHeight;
+    };
+    const within = (x, a, b) => Math.abs(a - b) <= x;
+    host.parentNode.style.cssText = "overflow: hidden; height: 44px";
+    opener.scrollIntoView({ block: "center" });
+    opener.click();
+    let shown = await until(() => menus(host)[0], "the menu in a box that clips");
+    assert(box(shown).bottom > box(host.parentNode).bottom + 20, "the menu is taller than the box around it");
+    const mid = box(shown);
+    assert(shown.contains(d.elementFromPoint(mid.left + mid.width / 2, mid.bottom - 6)), "and is not cut by it");
+    assert(within(1, mid.top, box(opener).bottom + 4) && within(1, mid.left, box(opener).left), `under its button, from its start: ${mid.left},${mid.top}`);
+    equal(shown.dataset.side, "bottom", "the side it is on");
+    const scroller = d.scrollingElement, was = scroller.scrollTop;
+    scroller.scrollTop += 60;
+    assert(scroller.scrollTop !== was, "the page scrolled");
+    await until(() => within(1, box(shown).top, box(opener).bottom + 4), "the menu to follow its button when the page scrolls");
+    key("Escape");
+    assert(!menus(host).length, "Escape closes it");
+
+    host.parentNode.style.cssText = "";
+    host.style.cssText = "position: fixed; right: 12px; bottom: 12px";
+    opener.click();
+    shown = await until(() => menus(host)[0], "the menu at the corner");
+    equal(shown.dataset.side, "top", "with no room below, the menu opens above");
+    assert(box(shown).bottom <= box(opener).top && inView(shown), "above its button, inside the window");
+    assert(within(1, box(shown).right, box(opener).right), "and from the other edge of the button, which is the one with room");
+    const inner = host.querySelector(".sopro-submenu-trigger");
+    inner.parentNode.dispatchEvent(new w.MouseEvent("mouseenter"));
+    const beside = await until(() => menus(host)[1], "the menu inside");
+    equal(beside.dataset.side, "left", "with no room at the end, the menu inside opens at the start");
+    assert(box(beside).right <= box(inner).left + 1 && inView(beside), `beside its item, inside the window: ${box(beside).left}..${box(beside).right}`);
+    a11y("menus at the corner", d);
+    f.remove();
+    }
 
     // On a phone nothing makes the page scroll sideways.
     f = await loadFrame(380, "/ui/menus", "menubar-demo");

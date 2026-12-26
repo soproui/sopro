@@ -79,7 +79,7 @@ func overlaysPlayground() ui.Component {
 					when(s.footer, "    Footer(ui.Button(\"Cancel\").OnClick(cancel), ui.Button(\"Save\").Variant(ui.Primary).OnClick(save))"),
 				)
 			}),
-		prose("A popover and a tooltip sit beside their control and move to the other side when there is no room."),
+		prose("A menu, a popover and a tooltip sit beside their control, move to the other side when there is no room, follow the page when it scrolls and are not cut by what is around them."),
 		playground("float-demo", f,
 			func() floatState { return floatState{place.Get()} },
 			func(s floatState) ui.Component {
@@ -104,7 +104,7 @@ func overlaysPlayground() ui.Component {
 			prop{"CloseLabel(text)", "The accessible name of the close button, for a language other than English."},
 			prop{"Popover.Placement, Tooltip.Placement", "`ui.PlaceBottom`, `ui.PlaceTop`, `ui.PlaceStart` or `ui.PlaceEnd`: the preferred side."},
 			prop{"Popover.Open(signal)", "Lets the application open and close the popover."},
-			prop{"Dropdown.AlignEnd(), Up()", "Aligns the menu with the end of its button, or opens it upward."},
+			prop{"Dropdown.AlignEnd(), Up()", "Aligns the menu with the end of its button, or opens it upward. Where that does not fit, the menu goes to the other side."},
 		),
 	)
 }

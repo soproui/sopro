@@ -405,6 +405,14 @@ func (n Node) AnchorTo(anchor Node, placement string) (release func()) {
 	return func() { n.RemoveAttr("data-side") }
 }
 
+// AnchorAt records the placement in data-side and the point in data-at,
+// as "x,y", until the release is called.
+func (n Node) AnchorAt(x, y int, placement string) (release func()) {
+	n.SetAttr("data-side", placement)
+	n.SetAttr("data-at", strconv.Itoa(x)+","+strconv.Itoa(y))
+	return func() { n.RemoveAttr("data-side"); n.RemoveAttr("data-at") }
+}
+
 // ShowModal opens a <dialog> element as a modal and focuses its first
 // focusable descendant.
 func (n Node) ShowModal() {

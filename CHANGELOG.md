@@ -21,6 +21,7 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ### Fixed
 
+- In a page written from right to left that scrolls, `Popover`, `Tooltip` and the list of a `Combobox` were off by the width of the scroll bar, which browsers put on the left there.
 - In Safari, a request aborted before its answer kept its callbacks for as long as the page lived: every screen left while it was loading held on to a little more memory. The request is now made by the bridge, which lets the callback go at the abort.
 - A change of address refused by the browser stopped the application. Safari refuses after a hundred changes in thirty seconds, which a filter kept in the URL can reach. The application now goes on, with the address the browser kept.
 - `sopro build` left out the styles of `ContextMenu`, `SubMenu`, `MenuSeparator` and `MenuItemKeys` when the application had no `MenuBar`, the styles of the filters of a `DataGrid` when it did not sort by several columns, and the bars that resize columns when the columns could not also be moved. A section of the stylesheet with several conditions kept only the last one.
@@ -30,7 +31,8 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 ### Changed
 
 - Subscribing to a signal and canceling cost the same however many subscribers it has; before, each copied the whole list, and ten thousand rows following one signal allocated hundreds of megabytes. The rules did not change and are written in [docs/execution-model.md](docs/execution-model.md). Applications got smaller: the reference application by 4.4 KB.
-- The bootstrap script is written for each application, without the parts it does not use (preferences, history, requests, files): `sopro build` leaves out a part when the compiled program does not name it, as it already did for the stylesheet. Applications that make no requests got about 0.5 KB smaller. `sopro audit` checks that the script of a build is exactly the one Sopro writes for that program.
+- Every menu is put in place by the code that already placed `Popover`, `Tooltip` and the list of a `Combobox`. The menu of a `Dropdown`, of a `MenuBar` and of a `SubMenu` goes to the other side of what opens it when there is no room, and to its other edge; it is no longer cut by an ancestor that clips, such as a table that scrolls; it follows the page; and it shows above a dialog. `Dropdown(...).Up()` and `.AlignEnd()` are now where the menu goes when it fits. A `ContextMenu` keeps 8 pixels from the edges of the window.
+- The bootstrap script is written for each application, without the parts it does not use (preferences, history, requests, files, floating panels): `sopro build` leaves out a part when the compiled program does not name it, as it already did for the stylesheet. The smallest applications got about 1.1 KB smaller. `sopro audit` checks that the script of a build is exactly the one Sopro writes for that program.
 - `CSV` writes as text what a spreadsheet would run as a formula: a value that starts with `=`, `+`, `-` or `@` and is not a number gets an apostrophe before it. A column of formulas the application builds sets `Raw: true` in its `CSVColumn`.
 - The tutor is published when a version is tagged, not on every push, so the public site shows the last release.
 

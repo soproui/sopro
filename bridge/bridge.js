@@ -91,6 +91,79 @@
     request.send(form);
     return () => { live = false; request.abort(); };
   };
+  // @when soproAnchor
+  // Shows floating next to anchor and keeps it there while the page
+  // scrolls or resizes. placement is a side (top, bottom, start or end),
+  // alone to center floating on that side of the anchor, or followed by
+  // "-start" or "-end" to line it up with one of the anchor's edges, as a
+  // menu under its button ("bottom-start") or beside its item
+  // ("end-start"). The other side, and the other edge, are used when the
+  // preferred ones have no room, and the result is kept inside the
+  // viewport. Without an anchor, the point (px, py) of the viewport is
+  // one. Returns the function that hides floating.
+  globalThis.soproAnchor = (anchor, floating, placement, px, py) => {
+    const edge = 8;
+    const [prefer, align] = placement.split("-");
+    const place = () => {
+      const gap = floating.dataset.gap === undefined ? 6 : Number(floating.dataset.gap);
+      const a = anchor ? anchor.getBoundingClientRect()
+        : { left: px, right: px, top: py, bottom: py, width: 0, height: 0 };
+      // data-fit makes a list as wide as the control it belongs to.
+      if (floating.dataset.fit !== undefined) floating.style.width = a.width + "px";
+      const w = floating.offsetWidth, h = floating.offsetHeight;
+      const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+      const rtl = getComputedStyle(anchor || floating).direction === "rtl";
+      let side = prefer;
+      if (side === "start") side = rtl ? "right" : "left";
+      if (side === "end") side = rtl ? "left" : "right";
+      const vertical = side === "top" || side === "bottom";
+      const room = { top: a.top, bottom: vh - a.bottom, left: a.left, right: vw - a.right };
+      const need = vertical ? h + gap : w + gap;
+      const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" }[side];
+      if (room[side] < need && room[opposite] > room[side]) side = opposite;
+      // Along the side: centered, or from one edge of the anchor, and
+      // from the other edge when that one leaves the viewport.
+      // data-shift moves it past that edge, as the padding of a menu
+      // does to put its first item in line with the item that opens it.
+      const shift = Number(floating.dataset.shift || 0);
+      const along = (from, to, size, limit, edgeOf) => {
+        let at = from + (to - from - size) / 2;
+        if (edgeOf === "start") at = from + size > limit - edge && to - size >= edge ? to - size - shift : from + shift;
+        if (edgeOf === "end") at = to - size < edge && from + size <= limit - edge ? from + shift : to - size - shift;
+        return Math.max(edge, Math.min(at, limit - size - edge));
+      };
+      let x, y;
+      if (vertical) {
+        x = along(a.left, a.right, w, vw, rtl && align ? (align === "start" ? "end" : "start") : align);
+        y = side === "top" ? a.top - h - gap : a.bottom + gap;
+        y = Math.max(edge, Math.min(y, vh - h - edge));
+      } else {
+        x = side === "left" ? a.left - w - gap : a.right + gap;
+        x = Math.max(edge, Math.min(x, vw - w - edge));
+        y = along(a.top, a.bottom, h, vh, align);
+      }
+      floating.style.left = x + "px";
+      floating.style.top = y + "px";
+      // Where it was put is not always where it is: a scroll bar on the
+      // left (a page from right to left) or an ancestor with a transform
+      // moves the origin. What is off is taken back.
+      const at = floating.getBoundingClientRect();
+      if (Math.abs(at.left - x) > 0.5) floating.style.left = 2 * x - at.left + "px";
+      if (Math.abs(at.top - y) > 0.5) floating.style.top = 2 * y - at.top + "px";
+      floating.dataset.side = side;
+    };
+    // The top layer puts it above dialogs and outside any clipping
+    // ancestor; without it a fixed position does most of the job.
+    if (floating.showPopover) { try { floating.showPopover(); } catch {} }
+    place();
+    addEventListener("scroll", place, true);
+    addEventListener("resize", place);
+    return () => {
+      removeEventListener("scroll", place, true);
+      removeEventListener("resize", place);
+      if (floating.hidePopover) { try { floating.hidePopover(); } catch {} }
+    };
+  };
   // @end
   // Focus helpers that need more than one DOM call per element.
   const reachable = (el) => !el.closest("[inert]") && !el.matches(":disabled") &&
@@ -141,52 +214,6 @@
     // Scrolls el into view inside its scrolling ancestor, moving as little
     // as possible.
     reveal: (el) => el.scrollIntoView({ block: "nearest", inline: "nearest" }),
-    // Shows floating next to anchor and keeps it there while the page
-    // scrolls or resizes. placement is top, bottom, start or end; the
-    // opposite side is used when the preferred one has no room, and the
-    // result is kept inside the viewport. Returns the function that hides it.
-    anchor: (anchor, floating, placement) => {
-      const gap = 6, edge = 8;
-      const place = () => {
-        const a = anchor.getBoundingClientRect();
-        // data-fit makes a list as wide as the control it belongs to.
-        if (floating.dataset.fit !== undefined) floating.style.width = a.width + "px";
-        const w = floating.offsetWidth, h = floating.offsetHeight;
-        const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-        const rtl = getComputedStyle(anchor).direction === "rtl";
-        let side = placement;
-        if (side === "start") side = rtl ? "right" : "left";
-        if (side === "end") side = rtl ? "left" : "right";
-        const room = { top: a.top, bottom: vh - a.bottom, left: a.left, right: vw - a.right };
-        const need = side === "top" || side === "bottom" ? h + gap : w + gap;
-        const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" }[side];
-        if (room[side] < need && room[opposite] > room[side]) side = opposite;
-        let x, y;
-        if (side === "top" || side === "bottom") {
-          x = a.left + (a.width - w) / 2;
-          y = side === "top" ? a.top - h - gap : a.bottom + gap;
-        } else {
-          x = side === "left" ? a.left - w - gap : a.right + gap;
-          y = a.top + (a.height - h) / 2;
-        }
-        x = Math.max(edge, Math.min(x, vw - w - edge));
-        y = Math.max(edge, Math.min(y, vh - h - edge));
-        floating.style.left = x + "px";
-        floating.style.top = y + "px";
-        floating.dataset.side = side;
-      };
-      // The top layer puts it above dialogs and outside any clipping
-      // ancestor; without it a fixed position does most of the job.
-      if (floating.showPopover) { try { floating.showPopover(); } catch {} }
-      place();
-      addEventListener("scroll", place, true);
-      addEventListener("resize", place);
-      return () => {
-        removeEventListener("scroll", place, true);
-        removeEventListener("resize", place);
-        if (floating.hidePopover) { try { floating.hidePopover(); } catch {} }
-      };
-    },
   };
   const go = new Go();
   const load = async () => {

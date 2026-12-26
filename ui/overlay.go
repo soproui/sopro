@@ -24,9 +24,20 @@ type DropdownEl struct {
 	items   []Component
 	classes []string
 	label   string
+	end, up bool
 }
 
-// Dropdown returns a button that opens a menu of items below it.
+// floatMenu shows the menu in list beside anchor and keeps it there, for
+// as long as ctx lives. placement and gap are those of dom.Node.AnchorTo.
+func floatMenu(ctx *core.Context, list, anchor *html.Ref, placement string) {
+	n, ok := list.Node()
+	if a, has := anchor.Node(); ok && has {
+		ctx.OnCleanup(n.AnchorTo(a, placement))
+	}
+}
+
+// Dropdown returns a button that opens a menu of items below it, or above
+// it when there is no room below.
 //
 // Keyboard: Enter or Space opens the menu and focuses the first item; the
 // arrow keys, Home and End move between items and a letter goes to the next
@@ -37,11 +48,13 @@ func Dropdown(trigger Component, items ...Component) *DropdownEl {
 }
 
 // AlignEnd aligns the menu with the end edge of the button instead of the
-// start edge.
-func (d *DropdownEl) AlignEnd() *DropdownEl { return d.Class("sopro-dropdown--end") }
+// start edge. The menu still goes to the other edge when it would leave the
+// window.
+func (d *DropdownEl) AlignEnd() *DropdownEl { d.end = true; return d.Class("sopro-dropdown--end") }
 
-// Up opens the menu above the button.
-func (d *DropdownEl) Up() *DropdownEl { return d.Class("sopro-dropdown--up") }
+// Up opens the menu above the button, or below it when there is no room
+// above.
+func (d *DropdownEl) Up() *DropdownEl { d.up = true; return d.Class("sopro-dropdown--up") }
 
 // Label sets the accessible name of the button, for triggers without text.
 func (d *DropdownEl) Label(text string) *DropdownEl { d.label = text; return d }
@@ -91,14 +104,27 @@ func (d *DropdownEl) Mount(ctx *core.Context) dom.Node {
 				it[(i+len(it))%len(it)].Focus()
 			}
 		}
-		mctx.OnMount(func() { focusAt(0) })
+		mctx.OnMount(func() {
+			placement := "bottom"
+			if d.up {
+				placement = "top"
+			}
+			if d.end {
+				placement += "-end"
+			} else {
+				placement += "-start"
+			}
+			floatMenu(mctx, &list, &button, placement)
+			focusAt(0)
+		})
 		// A click anywhere outside closes the menu.
 		mctx.OnCleanup(dom.Root().On("click", func(e dom.Event) {
 			if n, ok := wrapper.Node(); ok && !e.TargetWithin(n) {
 				open.Set(false)
 			}
 		}))
-		el := html.Div(d.items...).Class("sopro-menu").Attr("role", "menu").Ref(&list)
+		el := html.Div(d.items...).Class("sopro-menu").Attr("role", "menu").
+			Attr("popover", "manual").Attr("data-gap", "4").Ref(&list)
 		if d.label != "" {
 			el.Attr("aria-label", d.label)
 		} else {

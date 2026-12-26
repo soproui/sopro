@@ -361,23 +361,29 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 /* @when sopro-dropdown sopro-menu */
 .sopro-dropdown { position: relative; display: inline-flex; }
 .sopro-dropdown-trigger { padding: 0 calc(var(--sopro-control-padding) * 0.6); }
+/* A menu is put beside its button by the bridge, in the top layer where
+   the browser has one, so that nothing around it clips it. */
 .sopro-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  inset-inline-start: 0;
+  position: fixed;
+  inset: auto;
   z-index: var(--sopro-z-menu);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  width: max-content;
   min-width: 180px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  margin: 0;
   padding: 4px;
+  overflow: auto;
+  color: var(--sopro-foreground);
   border: var(--sopro-border-width) solid var(--sopro-border);
   border-radius: var(--sopro-radius-md);
   background: var(--sopro-surface);
   box-shadow: var(--sopro-shadow-md);
 }
-.sopro-dropdown--end .sopro-menu { inset-inline-start: auto; inset-inline-end: 0; }
-.sopro-dropdown--up .sopro-menu { top: auto; bottom: calc(100% + 4px); }
+.sopro-menu[popover]:not(:popover-open) { display: none; }
 .sopro-menu-item {
   display: flex;
   align-items: center;
@@ -407,10 +413,8 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-submenu-trigger > svg:last-child { margin-inline-start: 1em; opacity: 0.7; }
 [dir="rtl"] .sopro-submenu-trigger > svg:last-child { transform: scaleX(-1); }
 .sopro-submenu-trigger[aria-expanded="true"] { background: var(--sopro-subtle); }
-.sopro-menu.sopro-menu--sub { top: -5px; bottom: auto; inset-inline-start: 100%; inset-inline-end: auto; }
 /* @when sopro-context */
 .sopro-context { -webkit-touch-callout: none; }
-.sopro-menu.sopro-context-menu { position: fixed; inset: 0 auto auto 0; }
 /* @when sopro-menubar */
 .sopro-menubar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .sopro-menubar-menu { position: relative; display: inline-flex; }

@@ -28,7 +28,7 @@ Not done from the audit: collision-aware placement for `Dropdown` (the new `Popo
 | Forms | `Combobox` (with `Search` for remote options), `MultiSelect`, `DatePicker`, `NumberInput`, `CurrencyInput`, `NewFieldFunc`, `NewListField`, `NotEmpty` |
 | Navigation | `Tree` |
 
-Floating elements (`Popover`, `Tooltip`, the list of a combobox, the calendar) use the browser's popover top layer when it exists, so they are not clipped by scrolling ancestors and sit above dialogs. Their position is computed in the bridge: preferred side, the opposite one when there is no room, kept inside the viewport, followed on scroll and resize.
+Floating elements (`Popover`, `Tooltip`, the list of a combobox, the calendar and, since v0.3, every menu) use the browser's popover top layer when it exists, so they are not clipped by scrolling ancestors and sit above dialogs. Their position is computed in the bridge: preferred side, the opposite one when there is no room, kept inside the viewport, followed on scroll and resize.
 
 Pinned columns of the grid are positioned with offsets measured in the browser, because the automatic table layout does not give a column exactly the width it was asked for.
 

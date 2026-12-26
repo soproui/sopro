@@ -378,14 +378,26 @@ func (n Node) TrackPins() (release func()) {
 
 // AnchorTo shows n, which must have the attribute popover="manual", next to
 // anchor and keeps it there while the page scrolls or resizes. placement is
-// "top", "bottom", "start" or "end"; the opposite side is used when there is
-// no room. The returned function hides n and stops following.
+// a side, "top", "bottom", "start" or "end", which centers n on that side of
+// the anchor, or a side and an edge of the anchor to line n up with, such
+// as "bottom-start" for a menu under its button and "end-start" for a menu
+// beside its item. The other side and the other edge are used when there
+// is no room. The attribute data-gap of n is the distance between the two,
+// in pixels (6 without it), and data-shift moves n past the edge it is
+// lined up with. The returned function hides n and stops
+// following.
 func (n Node) AnchorTo(anchor Node, placement string) (release func()) {
-	helper := js.Global().Get("soproDom")
-	if !helper.Truthy() {
-		return func() {}
-	}
-	undo := helper.Call("anchor", anchor.v, n.v, placement)
+	return n.anchor(placement, anchor.v, 0, 0)
+}
+
+// AnchorAt is AnchorTo for a point of the viewport in place of an element,
+// as for a menu opened where the user clicked.
+func (n Node) AnchorAt(x, y int, placement string) (release func()) {
+	return n.anchor(placement, js.Null(), x, y)
+}
+
+func (n Node) anchor(placement string, anchor js.Value, x, y int) (release func()) {
+	undo := js.Global().Call("soproAnchor", anchor, n.v, placement, x, y)
 	return func() {
 		if undo.Truthy() {
 			undo.Invoke()
