@@ -66,7 +66,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 | `client` | JSON requests with cancellation, a timeout and typed errors; `Resource`, a reactive asynchronous load; upload with progress and download |
 | `json` | Reflection-free JSON with explicit codecs |
 | `bridge` | The bootstrap script shipped with every app, without the parts the app does not use (vanilla JS) |
-| `cmd/sopro` | `new`, `dev`, `build`, `serve`, `size`, `audit`, `test`, `bench` and `version` commands |
+| `cmd/sopro` | `new`, `dev`, `build`, `serve`, `size`, `audit`, `generate`, `test`, `bench` and `version` commands |
 | `docs/site` | The tutor |
 | `examples` | `counter` (low-level baseline), `hello`, `layout`, `admin`, `crud`, `reference` (the reference application) and `api` (the backend the last two talk to) |
 | `benchmarks`, `tests/browser` | Engine benchmark and size probes; tests in real browsers (Chrome, Firefox, Safari) |

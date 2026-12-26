@@ -285,7 +285,25 @@ list.Err()`),
 			),
 		),
 		section("JSON without reflection",
-			prose("The standard `encoding/json` adds about 260 KB of compressed WebAssembly under TinyGo, so Sopro has its own small codec. Each type says how it is read and written:"),
+			prose("The standard `encoding/json` adds about 260 KB of compressed WebAssembly under TinyGo, so Sopro has its own small codec, with no reflection: each type has a method that reads it and one that writes it. `sopro generate codec` writes them for the types that ask:"),
+			code(`
+//go:generate sopro generate codec
+
+//sopro:json
+type Customer struct {
+    ID          int    `+"`json:\",decode\"`"+`  // read, never sent
+    Name, Email string
+    TotalCents  int                       // "total_cents" in JSON
+    Orders      []Order `+"`json:\"recent_orders\"`"+`
+}`),
+			list(
+				"`//sopro:json` above a struct asks for both methods; `//sopro:json decode` or `encode` for one.",
+				"A field is named in JSON after its Go name, in snake case: `CustomerID` is `customer_id`. A `json` tag gives another name, and `json:\"-\"` leaves the field out.",
+				"After the name, `decode` is for a field that is only read, `encode` for one that is only sent, and `omitempty` leaves an empty value out of what is sent.",
+				"Strings, booleans, numbers and types named after them, structs with codecs, pointers (`null`) and slices of all of these are written. The fields of an embedded struct are members of the same object.",
+				"The command writes `name_json.go` beside `name.go`; keep it in the repository. `sopro generate codec -check` fails when it is out of date, for a pipeline.",
+			),
+			prose("A map, a date or anything else the generator refuses is written by hand, in a type without the mark. This is what the generator writes, and what one would write:"),
 			code(`
 func (c *Customer) DecodeJSON(d *json.Decoder) {
     d.Object(func(key string) {
@@ -303,7 +321,7 @@ func (c Customer) EncodeJSON(e *json.Encoder) {
         e.Key("name").String(c.Name)
     })
 }`),
-			prose("Unread keys are skipped, and the first error stops the decoder, so codecs carry no error handling. Writing them by hand is the price for now; a generator is planned."),
+			prose("Unread keys are skipped, and the first error stops the decoder, so codecs carry no error handling."),
 		),
 	)
 }

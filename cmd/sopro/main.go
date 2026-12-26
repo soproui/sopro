@@ -15,6 +15,7 @@ Usage:
   sopro serve [-addr 127.0.0.1:8080] [-base /] [dir]
   sopro size  [-json] [-budget-kb N] [dir]
   sopro audit [dir]
+  sopro generate codec [-check] [package]
   sopro test  [-browser] [go test arguments]
   sopro bench [-compilers tinygo,go] [-browser chrome] [-runs 5] [-o results.json]
   sopro version
@@ -43,6 +44,8 @@ func main() {
 		err = cmdServe(os.Args[2:])
 	case "size":
 		err = cmdSize(os.Args[2:])
+	case "generate":
+		err = cmdGenerate(os.Args[2:])
 	case "version", "-v", "--version":
 		cmdVersion()
 	case "help", "-h", "--help":

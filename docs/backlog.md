@@ -18,7 +18,7 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 - CSS selection markers that cannot be matched by a longer class name.
 - Tests for the icons (every icon renders, is hidden from assistive technology, has a unique name).
 - Typed builders: decide whether chained setters keep returning the concrete type or move to options, before the API is frozen.
-- A JSON codec generator.
+- JSON codecs for maps and dates.
 
 ## Components
 

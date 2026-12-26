@@ -215,7 +215,7 @@ func orderPage(id int) ui.Component {
 		change := func() {
 			to := next.Get()
 			busy.Set(true)
-			cancel = client.Send(api, "POST", path+"/status", statusChange(to), func(o OrderDetail, err error) {
+			cancel = client.Send(api, "POST", path+"/status", statusChange{to}, func(o OrderDetail, err error) {
 				cancel = nil
 				busy.Set(false)
 				if err != nil {

@@ -148,6 +148,7 @@ func commandLine() ui.Component {
 				"`sopro version` says which release the command is.",
 				"`sopro size [dir]` reports raw, Gzip and Brotli sizes per file. `-budget-kb` turns it into a check.",
 				"`sopro audit [dir]` verifies that the output holds only what Sopro generates.",
+				"`sopro generate codec [package]` writes the JSON codecs of the types marked with `//sopro:json`. `-check` writes nothing and fails when they are out of date.",
 				"`sopro test` runs the native tests.",
 				"`sopro bench` runs the benchmark scenarios in a real browser.",
 			),
