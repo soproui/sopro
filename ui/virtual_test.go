@@ -125,6 +125,7 @@ func TestDataGridVirtual(t *testing.T) {
 		ui.GridColumn[vrow]{Title: "ID", Cell: func(r vrow) ui.Component { return ui.Text(strconv.Itoa(r.ID)) }},
 	).Selection(sel).Cards().Detail(func(vrow) ui.Component { return ui.Text("detail") }).Caption("Customers"),
 		40, ui.Px(400)))
+	n = first(t, n, "sopro-datagrid-wrap")
 	n.SetExtent(800, 400)
 	n.SetScrollTop(0)
 

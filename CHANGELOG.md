@@ -48,8 +48,30 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - The tutor has the pages Network and Storage, and Data and JSON documents
   every method, forms and trying again.
 
+- `DataGrid`: `Toolbar(...)` and `Footer(...)` put the tools of a list and
+  its pages inside the frame of the grid; `Striped()` tints every other row,
+  `Lines()` draws a line between the columns, `MaxHeight(length)` makes the
+  rows scroll under titles that stay.
+- `ui.Pager(page, pages)`, the pages of a long list as a management system
+  shows them: first, previous, numbers, next and last; `Items(count, size)`
+  adds the text "1 - 15 of 77 items" and `Sizes(size, options...)` the choice
+  of the size of a page. `Pagination` stays the small one. `ui.PageSlots` is
+  the rule behind the numbers. The locale gained `FirstPage`, `LastPage`,
+  `ItemsPerPage`, `PageNumber` and `ItemsOf`.
+- `icons.FirstPage()` and `icons.LastPage()`.
+
 ### Changed
 
+- The default theme looks like a management system: cooler neutral colors in
+  both schemes, corners of 4px instead of 8px (`--sopro-radius-md`), and
+  rows of tables 4px shorter. The primary color is unchanged. An application
+  that wants the look of before sets `--sopro-radius-md: 8px` and the colors
+  it had; the splash screen follows the new colors.
+- `DataGrid` is rendered inside a frame, `div.sopro-datagrid-frame`, which
+  holds the border; the scrolling container is its child and keeps the
+  classes given with `Class`. Every sortable title shows a faint mark before
+  it is used. A busy grid shows a turning ring over veiled rows instead of
+  dimming them.
 - The tutor is described by one catalog of pages, from which the menu, the routes, the breadcrumbs, the previous and next links and the page of the library come. Its menu has seven parts that open and close (Start, Fundamentals, Layout and looks, Building applications, Library, Recipes, Reference), opens the part of the current page and remembers the others; the library is listed by category. Every page says where it is, and a page with sections lists them beside the text on a wide screen, each with an address of its own.
 - The tutor starts with a shorter first page (what Sopro is, an example, what the examples weigh, where to go) and a path of eleven lessons, each with code that runs on the page: what Sopro is, the environment, a first interface, layout, state, forms, navigation, a server, looks, what comes next and publishing. The task list of the tutorial is the practice in the middle of it. "Getting started" became lessons 2, 3 and 11 and the page "Build and hosting" of the reference; `/start` leads to lesson 2. A page of the library says which package it is about.
 - Code in the tutor looks like an editor: a dark background in both schemes, a header with the language or the file, and one color for each kind of word, in Go, JSON, HTML, CSS, a terminal, SQL and JavaScript. The words are told apart by a small tokenizer of the tutor (`internal/highlight`), not by a library; the code of a playground is colored again as it changes. What the button copies is the source, to the space.

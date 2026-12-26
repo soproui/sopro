@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -399,5 +400,117 @@ func TestConfirmDialog(t *testing.T) {
 	n.ByClass("sopro-btn")[2].Click()
 	if open.Get() || confirmed != 1 || n.HasAttr("open") {
 		t.Fatalf("confirm: open=%v confirmed=%d", open.Get(), confirmed)
+	}
+}
+
+func TestPageSlots(t *testing.T) {
+	for _, c := range []struct {
+		current, total int
+		want           string
+	}{
+		{1, 1, "1"},
+		{3, 7, "1 2 3 4 5 6 7"},
+		{1, 8, "1 2 3 4 5 … 8"},
+		{4, 8, "1 2 3 4 5 … 8"},
+		{5, 8, "1 … 4 5 6 7 8"},
+		{8, 8, "1 … 4 5 6 7 8"},
+		{10, 20, "1 … 9 10 11 … 20"},
+		{17, 20, "1 … 16 17 18 19 20"},
+	} {
+		var got []string
+		for _, n := range ui.PageSlots(c.current, c.total) {
+			if n == 0 {
+				got = append(got, "…")
+			} else {
+				got = append(got, strconv.Itoa(n))
+			}
+		}
+		if s := strings.Join(got, " "); s != c.want {
+			t.Errorf("PageSlots(%d, %d) = %s, want %s", c.current, c.total, s, c.want)
+		}
+	}
+}
+
+func TestPaginationWithNumbersEndsSizesAndItems(t *testing.T) {
+	page, pages := reactive.NewSignal(1), reactive.NewSignal(6)
+	size, count := reactive.NewSignal(15), reactive.NewSignal(77)
+	n := render(t, ui.Pager(page, pages).Sizes(size, 15, 30, 60).Items(count, size))
+	numbers := func() string {
+		var out []string
+		for _, b := range n.ByClass("sopro-pagination-page") {
+			text := b.Text()
+			if b.Attr("aria-current") == "page" {
+				text = "[" + text + "]"
+			}
+			out = append(out, text)
+		}
+		return strings.Join(out, " ")
+	}
+	items := func() string { return first(t, n, "sopro-pagination-items").Text() }
+	if numbers() != "[1] 2 3 4 5 6" || items() != "1 - 15 of 77 items" {
+		t.Fatalf("at the start: %s; %s", numbers(), items())
+	}
+	if got := first(t, n, "sopro-pagination-page").Attr("aria-label"); got != "Page 1" {
+		t.Fatalf("name of a page = %q", got)
+	}
+	buttons := n.ByClass("sopro-btn")
+	if len(buttons) != 4 || buttons[0].Attr("aria-label") != "First page" || buttons[3].Attr("aria-label") != "Last page" {
+		t.Fatalf("buttons: %s", n.HTML())
+	}
+	if !buttons[0].BoolProp("disabled") || buttons[3].BoolProp("disabled") {
+		t.Fatal("on the first page, the first is off and the last is on")
+	}
+	n.ByClass("sopro-pagination-page")[3].Dispatch("click", dom.Event{})
+	if page.Get() != 4 || numbers() != "1 2 3 [4] 5 6" || items() != "46 - 60 of 77 items" {
+		t.Fatalf("after a number: page %d; %s; %s", page.Get(), numbers(), items())
+	}
+	n.ByClass("sopro-btn")[3].Dispatch("click", dom.Event{})
+	if page.Get() != 6 || items() != "76 - 77 of 77 items" {
+		t.Fatalf("the last page: %d; %s", page.Get(), items())
+	}
+	// Another size starts over.
+	choice := first(t, n, "sopro-pagination-size").ChildNodes()[0]
+	choice.Dispatch("change", dom.Event{TargetValue: "30"})
+	pages.Set(3)
+	if size.Get() != 30 || page.Get() != 1 || numbers() != "[1] 2 3" || items() != "1 - 30 of 77 items" {
+		t.Fatalf("after a size: size %d, page %d; %s; %s", size.Get(), page.Get(), numbers(), items())
+	}
+	count.Set(0)
+	pages.Set(1)
+	if items() != "No items" {
+		t.Fatalf("an empty list: %s", items())
+	}
+	// The sentence is still there for who hears the page.
+	if status := first(t, n, "sopro-pagination-status"); !status.HasClass("sopro-sr-only") || status.Text() != "Page 1 of 1" {
+		t.Fatalf("status = %s", status.HTML())
+	}
+}
+
+func TestDataGridFrameHoldsItsBands(t *testing.T) {
+	rows := reactive.NewSignalFunc(gridRows(3), nil)
+	busy := reactive.NewSignal(false)
+	n := render(t, ui.DataGrid(rows, func(r gridRow) int { return r.ID }, gridCols()...).
+		Toolbar(ui.Text("tools")).Footer(ui.Text("pages")).Striped().Lines().MaxHeight(ui.Px(300)).Busy(busy))
+	kids := n.ChildNodes()
+	if !n.HasClass("sopro-datagrid-frame") || len(kids) != 3 ||
+		!kids[0].HasClass("sopro-datagrid-bar--top") || !kids[1].HasClass("sopro-datagrid-wrap") || !kids[2].HasClass("sopro-datagrid-bar--bottom") {
+		t.Fatalf("frame = %s", n.HTML())
+	}
+	wrap := kids[1]
+	for _, class := range []string{"sopro-datagrid--striped", "sopro-datagrid--lines", "sopro-datagrid--scroll"} {
+		if !wrap.HasClass(class) {
+			t.Fatalf("no %s: %s", class, strings.SplitN(wrap.HTML(), ">", 2)[0])
+		}
+	}
+	if !strings.Contains(styleOf(wrap), "max-height: 300px") {
+		t.Fatalf("style = %s", styleOf(wrap))
+	}
+	busy.Set(true)
+	if !n.HasClass("is-busy") {
+		t.Fatal("a busy grid says so on its frame")
+	}
+	plain := render(t, ui.DataGrid(rows, func(r gridRow) int { return r.ID }, gridCols()...))
+	if len(plain.ChildNodes()) != 1 {
+		t.Fatalf("a grid without bands has only its table: %s", plain.HTML())
 	}
 }

@@ -262,6 +262,7 @@ func TestEndlessRows(t *testing.T) {
 			ui.GridColumn[int]{Title: "N", Cell: func(n int) ui.Component { return ui.Text(fmt.Sprint(n)) }},
 		), list, ui.Px(200))
 	}))
+	wrap = first(t, wrap, "sopro-datagrid-wrap")
 	dom.Advance(0)
 	srv.answer()
 	dom.Advance(0)

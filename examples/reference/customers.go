@@ -226,13 +226,11 @@ func customersPage() ui.Component {
 				core.If(failed, core.Func(func(*core.Context) ui.Component {
 					return errorBox(list.Err(), list.Reload)
 				}), nil),
-				grid,
-				ui.HBox(
+				grid.Striped().Footer(
 					ui.TextFunc(list.Count(), func(total int) string { return count(total, "customer", "customers") }).
 						Muted().Attr(testID("total")),
-					ui.Spacer(),
-					ui.Pagination(page, pages),
-				).Align(ui.AlignCenter).Gap(12).Wrap(),
+					ui.Pager(page, pages),
+				),
 			).Class("sopro-v").Gap(16),
 			ui.ConfirmDialog(confirming, "Delete customer?", remove,
 				ui.TextFunc(target, func(c Customer) string {

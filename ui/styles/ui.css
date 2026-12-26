@@ -9,12 +9,12 @@
 :root {
   --sopro-primary: #0f766e;
   --sopro-primary-foreground: #ffffff;
-  --sopro-background: #f6f6f7;
+  --sopro-background: #f2f4f7;
   --sopro-surface: #ffffff;
-  --sopro-foreground: #18181b;
-  --sopro-muted: #6b6b76;
-  --sopro-subtle: #ededf0;
-  --sopro-border: #e0e0e6;
+  --sopro-foreground: #111827;
+  --sopro-muted: #5b6472;
+  --sopro-subtle: #e8ecf1;
+  --sopro-border: #d3d9e1;
   --sopro-danger: #b91c1c;
   --sopro-success: #15803d;
   --sopro-warning: #a16207;
@@ -28,7 +28,7 @@
   --sopro-font-weight-medium: 500;
   --sopro-font-weight-bold: 600;
 
-  --sopro-radius-md: 8px;
+  --sopro-radius-md: 4px;
   --sopro-border-width: 1px;
   --sopro-density: 1;
   --sopro-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
@@ -54,12 +54,12 @@ body { margin: 0; }
 [data-sopro-scheme="dark"] {
   --sopro-primary: #2dd4bf;
   --sopro-primary-foreground: #06201d;
-  --sopro-background: #0f0f11;
-  --sopro-surface: #19191c;
-  --sopro-foreground: #f1f1f3;
-  --sopro-muted: #a0a0ab;
-  --sopro-subtle: #27272b;
-  --sopro-border: #34343a;
+  --sopro-background: #0e1116;
+  --sopro-surface: #171b22;
+  --sopro-foreground: #eef1f5;
+  --sopro-muted: #9aa4b2;
+  --sopro-subtle: #232936;
+  --sopro-border: #323a48;
   --sopro-danger: #f87171;
   --sopro-success: #4ade80;
   --sopro-warning: #facc15;
@@ -952,7 +952,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-table-wrap { overflow-x: auto; }
 .sopro-table { width: 100%; border-collapse: collapse; }
 .sopro-table th, .sopro-table td {
-  padding: calc(10px * var(--sopro-density)) calc(12px * var(--sopro-density));
+  padding: calc(8px * var(--sopro-density)) calc(12px * var(--sopro-density));
   border-bottom: var(--sopro-border-width) solid var(--sopro-border);
   text-align: start;
   vertical-align: middle;
@@ -983,6 +983,24 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 }
 .sopro-sort:hover { color: var(--sopro-foreground); }
 .sopro-sort-mark { width: 0; height: 0; border: 4px solid transparent; opacity: 0; }
+/* A title that sorts says so before it is used: two faint marks. */
+.sopro-sort-mark { position: relative; }
+th:not([aria-sort="ascending"], [aria-sort="descending"]) > .sopro-sort > .sopro-sort-mark {
+  border-width: 0 4px 4px;
+  border-bottom-color: currentColor;
+  margin-block-end: 6px;
+  opacity: 0.3;
+}
+th:not([aria-sort="ascending"], [aria-sort="descending"]) > .sopro-sort > .sopro-sort-mark::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: -4px;
+  border: 4px solid transparent;
+  border-top-color: currentColor;
+  border-bottom-width: 0;
+}
+th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 [aria-sort="ascending"] .sopro-sort-mark { border-bottom-color: currentColor; border-top-width: 0; opacity: 1; }
 [aria-sort="descending"] .sopro-sort-mark { border-top-color: currentColor; border-bottom-width: 0; opacity: 1; }
 [aria-sort="ascending"] .sopro-sort, [aria-sort="descending"] .sopro-sort { color: var(--sopro-foreground); }
@@ -1392,13 +1410,75 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 /* @when sopro-datagrid */
 /* A grid is a piece of a system: it has a frame, and its titles are a solid
    band that the rows pass under. */
-.sopro-datagrid-wrap {
+.sopro-datagrid-frame {
   --sopro-datagrid-head: color-mix(in srgb, var(--sopro-subtle) 91%, var(--sopro-foreground));
   --sopro-datagrid-line: color-mix(in srgb, var(--sopro-border) 82%, var(--sopro-foreground));
-  box-sizing: border-box;
+  --sopro-datagrid-stripe: color-mix(in srgb, var(--sopro-subtle) 62%, var(--sopro-datagrid-background, var(--sopro-surface)));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
   border: var(--sopro-border-width) solid var(--sopro-datagrid-line);
   border-radius: var(--sopro-radius-md);
   background: var(--sopro-datagrid-background, var(--sopro-surface));
+}
+.sopro-datagrid-wrap { box-sizing: border-box; flex: 1 1 auto; min-height: 0; }
+.sopro-datagrid-frame:has(> .sopro-datagrid--cards.is-cards) { overflow: visible; border: 0; border-radius: 0; background: none; }
+/* What stands above and below the rows inside the frame: the tools of the
+   list and its pages. */
+.sopro-datagrid-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: calc(8px * var(--sopro-density)) calc(12px * var(--sopro-density));
+  background: color-mix(in srgb, var(--sopro-datagrid-head) 55%, var(--sopro-datagrid-background, var(--sopro-surface)));
+}
+.sopro-datagrid-bar--top { border-bottom: var(--sopro-border-width) solid var(--sopro-datagrid-line); }
+.sopro-datagrid-bar--bottom { border-top: var(--sopro-border-width) solid var(--sopro-datagrid-line); }
+.sopro-datagrid-bar > .sopro-pagination { flex: 1 1 auto; }
+.sopro-datagrid-frame:has(> .sopro-datagrid--cards.is-cards) > .sopro-datagrid-bar {
+  margin-block: 0 12px;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-md);
+}
+.sopro-datagrid-frame:has(> .sopro-datagrid--cards.is-cards) > .sopro-datagrid-bar--bottom { margin-block: 12px 0; }
+/* Rows that alternate, lines between the columns, and a height the rows
+   scroll in under titles that stay. */
+.sopro-datagrid--striped .sopro-datagrid > tbody.sopro-datagrid-row:nth-of-type(even) > tr:first-child > td { background: var(--sopro-datagrid-stripe); }
+.sopro-datagrid--lines .sopro-datagrid > tbody.sopro-datagrid-row > tr:first-child > td + td { border-inline-start: var(--sopro-border-width) solid var(--sopro-border); }
+.sopro-datagrid--scroll { overflow: auto; overscroll-behavior: contain; }
+.sopro-datagrid--scroll thead { position: sticky; inset-block-start: 0; z-index: 2; }
+.sopro-datagrid--scroll tfoot { position: sticky; inset-block-end: 0; z-index: 2; }
+.sopro-datagrid--scroll :is(thead, tfoot) .sopro-cell--pin { z-index: 3; }
+/* Busy: the rows wait under a veil, and a ring turns over them. */
+.sopro-datagrid-frame.is-busy::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: color-mix(in srgb, var(--sopro-datagrid-background, var(--sopro-surface)) 45%, transparent);
+}
+.sopro-datagrid-frame.is-busy::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - 14px);
+  inset-inline-start: calc(50% - 14px);
+  z-index: 5;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 3px solid color-mix(in srgb, var(--sopro-primary) 25%, transparent);
+  border-top-color: var(--sopro-primary);
+  border-radius: 50%;
+  animation: sopro-datagrid-turn 0.8s linear infinite;
+}
+.sopro-datagrid-frame.is-busy .sopro-table[aria-busy="true"] tbody { opacity: 1; }
+@keyframes sopro-datagrid-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .sopro-datagrid-frame.is-busy::after { animation-duration: 2.4s; }
 }
 .sopro-datagrid { border-collapse: separate; border-spacing: 0; }
 .sopro-datagrid th, .sopro-datagrid td { box-sizing: border-box; }
@@ -1422,10 +1502,12 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 .sopro-datagrid thead .sopro-cell--pin { z-index: 2; }
 .sopro-datagrid .sopro-cell--pin-start { border-inline-end: var(--sopro-border-width) solid var(--sopro-border); }
 .sopro-datagrid .sopro-cell--pin-end { border-inline-start: var(--sopro-border-width) solid var(--sopro-border); }
-.sopro-datagrid tbody tr:hover .sopro-cell--pin {
-  background: color-mix(in srgb, var(--sopro-subtle) 50%, var(--sopro-datagrid-background, var(--sopro-surface)));
+.sopro-datagrid tbody tr:hover .sopro-cell--pin,
+.sopro-datagrid--striped .sopro-datagrid > tbody.sopro-datagrid-row > tr:first-child:hover > td {
+  background: color-mix(in srgb, var(--sopro-subtle) 70%, var(--sopro-datagrid-background, var(--sopro-surface)));
 }
 .sopro-datagrid .sopro-cell--utility { width: 44px; padding-inline: 8px; text-align: center; }
+.sopro-datagrid--striped .sopro-datagrid > tbody.sopro-datagrid-row.is-selected > tr:first-child > td,
 .sopro-datagrid .sopro-datagrid-row.is-selected td {
   background: color-mix(in srgb, var(--sopro-primary) 9%, var(--sopro-datagrid-background, var(--sopro-surface)));
 }
@@ -1470,7 +1552,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 }
 .sopro-datagrid tbody:has(+ tfoot) tr:last-child td { border-bottom: 0; }
 /* The card layout: Go sets is-cards on narrow viewports, or always. */
-.sopro-datagrid--cards.is-cards { overflow-x: visible; border: 0; border-radius: 0; background: none; }
+.sopro-datagrid--cards.is-cards { overflow-x: visible; }
 .sopro-datagrid--cards.is-cards .sopro-datagrid { display: block; min-width: 0 !important; }
 .sopro-datagrid--cards.is-cards thead, .sopro-datagrid--cards.is-cards tfoot { display: block; }
 .sopro-datagrid--cards.is-cards :is(thead, tfoot) td:empty { display: none; }
@@ -1523,8 +1605,43 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; }
 
 /* ---- Pagination and empty state ---- */
 /* @when sopro-pagination sopro-empty */
-.sopro-pagination { display: flex; align-items: center; gap: 8px; }
+.sopro-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sopro-pagination-status { color: var(--sopro-muted); font-variant-numeric: tabular-nums; }
+.sopro-pagination-pages { display: flex; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.sopro-pagination-page {
+  box-sizing: border-box;
+  min-width: calc(28px * var(--sopro-density));
+  height: calc(28px * var(--sopro-density));
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--sopro-radius-sm);
+  background: none;
+  color: var(--sopro-foreground);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.sopro-pagination-page:hover { background: var(--sopro-subtle); }
+.sopro-pagination-page:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 1px; }
+.sopro-pagination-page[aria-current="page"] {
+  background: color-mix(in srgb, var(--sopro-primary) 16%, transparent);
+  color: color-mix(in srgb, var(--sopro-primary) 70%, var(--sopro-foreground));
+  font-weight: var(--sopro-font-weight-bold);
+}
+.sopro-pagination-gap { min-width: 20px; color: var(--sopro-muted); text-align: center; }
+.sopro-pagination-size { display: inline-flex; align-items: center; gap: 8px; color: var(--sopro-muted); }
+.sopro-pagination-size > select {
+  box-sizing: border-box;
+  height: calc(28px * var(--sopro-density));
+  padding: 0 6px;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-sm);
+  background: var(--sopro-surface);
+  color: var(--sopro-foreground);
+  font: inherit;
+}
+.sopro-pagination-size > select:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 1px; }
+.sopro-pagination-items { margin-inline-start: auto; color: var(--sopro-muted); font-variant-numeric: tabular-nums; }
 .sopro-empty {
   display: flex;
   flex-direction: column;

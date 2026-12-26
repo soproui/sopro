@@ -86,14 +86,14 @@ scenario(async () => {
 
   // ---- Theme at runtime: only CSS custom properties change ----
   const primaryButton = q("open-dialog"), card = q("appearance");
-  equal(style(html).backgroundColor, "rgb(246, 246, 247)", "light background");
+  equal(style(html).backgroundColor, "rgb(242, 244, 247)", "light background");
   q("scheme-dark").click();
-  equal(style(html).backgroundColor, "rgb(15, 15, 17)", "dark background");
-  equal(style(card).backgroundColor, "rgb(25, 25, 28)", "dark surface");
+  equal(style(html).backgroundColor, "rgb(14, 17, 22)", "dark background");
+  equal(style(card).backgroundColor, "rgb(23, 27, 34)", "dark surface");
   await a11ySettled("layout 1, dark scheme");
   q("scheme-system").click();
   equal(style(html).backgroundColor,
-    matchMedia("(prefers-color-scheme: dark)").matches ? "rgb(15, 15, 17)" : "rgb(246, 246, 247)",
+    matchMedia("(prefers-color-scheme: dark)").matches ? "rgb(14, 17, 22)" : "rgb(242, 244, 247)",
     "system scheme follows the OS");
   q("scheme-light").click();
   // Colors have a transition: they are checked when it has ended.
@@ -111,7 +111,7 @@ scenario(async () => {
   q("radius-16").click();
   equal(style(card).borderTopLeftRadius, "24px", "round corners (large radius derives from the token)");
   q("radius-default").click();
-  equal(style(card).borderTopLeftRadius, "12px", "default corners");
+  equal(style(card).borderTopLeftRadius, "6px", "default corners");
   q("density-compact").click();
   assert(close(rect(primaryButton).height, 36 * 0.85, 0.1), "compact control height");
   q("density-comfortable").click();

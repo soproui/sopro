@@ -70,7 +70,9 @@ scenario(async () => {
   found()[0].click();
   await until(() => title(d) === "File upload", "a result opens its page");
   equal(w.location.pathname + w.location.hash, base + "/#/ui/upload", "after the #");
-  await until(() => Math.abs(d.getElementById("properties").getBoundingClientRect().top) < 120, "and scrolls to its section");
+  // The section is the last of its page: it goes to the top, or as far as the page scrolls.
+  const atEnd = () => w.scrollY + w.innerHeight >= d.documentElement.scrollHeight - 2;
+  await until(() => w.scrollY > 0 && (Math.abs(d.getElementById("properties").getBoundingClientRect().top) < 120 || atEnd()), "and scrolls to its section");
   f.remove();
 
   f = await loadFrame(1100, base + "/#/nowhere", "page-title");

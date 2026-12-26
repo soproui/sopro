@@ -164,6 +164,11 @@ type GridEl[T comparable, K comparable] struct {
 	expand      string
 	expanded    map[K]*reactive.Signal[bool]
 	hidden      *reactive.Signal[string]
+	toolbar     []Component
+	footer      []Component
+	striped     bool
+	lines       bool
+	maxHeight   Length
 
 	// Virtual rows: set by VirtualRows, so that a grid without them does
 	// not carry their code.
@@ -225,6 +230,37 @@ func (g *GridEl[T, K]) Busy(v reactive.Value[bool]) *GridEl[T, K] { g.busy = v; 
 
 // Sort connects the sortable column headers to s, as in Table.
 func (g *GridEl[T, K]) Sort(s *reactive.Signal[SortBy]) *GridEl[T, K] { g.sort = s; return g }
+
+// Toolbar puts what works on the list above its titles, inside the frame
+// of the grid: a search, the buttons that add or export, the chooser of
+// columns.
+//
+//	grid.Toolbar(ui.FilterText(view.Search(), "Search"), ui.Spacer(), ui.Button("New order"))
+func (g *GridEl[T, K]) Toolbar(children ...Component) *GridEl[T, K] {
+	g.toolbar = children
+	return g
+}
+
+// Footer puts what closes the list under its rows, inside the frame of the
+// grid; the pages, most of the time:
+//
+//	grid.Footer(ui.Pager(view.Page(), view.Pages()).Items(view.Count(), view.PageSize()))
+func (g *GridEl[T, K]) Footer(children ...Component) *GridEl[T, K] {
+	g.footer = children
+	return g
+}
+
+// Striped tints every other row, which helps the eye follow a wide one.
+func (g *GridEl[T, K]) Striped() *GridEl[T, K] { g.striped = true; return g }
+
+// Lines draws a line between the columns of the rows, as the titles have.
+func (g *GridEl[T, K]) Lines() *GridEl[T, K] { g.lines = true; return g }
+
+// MaxHeight keeps the grid at most this tall: past it the rows scroll
+// under the titles, which stay in place, as the totals do. It has no
+// effect on a grid of cards, nor with VirtualRows or EndlessRows, which
+// have a height of their own.
+func (g *GridEl[T, K]) MaxHeight(l Length) *GridEl[T, K] { g.maxHeight = l; return g }
 
 // Class adds CSS classes to the scrolling container of the grid.
 func (g *GridEl[T, K]) Class(names ...string) *GridEl[T, K] {
@@ -458,6 +494,27 @@ func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 	})).Class("sopro-table-wrap", "sopro-datagrid-wrap").Class(g.classes...)
 	if g.frame != nil {
 		g.frame(wrap, v)
+	} else if g.maxHeight != "" {
+		wrap.Class("sopro-datagrid--scroll").Style("max-height", string(g.maxHeight))
+	}
+	if g.striped {
+		wrap.Class("sopro-datagrid--striped")
+	}
+	if g.lines {
+		wrap.Class("sopro-datagrid--lines")
+	}
+	// The frame holds the table between what the application puts above
+	// and below it.
+	frame := html.Div().Class("sopro-datagrid-frame")
+	if len(g.toolbar) > 0 {
+		frame.Add(html.Div(g.toolbar...).Class("sopro-datagrid-bar", "sopro-datagrid-bar--top"))
+	}
+	frame.Add(wrap)
+	if len(g.footer) > 0 {
+		frame.Add(html.Div(g.footer...).Class("sopro-datagrid-bar", "sopro-datagrid-bar--bottom"))
+	}
+	if g.busy != nil {
+		frame.BindClass("is-busy", g.busy)
 	}
 	if g.cards && g.body == nil {
 		// The card layout is a class, so that it can also be always on.
@@ -471,7 +528,7 @@ func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 			wrap.BindClass("is-cards", narrow)
 		}
 	}
-	return wrap.Mount(ctx)
+	return frame.Mount(ctx)
 }
 
 func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {

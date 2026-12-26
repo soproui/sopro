@@ -63,6 +63,12 @@ func Users() core.Component {
 		"M16 4.3a3.5 3.5 0 0 1 0 6.4", "M18 14.5a6.5 6.5 0 0 1 3.5 5.5")
 }
 
+// FirstPage points left at a bar: the first of a series.
+func FirstPage() core.Component { return Icon("M17 6l-6 6 6 6", "M7 6v12") }
+
+// LastPage points right at a bar: the last of a series.
+func LastPage() core.Component { return Icon("M7 6l6 6-6 6", "M17 6v12") }
+
 // ChevronRight points right.
 func ChevronRight() core.Component { return Icon("M9 6l6 6-6 6") }
 

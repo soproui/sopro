@@ -166,7 +166,8 @@ type PaginationEl struct {
 }
 
 // Pagination returns the controls to move between the pages of a list:
-// previous, next and the current position. page is 1-based and is what the
+// previous, next and the current position. Pager is the one with numbers,
+// for long lists. page is 1-based and is what the
 // buttons change; pages is the number of pages.
 func Pagination(page *reactive.Signal[int], pages reactive.Value[int]) *PaginationEl {
 	return &PaginationEl{

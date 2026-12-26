@@ -444,7 +444,16 @@ ui.Table(rows, func(p Product) int { return p.ID },
     ui.Column[Product]{Title: "Stock", Sort: "stock", End: true, Cell: stockCell},
 ).Caption("Products").Sort(sort).Busy(loading).Empty(ui.EmptyState("No products", ""))
 
-ui.Pagination(page, pages)`),
+ui.Pagination(page, pages)
+
+// What a long list asks for: the pages as numbers, the first and the last, the size of a page and what it shows.
+ui.Pager(page, pages).Sizes(size, 10, 20, 50).Items(count, size)`),
+			list(
+				"`ui.Pager` shows the pages as numbers to go to, the first, the last and the ones around the page shown, between the buttons of the first, the previous, the next and the last page.",
+				"`Sizes(size, options...)` adds the choice of how many items a page holds, bound to a signal. Choosing one goes back to the first page.",
+				"`Items(count, size)` says which items the page shows and how many there are: “1 - 15 of 77 items”.",
+				"Inside a grid, give it to `Footer`, and it closes the frame of the grid. `Pagination` is lighter: prefer it for a short list.",
+			),
 			list(
 				"`rows` is a reactive slice holding the page to show. The table does not page, sort or filter: whoever provides the rows does, normally the server.",
 				"The key function lets rows that stay keep their DOM nodes.",
@@ -653,6 +662,7 @@ type account struct {
 type gridState struct {
 	layout, actions                                  string
 	pinName, selection, detail, sortable, busy, rows bool
+	striped, lines                                   bool
 }
 
 func gridPage() ui.Component {
@@ -675,6 +685,8 @@ func gridPage() ui.Component {
 	sortable := k.flag("Sortable headers", false)
 	busy := k.flag("Busy", false)
 	rows := k.flag("With rows", true)
+	striped := k.flag("Striped rows", true)
+	ruled := k.flag("Lines between columns", false)
 
 	text := func(get func(account) string) func(account) ui.Component {
 		return func(a account) ui.Component { return ui.Text(get(a)) }
@@ -747,17 +759,24 @@ func gridPage() ui.Component {
 			if s.busy {
 				grid.Busy(reactive.NewSignal(true))
 			}
-			bar := ui.HBox(ui.Spacer(), grid.ColumnChooser("Columns")).Gap(8).Align(ui.AlignCenter)
+			if s.striped {
+				grid.Striped()
+			}
+			if s.lines {
+				grid.Lines()
+			}
 			if s.selection {
 				grid.Selection(selected).
 					SelectionLabels("Select all customers", func(a account) string { return "Select " + a.Name })
-				bar = ui.HBox(
+				grid.Toolbar(
 					ui.SelectionBar(selected, func(n int) string { return strconv.Itoa(n) + " selected" },
 						ui.Button("Archive").Size(ui.Small).OnClick(func() { toasts.Info("Archived (not really)"); selected.Clear() }),
 					),
 					ui.Spacer(),
 					grid.ColumnChooser("Columns"),
-				).Gap(8).Align(ui.AlignCenter)
+				)
+			} else {
+				grid.Toolbar(ui.Spacer(), grid.ColumnChooser("Columns"))
 			}
 			if s.detail {
 				grid.Detail(func(a account) ui.Component {
@@ -768,7 +787,7 @@ func gridPage() ui.Component {
 					).Caption("Last order of " + a.Name)
 				}).DetailLabel("Show the last order")
 			}
-			return ui.VBox(bar, grid).Gap(12)
+			return grid
 		})
 	}
 	source := func(s gridState) string {
@@ -791,12 +810,17 @@ func gridPage() ui.Component {
 			when(s.layout == "Always", "    CardsAlways().         // one card per row at every width"),
 			when(s.sortable, "    Sort(sort).            // you sort the rows; the grid shows the arrows"),
 			when(s.busy, "    Busy(loading).         // a reactive.Value[bool]"),
+			when(s.striped, "    Striped().             // every other row tinted"),
+			when(s.lines, "    Lines().               // a line between the columns"),
 			when(s.selection, "    Selection(selected).   // a checkbox column; the selection is yours"),
 			when(s.detail, "    Detail(lastOrders).    // expandable rows; may return another DataGrid"),
 			"    Empty(ui.EmptyState(\"No customers\", \"There is nothing to show yet.\"))",
 			" ",
-			when(s.selection, `ui.SelectionBar(selected, countLabel, ui.Button("Archive").OnClick(archive))`),
-			`grid.ColumnChooser("Columns")`,
+			"grid.Toolbar(             // above the titles, inside the frame",
+			when(s.selection, `    ui.SelectionBar(selected, countLabel, ui.Button("Archive").OnClick(archive)),`),
+			"    ui.Spacer(),",
+			`    grid.ColumnChooser("Columns"),`,
+			")",
 		)
 	}
 	return page("Data grid",
@@ -805,7 +829,7 @@ func gridPage() ui.Component {
 			prose("Change a property and the grid is built again with it; the code below is what produces the grid you see. The selection and the sort order are kept, because the page owns them."),
 			playground("grid-demo", k,
 				func() gridState {
-					return gridState{layout.Get(), actions.Get(), pinName.Get(), selection.Get(), detail.Get(), sortable.Get(), busy.Get(), rows.Get()}
+					return gridState{layout.Get(), actions.Get(), pinName.Get(), selection.Get(), detail.Get(), sortable.Get(), busy.Get(), rows.Get(), striped.Get(), ruled.Get()}
 				}, render, source),
 		),
 		columnsSection(),
@@ -818,7 +842,12 @@ func gridPage() ui.Component {
 				prop{"SelectionLabels(all, row)", "The accessible names of the checkboxes."},
 				prop{"Detail(render)", "Rows expand; `render` is called when a row is expanded, can load its own data and can return another grid. `DetailLabel` names the button."},
 				prop{"Sort(signal)", "Columns with `Sort` become buttons that set the signal. The grid does not sort: sort the rows, or ask the server to."},
-				prop{"Busy(v)", "Marks the grid as loading (`aria-busy`) and dims the rows."},
+				prop{"Busy(v)", "Marks the grid as loading (`aria-busy`): a veil covers the rows and a ring turns over them."},
+				prop{"Toolbar(components...)", "What works on the list, above the titles and inside the frame: a search, the buttons that add or export, the chooser of columns."},
+				prop{"Footer(components...)", "What closes the list, under the rows and inside the frame: the pages, most of the time."},
+				prop{"Striped()", "Tints every other row, which helps the eye follow a wide one."},
+				prop{"Lines()", "Draws a line between the columns of the rows, as the titles have."},
+				prop{"MaxHeight(length)", "Past this height the rows scroll under the titles, which stay in place, as the totals do."},
 				prop{"Empty(component)", "Shown in place of the rows when there are none and the grid is not busy."},
 				prop{"ColumnChooser(label)", "Returns the button with the list of columns. `HiddenColumns()` is a signal with the hidden IDs, to remember the choice."},
 				prop{"Caption(text)", "The accessible name of the table."},

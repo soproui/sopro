@@ -47,6 +47,10 @@ type Locale struct {
 	// Pagination.
 	Pagination, PreviousPage, NextPage string
 	PageOf                             func(page, pages int) string
+	// The pages as numbers, the ends, the size of a page and what it shows.
+	FirstPage, LastPage, ItemsPerPage string
+	PageNumber                        func(page int) string
+	ItemsOf                           func(from, to, total int) string
 	// EndlessRows: the button under the rows.
 	LoadMore string
 	// WorkspaceTabs: the menu of a tab.
@@ -83,6 +87,14 @@ var English = Locale{
 	Pagination: "Pagination", PreviousPage: "Previous page", NextPage: "Next page",
 	PageOf: func(page, pages int) string {
 		return "Page " + strconv.Itoa(page) + " of " + strconv.Itoa(pages)
+	},
+	FirstPage: "First page", LastPage: "Last page", ItemsPerPage: "items per page",
+	PageNumber: func(page int) string { return "Page " + strconv.Itoa(page) },
+	ItemsOf: func(from, to, total int) string {
+		if total == 0 {
+			return "No items"
+		}
+		return strconv.Itoa(from) + " - " + strconv.Itoa(to) + " of " + strconv.Itoa(total) + " items"
 	},
 	LoadMore:    "Load more",
 	CloseOthers: "Close others", CloseAll: "Close all",

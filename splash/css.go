@@ -9,8 +9,8 @@ import (
 // Sopro's own theme, so that the screen and the application that follows
 // it look like one thing.
 var (
-	lightColors = Colors{Background: "#f6f6f7", Text: "#18181b", Accent: "#0f766e", Track: "rgb(128 128 128/.25)"}
-	darkColors  = Colors{Background: "#0f0f11", Text: "#f1f1f3", Accent: "#2dd4bf", Track: "rgb(128 128 128/.3)"}
+	lightColors = Colors{Background: "#f2f4f7", Text: "#111827", Accent: "#0f766e", Track: "rgb(128 128 128/.25)"}
+	darkColors  = Colors{Background: "#0e1116", Text: "#eef1f5", Accent: "#2dd4bf", Track: "rgb(128 128 128/.3)"}
 )
 
 // CSS returns the stylesheet of the screen: only what its variant, its
@@ -89,7 +89,7 @@ const baseCSS = `.sopro-splash{position:fixed;inset:0;z-index:2147483000;display
 	`.sopro-splash-quiet{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}` +
 	`.sopro-splash[data-state=failed] .sopro-splash-status{position:static;width:auto;height:auto;clip-path:none;opacity:1}` +
 	`.sopro-splash[data-state=failed] :is(.sopro-splash-indicator,.sopro-splash-percent){display:none}` +
-	`.sopro-splash-retry{padding:8px 16px;border:1px solid;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}` +
+	`.sopro-splash-retry{padding:8px 16px;border:1px solid;border-radius:4px;background:none;color:inherit;font:inherit;cursor:pointer}` +
 	`.sopro-splash-retry:focus-visible{outline:2px solid var(--sopro-splash-accent);outline-offset:2px}`
 
 const (

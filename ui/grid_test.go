@@ -93,6 +93,7 @@ func TestDataGridPinningAndColumns(t *testing.T) {
 func TestDataGridCardsAlways(t *testing.T) {
 	rows := reactive.NewSignalFunc(gridRows(1), nil)
 	n := render(t, ui.DataGrid(rows, func(r gridRow) int { return r.ID }, gridCols()...).CardsAlways())
+	n = first(t, n, "sopro-datagrid-wrap")
 	if !n.HasClass("sopro-datagrid--cards") || !n.HasClass("is-cards") {
 		t.Fatalf("cards at every width: %s", n.HTML())
 	}
@@ -148,6 +149,7 @@ func TestDataGridDetailCardsAndEmpty(t *testing.T) {
 			inner := reactive.NewSignalFunc(gridRows(7), nil)
 			return ui.DataGrid(inner, func(r gridRow) int { return r.ID }, gridCols()[1])
 		}).DetailLabel("Show orders").Cards().Empty(ui.Text("Nothing here")))
+	n = first(t, n, "sopro-datagrid-wrap")
 	if !n.HasClass("sopro-datagrid--cards") || n.HasClass("is-cards") {
 		t.Fatalf("cards class on a wide viewport: %s", n.HTML())
 	}

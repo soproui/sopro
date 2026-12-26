@@ -53,6 +53,14 @@ var Locale = ui.Locale{
 	PageOf: func(page, pages int) string {
 		return "Página " + strconv.Itoa(page) + " de " + strconv.Itoa(pages)
 	},
+	FirstPage: "Primera página", LastPage: "Última página", ItemsPerPage: "elementos por página",
+	PageNumber: func(page int) string { return "Página " + strconv.Itoa(page) },
+	ItemsOf: func(from, to, total int) string {
+		if total == 0 {
+			return "Ningún elemento"
+		}
+		return strconv.Itoa(from) + " - " + strconv.Itoa(to) + " de " + strconv.Itoa(total) + " elementos"
+	},
 	LoadMore:    "Cargar más",
 	CloseOthers: "Cerrar las demás", CloseAll: "Cerrar todas",
 	StepDone: "completado", StepInvalid: "requiere atención",

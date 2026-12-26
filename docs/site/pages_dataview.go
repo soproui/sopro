@@ -56,14 +56,15 @@ func dataViewPage() ui.Component {
 	// Pages.
 	paged := ledgerView(reactive.NewSignalFunc(ledger(500), never))
 	paged.PageSize().Set(8)
-	per := reactive.NewSignal("8")
-	per.Subscribe(func() {
-		n, _ := strconv.Atoi(per.Get())
-		paged.PageSize().Set(n)
-	})
 	filters, footers := ledgerParts(paged)
 	grid := ui.DataGrid(paged.Rows(), func(e ledgerEntry) int { return e.ID }, ledgerColumns()...).
-		Caption("Ledger").Cards().Empty(ui.Text("No entry passes the filters.").Muted())
+		Caption("Ledger").Cards().Striped().Empty(ui.Text("No entry passes the filters.").Muted()).
+		Toolbar(
+			ui.Box(ui.FilterText(paged.Search(), "Search account or city")).Width(ui.Px(240)),
+			ui.Button("Clear").Size(ui.Small).OnClick(paged.ClearFilters),
+		).
+		Footer(ui.Pager(paged.Page(), paged.Pages()).
+			Sizes(paged.PageSize(), 8, 25, 100).Items(paged.Count(), paged.PageSize()))
 	ui.ColumnFilters(grid, filters)
 	ui.ColumnFooters(grid, footers)
 	ui.SortMany(grid, paged.Sorts())
@@ -82,17 +83,7 @@ func dataViewPage() ui.Component {
 		"A DataView filters, sorts and pages the rows an application already has, and the grid shows the filters under its titles and the totals under its rows.",
 		section("Filters, several orders, pages and totals",
 			example(
-				ui.VBox(
-					ui.HBox(
-						ui.Box(ui.FilterText(paged.Search(), "Search account or city")).Width(ui.Px(240)),
-						ui.Box(ui.FilterSelect(per, "Rows a page", "Every row",
-							ui.Option{Value: "8", Label: "8 a page"}, ui.Option{Value: "25", Label: "25 a page"})).Width(ui.Px(130)),
-						ui.Button("Clear").Size(ui.Small).OnClick(paged.ClearFilters),
-						ui.Spacer(),
-						ui.Pagination(paged.Page(), paged.Pages()),
-					).Gap(8).Align(ui.AlignCenter).Wrap(),
-					grid,
-				).Gap(10).Attr("data-testid", "dataview-demo"),
+				ui.Box(grid).Attr("data-testid", "dataview-demo"),
 				`
 view := ui.NewDataView(ctx.Scope(), entries). // every entry, in memory
     Text("account", func(e Entry) string { return e.Account }).
@@ -116,10 +107,10 @@ ui.ColumnFooters(grid, ui.ColumnParts{
 })
 ui.SortMany(grid, view.Sorts())
 
-ui.VBox(
-    ui.HBox(ui.FilterText(view.Search(), "Search"), ui.Pagination(view.Page(), view.Pages())),
-    grid,
-)`),
+grid.Striped().
+    Toolbar(ui.FilterText(view.Search(), "Search"), ui.Button("Clear").OnClick(view.ClearFilters)).
+    Footer(ui.Pager(view.Page(), view.Pages()).
+        Sizes(view.PageSize(), 8, 25, 100).Items(view.Count(), view.PageSize()))`),
 			prose("The view is described once, a field at a time, and then driven by signals: `Filter(field)` is the text of a filter, `Search()` the text looked for in every field of text, `Sorts()` the order and `Page()` the page. `Rows()` is the page to show; `Filtered()` is every row that passes the filters, which is what a total is computed from."),
 			list(
 				"A click on a title sorts by that column alone. A click with Shift adds the column to the order, or reverses it, and each title then shows its place.",

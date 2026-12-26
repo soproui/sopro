@@ -73,21 +73,20 @@ func remotePage() ui.Component {
 			section("Pages",
 				example(
 					ui.VBox(
-						ui.HBox(
-							ui.Box(ui.FilterText(paged.Search(), "Search accounts")).Width(ui.Px(220)),
-							ui.Box(ui.FilterSelect(paged.Filter("city"), "City", "Any city",
-								ui.Option{Value: "Lisbon", Label: "Lisbon"}, ui.Option{Value: "Porto", Label: "Porto"},
-								ui.Option{Value: "Recife", Label: "Recife"})).Width(ui.Px(160)),
-							ui.Spacer(),
-							requests(askedPages),
-						).Gap(8).Align(ui.AlignCenter).Wrap(),
 						ui.DataGrid(paged.Rows(), key, columns()...).Caption("Ledger, by pages").
-							Sort(paged.Sort()).Busy(paged.Loading()).Empty(ui.Text("Nothing found.")),
-						ui.HBox(
-							ui.TextFunc[int](paged.Count(), func(n int) string { return strconv.Itoa(n) + " entries" }).Muted().Attr("data-testid", "remote-count"),
-							ui.Spacer(),
-							ui.Pagination(paged.Page(), paged.Pages()),
-						).Align(ui.AlignCenter),
+							Sort(paged.Sort()).Busy(paged.Loading()).Empty(ui.Text("Nothing found.")).Striped().
+							Toolbar(
+								ui.Box(ui.FilterText(paged.Search(), "Search accounts")).Width(ui.Px(220)),
+								ui.Box(ui.FilterSelect(paged.Filter("city"), "City", "Any city",
+									ui.Option{Value: "Lisbon", Label: "Lisbon"}, ui.Option{Value: "Porto", Label: "Porto"},
+									ui.Option{Value: "Recife", Label: "Recife"})).Width(ui.Px(160)),
+								ui.Spacer(),
+								requests(askedPages),
+							).
+							Footer(
+								ui.TextFunc[int](paged.Count(), func(n int) string { return strconv.Itoa(n) + " entries" }).Muted().Attr("data-testid", "remote-count"),
+								ui.Pager(paged.Page(), paged.Pages()),
+							),
 					).Gap(12).Attr("data-testid", "remote-pages"),
 					`
 list := ui.NewRemoteView(ctx.Scope(), func(q ui.RemoteQuery, done func([]Entry, int, error)) func() {
@@ -96,10 +95,12 @@ list := ui.NewRemoteView(ctx.Scope(), func(q ui.RemoteQuery, done func([]Entry, 
     })
 }).PageSize(8)
 
-ui.FilterText(list.Search(), "Search accounts")
-ui.FilterSelect(list.Filter("city"), "City", "Any city", cities...)
-ui.DataGrid(list.Rows(), key, columns...).Sort(list.Sort()).Busy(list.Loading())
-ui.Pagination(list.Page(), list.Pages())`),
+ui.DataGrid(list.Rows(), key, columns...).Sort(list.Sort()).Busy(list.Loading()).
+    Toolbar(
+        ui.FilterText(list.Search(), "Search accounts"),
+        ui.FilterSelect(list.Filter("city"), "City", "Any city", cities...),
+    ).
+    Footer(ui.Pager(list.Page(), list.Pages()))`),
 				prose("`NewRemoteView` takes the function that asks for one page: it gets the query, calls `done` with the rows, the size of the whole list and the error, and returns what cancels the request. The view has the names of `DataView`, so the grid, the filters and the pagination are the same for rows in memory and rows on a server."),
 				list(
 					"One change, one request. A new search, filter or order goes back to the first page in the same request.",

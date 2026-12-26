@@ -970,7 +970,9 @@ scenario(async () => {
     await until(() => q("page-title", d).textContent === "File upload", "and opens the page of the result");
     equal(w.location.pathname, "/ui/upload", "at its address");
     const section = d.getElementById("properties");
-    await until(() => w.scrollY > 0 && Math.abs(section.getBoundingClientRect().top) < 120, "scrolled to its section");
+    // The section is the last of its page: it goes to the top, or as far as the page scrolls.
+    const atEnd = () => w.scrollY + w.innerHeight >= d.documentElement.scrollHeight - 2;
+    await until(() => w.scrollY > 0 && (Math.abs(section.getBoundingClientRect().top) < 120 || atEnd()), "scrolled to its section");
     equal(w.__marker, 1, "without loading the page again");
 
     // A click on the button opens it again, empty.
@@ -1726,7 +1728,7 @@ scenario(async () => {
     equal(rows().length, 8, "a page of 8 rows");
     assert(pageOf().includes("1 of 63"), "of the 63 pages of 500 entries: " + pageOf());
     equal(foot(), "|500 entries||1230750", "the totals are of every entry, not of the page");
-    equal(demo.querySelector("select").value, "8", "a select starts on the value of its signal");
+    equal(demo.querySelector(".sopro-pagination-size select").value, "8", "a select starts on the value of its signal");
     const head = demo.querySelector("thead");
     equal(head.querySelectorAll("tr").length, 2, "the filters are a second row of the header");
     assert(box(account).top > box(head.querySelector("th")).bottom - 1 && box(account).height >= 24, "under the titles, and large enough to click");
@@ -1751,18 +1753,38 @@ scenario(async () => {
     equal(foot(), "|500 entries||1230750", "and brings every row back");
 
     // Pages.
-    demo.querySelector(".sopro-pagination button:last-child").click();
+    const items = () => demo.querySelector(".sopro-pagination-items").textContent;
+    const numbers = () => [...demo.querySelectorAll(".sopro-pagination-page")].map((b) => (b.getAttribute("aria-current") ? "[" + b.textContent + "]" : b.textContent)).join(" ");
+    assert(demo.querySelector(".sopro-datagrid-frame > .sopro-datagrid-bar--bottom .sopro-pagination") && demo.querySelector(".sopro-datagrid-frame > .sopro-datagrid-bar--top input"),
+      "the search and the pages are inside the frame of the grid");
+    equal(numbers(), "[1] 2 3 4 5 63", "the pages as numbers");
+    equal(demo.querySelectorAll(".sopro-pagination-gap").length, 1, "with a gap where pages are left out");
+    equal(items(), "1 - 8 of 500 items", "and what the page shows");
+    demo.querySelector(".sopro-pagination [aria-label='Next page']").click();
     assert(pageOf().includes("2 of 63"), "the next page");
+    equal(items(), "9 - 16 of 500 items", "says its items");
+    demo.querySelector(".sopro-pagination [aria-label='Page 63']").click();
+    equal(numbers() + "; " + items(), "1 59 60 61 62 [63]; 497 - 500 of 500 items", "a number goes to its page");
+    assert(demo.querySelector(".sopro-pagination [aria-label='Last page']").disabled, "the last page has no next");
+    demo.querySelector(".sopro-pagination [aria-label='First page']").click();
+    demo.querySelector(".sopro-pagination [aria-label='Next page']").click();
+    {
+      const even = w.getComputedStyle(rows()[1].querySelector("td")).backgroundColor, odd = w.getComputedStyle(rows()[0].querySelector("td")).backgroundColor;
+      assert(even !== odd, "every other row is tinted: " + even + " and " + odd);
+    }
     equal(cells(rows()[0])[0], "#9", "shows the next rows");
     put(d.querySelector("[aria-label='Search account or city']"), "porto");
     assert(pageOf().includes("1 of 13"), "a search goes back to the first page: " + pageOf());
     assert(rows().every((r) => cells(r)[2] === "Porto"), "and looks at every field of text");
     put(d.querySelector("[aria-label='Search account or city']"), "");
-    put(demo.querySelector("select"), "25", "change");
+    const size = demo.querySelector(".sopro-pagination-size select");
+    equal(size.value, "8", "the size of a page is shown");
+    put(size, "25", "change");
     equal(rows().length, 25, "25 rows a page");
-    put(demo.querySelector("select"), "", "change");
-    equal(rows().length, 500, "or every row");
-    put(demo.querySelector("select"), "8", "change");
+    equal(items(), "1 - 25 of 500 items", "counted again");
+    put(size, "100", "change");
+    equal(rows().length, 100, "or a hundred");
+    put(size, "8", "change");
 
     // Several orders.
     title("City").click();
@@ -2290,7 +2312,7 @@ scenario(async () => {
     assert(first(pages).startsWith("Amber Supplies"), "rows of the search: " + first(pages));
 
     // The next page, then an order: back to the first page, in one request.
-    pages.querySelector(".sopro-pagination button:last-of-type").click();
+    pages.querySelector(".sopro-pagination [aria-label='Next page']").click();
     await until(() => asked(pages) === 3 && settled(pages), "the second page");
     assert(pages.querySelector(".sopro-pagination").textContent.includes("2 of 36"), "page 2: " + pages.querySelector(".sopro-pagination").textContent);
     const second = first(pages);
@@ -3097,7 +3119,7 @@ scenario(async () => {
   q("theme-square").click();
   equal(getComputedStyle(q("theme-square")).borderTopLeftRadius, "0px", "square theme");
   q("theme-default").click();
-  equal(style.getPropertyValue("--sopro-radius-md").trim(), "8px", "default theme restored");
+  equal(style.getPropertyValue("--sopro-radius-md").trim(), "4px", "default theme restored");
   a11y("form page prerequisites");
 
   // ---- Deep link and unknown page ----
