@@ -67,9 +67,9 @@ func workspacePage() ui.Component {
 		})
 	}
 
-	return page("Workspace tabs",
+	return component("Workspace",
 		"Each screen the user opens gets a tab and keeps its state, as in a desktop application.",
-		section("Screens in tabs",
+		section("Basic usage",
 			example(
 				ui.HBox(
 					ui.VBox(
@@ -83,6 +83,11 @@ func workspacePage() ui.Component {
 					).Grow(1).MinHeight(ui.Px(260)),
 				).Gap(16).Wrap().Attr("data-testid", "workspace-demo"),
 				`
+import (
+    "github.com/soproui/sopro/ui"
+    "github.com/soproui/sopro/ui/admin"
+)
+
 ws := admin.NewWorkspace()
 ws.Pin("home", "Home", homeScreen) // a tab the user cannot close
 
@@ -130,8 +135,10 @@ ws.Unsaved("customer-42", form.Dirty())`),
 				"`Close` asks when the screen has unsaved work, whoever calls it. `Discard` closes without asking: use it after saving.",
 				"The question and the mark are in English until `Texts` sets others, such as `ptbr.Workspace` for Portuguese.",
 			),
-			props("Workspace",
-				prop{"admin.NewWorkspace()", "A workspace with no screen open."},
+		),
+		section("Properties and methods",
+			api("NewWorkspace Workspace WorkspaceTabs WorkspaceTabsEl",
+				prop{"NewWorkspace()", "A workspace with no screen open."},
 				prop{"Limit(screens) / OnFull(fn)", "How many screens can be open, and what is called when one more is asked for."},
 				prop{"Unsaved(id, value)", "Marks the tab while the value is true; closing it asks first."},
 				prop{"HasUnsaved()", "Whether any open screen is marked."},
@@ -146,12 +153,16 @@ ws.Unsaved("customer-42", form.Dirty())`),
 				prop{"Select(id) / IsOpen(id)", "Shows a screen that is open, and tells whether one is."},
 				prop{"Close(id) / CloseOthers(id) / CloseAll()", "Close tabs; pinned ones stay."},
 				prop{"Current() / Tabs()", "The ID of the screen shown and the list of open ones, as values to follow."},
-			),
-			props("WorkspaceTabs",
-				prop{"admin.WorkspaceTabs(ws)", "The tabs of the workspace and the screen of the one shown."},
+				prop{"WorkspaceTabs(ws)", "The tabs of the workspace and the screen of the one shown."},
 				prop{"Label(text)", "The name of the row of tabs for assistive technology."},
 				prop{"Empty(component)", "What is shown while no screen is open."},
 			),
+		),
+		section("Events",
+			events("Workspace"),
+		),
+		section("Related components",
+			related("sidebar", "nav-menu", "app-bar"),
 		),
 	)
 }

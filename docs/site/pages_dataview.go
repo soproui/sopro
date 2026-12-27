@@ -115,8 +115,57 @@ func dataViewPage() ui.Component {
 	ui.ResizeColumns(longGrid, nil)
 	ui.ReorderColumns(longGrid, nil)
 
-	return page("Filters and totals",
+	// The least: a search over a few rows, shown by a table.
+	small := ledgerView(reactive.NewSignalFunc(ledger(6), never))
+
+	return component("DataView",
 		"A DataView filters, sorts and pages the rows an application already has, and the grid shows the filters under its titles and the totals under its rows.",
+		section("Basic usage",
+			example(
+				ui.VBox(
+					ui.Box(ui.FilterText(small.Search(), "Search account or city")).Width(ui.Px(240)),
+					ui.Table(small.Rows(), func(e ledgerEntry) int { return e.ID },
+						ui.Column[ledgerEntry]{Title: "Account", Cell: func(e ledgerEntry) ui.Component { return ui.Text(e.Account) }},
+						ui.Column[ledgerEntry]{Title: "City", Cell: func(e ledgerEntry) ui.Component { return ui.Text(e.City) }},
+						ui.Column[ledgerEntry]{Title: "Amount", End: true, Cell: func(e ledgerEntry) ui.Component { return ui.Text(strconv.Itoa(e.Amount)) }},
+					).Caption("Ledger, searched").Empty(ui.Text("No entry passes the filters.").Muted()),
+				).Gap(10).Attr("data-testid", "dataview-basic"),
+				`
+package main
+
+import (
+    "strconv"
+
+    "github.com/soproui/sopro/core"
+    "github.com/soproui/sopro/reactive"
+    "github.com/soproui/sopro/ui"
+)
+
+type Entry struct {
+    ID            int
+    Account, City string
+    Amount        int
+}
+
+func Ledger(entries reactive.Value[[]Entry]) ui.Component {
+    return core.Func(func(ctx *core.Context) ui.Component {
+        view := ui.NewDataView(ctx.Scope(), entries). // every entry, in memory
+            Text("account", func(e Entry) string { return e.Account }).
+            Text("city", func(e Entry) string { return e.City }).
+            Number("amount", func(e Entry) int { return e.Amount })
+        return ui.VBox(
+            ui.FilterText(view.Search(), "Search account or city"),
+            ui.Table(view.Rows(), func(e Entry) int { return e.ID },
+                ui.Column[Entry]{Title: "Account", Cell: func(e Entry) ui.Component { return ui.Text(e.Account) }},
+                ui.Column[Entry]{Title: "City", Cell: func(e Entry) ui.Component { return ui.Text(e.City) }},
+                ui.Column[Entry]{Title: "Amount", End: true, Cell: func(e Entry) ui.Component {
+                    return ui.Text(strconv.Itoa(e.Amount))
+                }},
+            ).Caption("Ledger, searched").Empty(ui.Text("No entry passes the filters.").Muted()),
+        ).Gap(10)
+    })
+}`),
+		),
 		section("Filters, several orders, pages and totals",
 			example(
 				ui.Box(grid).Attr("data-testid", "dataview-demo"),
@@ -153,25 +202,6 @@ grid.Striped().
 				"A filter of text keeps what contains the text, whatever the case and the accents. A filter of a number takes `120`, `>100`, `>=100`, `<50`, `<=50` or `100..200`.",
 				"A new filter, search or order goes back to the first page.",
 				"When the rows are on a server, the server filters: bind the same controls to signals of your own and load with them. A DataView is for rows that are all in memory.",
-			),
-			props("DataView",
-				prop{"Text(field, get)", "A field of text: alphabetical order, a filter that looks for what was typed, and part of the search."},
-				prop{"Number(field, get)", "A field with a whole number: order by value, and a filter with comparisons and ranges."},
-				prop{"Compare(field, less)", "An order of your own for a field: a date, a status."},
-				prop{"Match(field, match)", "A filter of your own for a field."},
-				prop{"Filter(field)", "The signal with the text of the filter of a field."},
-				prop{"Search()", "The signal with the text looked for in every field of text."},
-				prop{"Sort() / Sorts()", "The order by one field, for `Sort`, and by several, for `SortMany`. They follow each other."},
-				prop{"Page() / PageSize() / Pages()", "The page shown, how many rows a page has (0 is all of them) and how many pages there are."},
-				prop{"Rows() / Filtered() / Count()", "The rows of the page, every row that passes the filters, and how many those are."},
-				prop{"ClearFilters()", "Empties every filter and the search."},
-			),
-			props("Functions for a grid",
-				prop{"ui.ColumnFilters(grid, parts)", "A row of filters under the titles: a control for each column, by the ID of the column."},
-				prop{"ui.ColumnFooters(grid, parts)", "A row under the rows, for totals, by the ID of the column."},
-				prop{"ui.SortMany(grid, sorts)", "Sorting by several columns, with Shift."},
-				prop{"ui.FilterText(value, label)", "A small search box bound to a signal."},
-				prop{"ui.FilterSelect(value, label, all, options...)", "A small select bound to a signal; its first option does not filter."},
 			),
 		),
 		section("Filters and a menu in the titles",
@@ -234,5 +264,27 @@ ui.VirtualRows(grid, 40, ui.Px(360))`),
 		),
 		editingSection(),
 		rowEditingSection(),
+		section("Properties and methods",
+			api("NewDataView DataView",
+				prop{"Text(field, get)", "A field of text: alphabetical order, a filter that looks for what was typed, and part of the search."},
+				prop{"Number(field, get)", "A field with a whole number: order by value, and a filter with comparisons and ranges."},
+				prop{"Compare(field, less)", "An order of your own for a field: a date, a status."},
+				prop{"Match(field, match)", "A filter of your own for a field."},
+				prop{"Filter(field)", "The signal with the text of the filter of a field."},
+				prop{"Search()", "The signal with the text looked for in every field of text."},
+				prop{"Sort() / Sorts()", "The order by one field, for `Sort`, and by several, for `SortMany`. They follow each other."},
+				prop{"Page() / PageSize() / Pages()", "The page shown, how many rows a page has (0 is all of them) and how many pages there are."},
+				prop{"Rows() / Filtered() / Count()", "The rows of the page, every row that passes the filters, and how many those are."},
+				prop{"ClearFilters()", "Empties every filter and the search."},
+			),
+			api("ColumnFilters ColumnFooters SortMany FilterText FilterSelect",
+				prop{"ColumnFilters(grid, parts)", "A row of filters under the titles: a control for each column, by the ID of the column."},
+				prop{"ColumnFooters(grid, parts)", "A row under the rows, for totals, by the ID of the column."},
+				prop{"SortMany(grid, sorts)", "Sorting by several columns, with Shift."},
+				prop{"FilterText(value, label)", "A small search box bound to a signal."},
+				prop{"FilterSelect(value, label, all, options...)", "A small select bound to a signal; its first option does not filter."},
+			),
+		),
+		section("Related components", related("grid", "remote", "virtual", "pagination")),
 	)
 }

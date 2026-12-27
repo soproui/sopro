@@ -24,7 +24,7 @@ scenario(async () => {
   q("areas", d).querySelectorAll("a")[1].click();
   openMenu(d);
   menu(d, "#/ui/grid").click();
-  equal(title(d), "Data grid", "a page by its menu item");
+  equal(title(d), "DataGrid", "a page by its menu item");
   equal(w.location.pathname + w.location.hash, base + "/#/ui/grid", "the address of the page");
   equal(d.querySelector('a.sopro-nav-item[aria-current="page"]').getAttribute("href"), "#/ui/grid", "the menu follows");
   // The page that follows is whichever the catalog says.
@@ -32,14 +32,14 @@ scenario(async () => {
   const after = w.location.hash;
   assert(after.startsWith("#/ui/") && after !== "#/ui/grid", "navigation from the application's own code: " + after);
   const afterTitle = title(d);
-  assert(afterTitle && afterTitle !== "Data grid", "which shows the page of that address: " + afterTitle);
+  assert(afterTitle && afterTitle !== "DataGrid", "which shows the page of that address: " + afterTitle);
   w.history.back();
-  await until(() => title(d) === "Data grid", "the back button");
+  await until(() => title(d) === "DataGrid", "the back button");
   w.history.forward();
   await until(() => title(d) === afterTitle, "and forward");
   // An address typed, or a plain link: the page follows.
   w.location.hash = "#/ui/virtual";
-  await until(() => title(d) === "Long lists", "an address written by hand");
+  await until(() => title(d) === "VirtualList", "an address written by hand");
   equal(w.__marker, 1, "all of it without reloading");
   f.remove();
 
@@ -63,7 +63,7 @@ scenario(async () => {
   lines[1].click();
   await until(() => w.scrollY > 0 && Math.abs(heads[1].getBoundingClientRect().top) < 120, "a line of the index scrolls to its section");
   equal(w.location.hash, "#/ui/grid", "and the address stays");
-  equal(title(d), "Data grid", "on the same page");
+  equal(title(d), "DataGrid", "on the same page");
 
   // The search: its index is a file, under the base, and a result opens a
   // page after the "#" and scrolls to its section.
@@ -73,13 +73,13 @@ scenario(async () => {
   await until(() => field(), "the search opens");
   field().value = "maxsize";
   field().dispatchEvent(new w.Event("input", { bubbles: true }));
-  await until(() => found().length > 0 && found()[0].textContent.includes("MaxSize(bytes)"), "the index is found under the base");
+  await until(() => found().length > 0 && found()[0].textContent.includes("MaxSize"), "the index is found under the base");
   found()[0].click();
-  await until(() => title(d) === "File upload", "a result opens its page");
+  await until(() => title(d) === "FileUpload", "a result opens its page");
   equal(w.location.pathname + w.location.hash, base + "/#/ui/upload", "after the #");
-  // The section is the last of its page: it goes to the top, or as far as the page scrolls.
+  // The section is near the end of its page: it goes to the top, or as far as the page scrolls.
   const atEnd = () => w.scrollY + w.innerHeight >= d.documentElement.scrollHeight - 2;
-  await until(() => w.scrollY > 0 && (Math.abs(d.getElementById("properties").getBoundingClientRect().top) < 120 || atEnd()), "and scrolls to its section");
+  await until(() => w.scrollY > 0 && (Math.abs(d.getElementById("properties-and-methods").getBoundingClientRect().top) < 120 || atEnd()), "and scrolls to its section");
   f.remove();
 
   f = await loadFrame(1100, base + "/#/nowhere", "page-title");

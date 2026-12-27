@@ -68,8 +68,52 @@ func remotePage() ui.Component {
 		askedEndless := reactive.NewSignal(0)
 		feed := ui.NewRemoteView(sc, ledgerServer(all, askedEndless)).PageSize(30).Endless()
 
-		return page("Lists on a server",
+		// The least: a table of one page and the buttons that ask for another.
+		basic := ui.NewRemoteView(sc, ledgerServer(all, reactive.NewSignal(0))).PageSize(5)
+
+		return component("RemoteView",
 			"A list too long to bring whole: the server searches, sorts and pages it, and the screen asks for what it shows.",
+			section("Basic usage",
+				example(
+					ui.VBox(
+						ui.Table(basic.Rows(), key,
+							ui.Column[ledgerEntry]{Title: "Account", Cell: func(e ledgerEntry) ui.Component { return ui.Text(e.Account) }},
+							ui.Column[ledgerEntry]{Title: "City", Cell: func(e ledgerEntry) ui.Component { return ui.Text(e.City) }},
+						).Caption("Ledger, a page at a time").Busy(basic.Loading()),
+						ui.HBox(ui.Spacer(), ui.Pagination(basic.Page(), basic.Pages())),
+					).Gap(12).Attr("data-testid", "remote-basic"),
+					`
+package main
+
+import (
+    "github.com/soproui/sopro/client"
+    "github.com/soproui/sopro/core"
+    "github.com/soproui/sopro/ui"
+)
+
+type Entry struct {
+    ID            int
+    Account, City string
+}
+
+func Ledger(api *client.Client) ui.Component {
+    return core.Func(func(ctx *core.Context) ui.Component {
+        // Asks for one page; what it returns cancels the request.
+        list := ui.NewRemoteView(ctx.Scope(), func(q ui.RemoteQuery, done func([]Entry, int, error)) func() {
+            return client.Get(api, "/entries?"+encode(q), func(p client.Page[Entry], err error) {
+                done(p.Items, p.Total, err)
+            })
+        }).PageSize(5)
+        return ui.VBox(
+            ui.Table(list.Rows(), func(e Entry) int { return e.ID },
+                ui.Column[Entry]{Title: "Account", Cell: func(e Entry) ui.Component { return ui.Text(e.Account) }},
+                ui.Column[Entry]{Title: "City", Cell: func(e Entry) ui.Component { return ui.Text(e.City) }},
+            ).Caption("Ledger, a page at a time").Busy(list.Loading()),
+            ui.HBox(ui.Spacer(), ui.Pagination(list.Page(), list.Pages())),
+        ).Gap(12)
+    })
+}`),
+			),
 			section("Pages",
 				example(
 					ui.VBox(
@@ -135,8 +179,10 @@ ui.EndlessRows(
 					"`More()` asks for the next page and `HasMore()` tells whether there is one, for a list that is not a grid.",
 					"Every row asked for stays on the page. For a list read to its end by the thousands, pages are lighter.",
 				),
-				props("RemoteView",
-					prop{"ui.NewRemoteView(scope, load)", "A view of a list on a server."},
+			),
+			section("Properties and methods",
+				api("NewRemoteView RemoteView EndlessRows",
+					prop{"NewRemoteView(scope, load)", "A view of a list on a server."},
 					prop{"PageSize(rows) / Delay(ms) / Endless()", "Rows a page, the wait of the search, and rows that add up."},
 					prop{"Search() / Filter(field) / Sort() / Page()", "What is asked for, as signals to bind."},
 					prop{"Rows() / Count() / Pages()", "What the server answered."},
@@ -144,9 +190,10 @@ ui.EndlessRows(
 					prop{"Query()", "The last query sent."},
 					prop{"Reload()", "Asks again for what is shown."},
 					prop{"More() / HasMore()", "The next page of an endless view."},
-					prop{"ui.EndlessRows(grid, view, height)", "A grid that asks for more as its end is reached."},
+					prop{"EndlessRows(grid, view, height)", "A grid that asks for more as its end is reached."},
 				),
 			),
+			section("Related components", related("dataview", "grid", "virtual", "pagination")),
 		)
 	})
 }

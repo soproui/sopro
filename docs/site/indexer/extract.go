@@ -159,7 +159,9 @@ func extract(src *source) ([]item, error) {
 			if fn == nil {
 				return nil, fmt.Errorf("catalog: %s: the function %s was not found", path, render.Name)
 			}
-			w := &walker{src: src, path: path, title: title, seen: map[string]bool{render.Name: true}, taken: map[string]bool{}}
+			// main is never part of a page: a variable of that name (the main
+			// region, in navigate) would lead from a page to every other one.
+			w := &walker{src: src, path: path, title: title, seen: map[string]bool{render.Name: true, "main": true}, taken: map[string]bool{}}
 			w.items = append(w.items, item{kind: kindPage, path: path, title: title, where: []string{partTitle}, text: []string{summary}})
 			w.stmts(fn.Body.List)
 			if !w.found {
@@ -251,9 +253,19 @@ func (w *walker) walk(n ast.Node, cur int) {
 					if err != nil && w.failure == nil {
 						w.failure = fmt.Errorf("%s: %v", w.path, err)
 					}
+					found := map[string]bool{}
 					for _, m := range rows {
+						found[m.name] = true
 						w.items = append(w.items, item{kind: kindAPI, path: w.path, anchor: w.items[cur].anchor,
 							title: m.name, where: w.where(cur), text: []string{m.doc}})
+					}
+					// What the page says of no member is a line of the
+					// table too.
+					for _, m := range c.lines {
+						if !found[leading(m.name)] {
+							w.items = append(w.items, item{kind: kindAPI, path: w.path, anchor: w.items[cur].anchor,
+								title: m.name, where: w.where(cur), text: []string{m.doc}})
+						}
 					}
 					return false
 				}

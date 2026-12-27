@@ -7,6 +7,58 @@ package main
 // apiOf is what the tables of the pages show of each function and type
 // they document: see indexer/api.go.
 var apiOf = map[string]apiEntry{
+	"Accordion": {function: true, members: []member{
+		{"Accordion", "Accordion(items ...AccordionItem) *AccordionEl", "Accordion returns a stack of sections that open and close under their headings.", false},
+	}},
+	"AccordionEl": {members: []member{
+		{"Single", "Single() *AccordionEl", "", false},
+		{"Level", "Level(n int) *AccordionEl", "", false},
+		{"Class", "Class(names ...string) *AccordionEl", "Class adds CSS classes to the container.", false},
+	}},
+	"Alert": {function: true, members: []member{
+		{"Alert", "Alert(v Variant, children ...Component) *Widget", "", false},
+	}},
+	"AppBar": {function: true, members: []member{
+		{"AppBar", "AppBar(children ...core.Component) *AppBarEl", "AppBar returns a horizontal bar that lays out any children in a row.", false},
+	}},
+	"AppBarEl": {members: []member{
+		{"Sticky", "Sticky() *AppBarEl", "Sticky keeps the bar at the top of the viewport while the page scrolls.", false},
+	}, embeds: []string{"Layout"}},
+	"AspectRatio": {function: true, members: []member{
+		{"AspectRatio", "AspectRatio(width, height int, child Component) *Layout", "AspectRatio returns a box that keeps the proportion width:height whatever its width, filled by child.", false},
+	}},
+	"Avatar": {function: true, members: []member{
+		{"Avatar", "Avatar(name string) *AvatarEl", "", false},
+	}},
+	"AvatarEl": {members: []member{
+		{"Image", "Image(src string) *AvatarEl", "Image shows a picture over the initials.", false},
+		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
+		{"Size", "Size(s Size) *AvatarEl", "Size sets the scale.", false},
+		{"Class", "Class(names ...string) *AvatarEl", "Class adds CSS classes.", false},
+	}},
+	"Badge": {function: true, members: []member{
+		{"Badge", "Badge(text string) *Widget", "", false},
+	}},
+	"BellEl": {members: []member{
+		{"OnClick", "OnClick(handler func()) *BellEl", "OnClick sets the function called when the bell is activated.", true},
+		{"Label", "Label(fn func(unread int) string) *BellEl", "Label sets the function that produces the accessible name from the unread count, for applications in other languages.", false},
+	}},
+	"BottomSheet": {function: true, members: []member{
+		{"BottomSheet", "BottomSheet(open *reactive.Signal[bool], title string, body ...Component) *SheetEl", "", false},
+	}},
+	"Box": {function: true, members: []member{
+		{"Box", "Box(children ...Component) *Layout", "Box returns a generic block container.", false},
+	}},
+	"BoxAs": {function: true, members: []member{
+		{"BoxAs", "BoxAs(tag string, children ...Component) *Layout", "BoxAs returns a generic container rendered with the given tag, such as \"header\", \"main\" or \"section\".", false},
+	}},
+	"Breadcrumb": {function: true, members: []member{
+		{"Breadcrumb", "Breadcrumb(crumbs ...CrumbEl) *BreadcrumbEl", "Breadcrumb returns the trail of pages leading to the current one.", false},
+	}},
+	"BreadcrumbEl": {members: []member{
+		{"OnNavigate", "OnNavigate(fn func(href string)) *BreadcrumbEl", "OnNavigate makes the links call fn with their href instead of loading a new page.", true},
+		{"Label", "Label(text string) *BreadcrumbEl", "Label sets the accessible name of the landmark (default \"Breadcrumb\").", false},
+	}},
 	"Button": {function: true, members: []member{
 		{"Button", "Button(label string) *ButtonEl", "Button returns a button with a text label.", false},
 	}},
@@ -22,7 +74,819 @@ var apiOf = map[string]apiEntry{
 		{"Class", "Class(names ...string) *ButtonEl", "Class adds CSS classes.", false},
 		{"Attr", "Attr(name, value string) *ButtonEl", "Attr sets an attribute.", false},
 	}},
+	"CSV": {function: true, members: []member{
+		{"CSV", "CSV[T any](rows []T, cols ...CSVColumn[T]) string", "", false},
+	}},
+	"CSVWith": {function: true, members: []member{
+		{"CSVWith", "CSVWith[T any](sep string, rows []T, cols ...CSVColumn[T]) string", "", false},
+	}},
+	"Calendar": {function: true, members: []member{
+		{"Calendar", "Calendar(value reactive.Value[string], pick func(iso string)) *CalendarEl", "", false},
+	}},
+	"CalendarEl": {members: []member{
+		{"Locale", "Locale(l DateLocale) *CalendarEl", "", false},
+		{"Min", "Min(iso string) *CalendarEl", "Min sets the earliest date that can be picked, as YYYY-MM-DD.", false},
+		{"Max", "Max(iso string) *CalendarEl", "Max sets the latest date that can be picked, as YYYY-MM-DD.", false},
+		{"Disable", "Disable(fn func(iso string) bool) *CalendarEl", "", false},
+		{"Class", "Class(names ...string) *CalendarEl", "Class adds CSS classes to the calendar.", false},
+	}},
+	"Card": {function: true, members: []member{
+		{"Card", "Card(children ...Component) *Layout", "Card returns a container drawn as a surface with a border.", false},
+	}},
+	"Center": {function: true, members: []member{
+		{"Center", "Center(children ...Component) *Layout", "Center puts its children in the middle of the space it has, in both directions.", false},
+	}},
+	"CheckGroupEl": {members: []member{
+		{"Inline", "Inline() *CheckGroupEl", "", false},
+	}, embeds: []string{"fieldBase"}},
+	"Checkbox": {function: true, members: []member{
+		{"Checkbox", "Checkbox(f *Field[bool]) *Control", "Checkbox returns a checkbox bound to f.", false},
+	}},
+	"CheckboxGroup": {function: true, members: []member{
+		{"CheckboxGroup", "CheckboxGroup(f *Field[[]string], options ...Option) *CheckGroupEl", "CheckboxGroup returns a set of checkboxes bound to a list: the field holds the Values of the checked options, in the order of the options.", false},
+	}},
+	"CloseTab": {function: true, members: []member{
+		{"CloseTab", "CloseTab(tabs *reactive.Signal[[]Tab], selected *reactive.Signal[string], id string)", "CloseTab removes the tab from the list.", false},
+	}},
+	"ColorPicker": {function: true, members: []member{
+		{"ColorPicker", "ColorPicker(value *reactive.Signal[string]) *ColorPickerEl", "", false},
+	}},
+	"ColorPickerEl": {members: []member{
+		{"Label", "Label(text string) *ColorPickerEl", "", false},
+		{"Swatches", "Swatches(colors ...string) *ColorPickerEl", "", false},
+		{"Class", "Class(names ...string) *ColorPickerEl", "Class adds CSS classes to the picker.", false},
+	}},
+	"ColumnFilters": {function: true, members: []member{
+		{"ColumnFilters", "ColumnFilters[T comparable, K comparable](g *GridEl[T, K], filters ColumnParts) *GridEl[T, K]", "", false},
+	}},
+	"ColumnFooters": {function: true, members: []member{
+		{"ColumnFooters", "ColumnFooters[T comparable, K comparable](g *GridEl[T, K], footers ColumnParts) *GridEl[T, K]", "ColumnFooters gives the grid a row under the rows, for a total, a count or an average, and returns the grid.", false},
+	}},
+	"ColumnMenu": {function: true, members: []member{
+		{"ColumnMenu", "ColumnMenu[T comparable, K comparable](g *GridEl[T, K]) *GridEl[T, K]", "", false},
+	}},
+	"Columns": {function: true, members: []member{
+		{"Columns", "Columns(n int) Prop", "", false},
+	}},
+	"ComboEl": {members: []member{
+		{"Search", "Search(fn func(query string, done func([]Option)) (cancel func())) *ComboEl", "Search makes the suggestions come from fn instead of from the options given at construction.", false},
+		{"Known", "Known(v reactive.Value[[]Option]) *ComboEl", "Known gives the control options whose labels it should know although no search has returned them yet: typically the option of a value that came from the URL or from a saved record, loaded on its own.", false},
+		{"EmptyText", "EmptyText(text string) *ComboEl", "", false},
+		{"RemoveLabel", "RemoveLabel(fn func(label string) string) *ComboEl", "RemoveLabel sets the accessible name of the button that removes a chosen option of a MultiSelect (default \"Remove \" followed by its label).", false},
+	}, embeds: []string{"fieldBase"}},
+	"Combobox": {function: true, members: []member{
+		{"Combobox", "Combobox(f *Field[string], options ...Option) *ComboEl", "Combobox returns a text control with a list of suggestions: the user types to filter the options and picks one.", false},
+	}},
+	"CommandPalette": {function: true, members: []member{
+		{"CommandPalette", "CommandPalette(open *reactive.Signal[bool], label string, commands ...Command) *PaletteEl", "", false},
+	}},
+	"ConfirmDialog": {function: true, members: []member{
+		{"ConfirmDialog", "ConfirmDialog(open *reactive.Signal[bool], title string, onConfirm func(), body ...Component) *ConfirmEl", "ConfirmDialog returns a modal dialog that asks the user to confirm an action.", false},
+	}},
+	"ConfirmEl": {members: []member{
+		{"Labels", "Labels(confirm, cancel string) *ConfirmEl", "Labels sets the texts of the confirm and cancel buttons.", false},
+		{"Danger", "Danger() *ConfirmEl", "Danger styles the confirm button for a destructive action.", false},
+	}},
+	"Content": {function: true, members: []member{
+		{"Content", "Content(children ...core.Component) *ui.Layout", "Content returns the main content region of the page.", false},
+	}},
+	"ContextMenu": {function: true, members: []member{
+		{"ContextMenu", "ContextMenu(label string, target Component, items ...Component) *ContextMenuEl", "ContextMenu returns target with a menu of its own in the place of the browser's: it opens where the user clicks with the secondary button, or presses for a while on a touch screen, and under the element that has the focus with Shift+F10 or the menu key.", false},
+	}},
+	"ContextMenuEl": {members: []member{
+		{"Class", "Class(names ...string) *ContextMenuEl", "Class adds CSS classes to the box around the target.", false},
+		{"OnOpen", "OnOpen(fn func(e dom.Event) bool) *ContextMenuEl", "OnOpen sets a function called before the menu opens, with the click or the key that asks for it.", true},
+	}},
+	"Control": {members: []member{
+		{"Type", "Type(typ string) *Control", "Type sets the type of an Input: \"email\", \"password\", \"search\", \"tel\", \"url\", \"number\", \"date\"...", false},
+		{"Rows", "Rows(n int) *Control", "Rows sets the visible height of a TextArea, in lines.", false},
+		{"Clearable", "Clearable() *Control", "Clearable adds a button that empties an Input or TextArea, shown while there is something to clear and the control can be edited.", false},
+		{"ClearLabel", "ClearLabel(text string) *Control", "ClearLabel sets the accessible name of the button of Clearable (default: the locale's, \"Clear\").", false},
+		{"Counter", "Counter(max int) *Control", "Counter limits an Input or TextArea to max characters and shows how many were typed, as \"12/200\", under the control.", false},
+		{"Inline", "Inline() *Control", "Inline lays the options of a RadioGroup in a row that wraps, instead of one per line.", false},
+		{"Mask", "Mask(m Mask) *Control", "Mask formats the text of an Input as it is typed.", false},
+	}, embeds: []string{"fieldBase", "adorn"}},
+	"Crumb": {function: true, members: []member{
+		{"Crumb", "Crumb(label, href string) CrumbEl", "Crumb returns a breadcrumb step.", false},
+	}},
+	"CurrencyEl": {members: []member{
+		{"Format", "Format(decimal, group string) *CurrencyEl", "", false},
+		{"Decimals", "Decimals(n int) *CurrencyEl", "", false},
+		{"Symbol", "Symbol(text string) *CurrencyEl", "Symbol shows the currency symbol before the control, for example \"R$\" (default: the one of the application's locale).", false},
+		{"FormatAmount", "FormatAmount(amount int64) string", "FormatAmount writes an amount in the smallest unit as text with the separators of the control: 123450 is \"1,234.50\".", false},
+		{"ParseAmount", "ParseAmount(text string) int64", "ParseAmount reads what the user typed: digits, with what follows the last decimal separator as the fraction.", false},
+	}, embeds: []string{"fieldBase", "adorn"}},
+	"CurrencyInput": {function: true, members: []member{
+		{"CurrencyInput", "CurrencyInput(f *Field[int64]) *CurrencyEl", "CurrencyInput returns a control for an amount of money.", false},
+	}},
+	"DataGrid": {function: true, members: []member{
+		{"DataGrid", "DataGrid[T comparable, K comparable](rows reactive.Value[[]T], key func(T) K, cols ...GridColumn[T]) *GridEl[T, K]", "DataGrid returns a data table with the features of an administrative grid, each one opt-in: pinned columns, columns the user can hide, row selection, rows that expand to show details and a card layout for phones.", false},
+	}},
+	"DataView": {members: []member{
+		{"Text", "Text(field string, get func(T) string) *DataView[T]", "", false},
+		{"Number", "Number(field string, get func(T) int) *DataView[T]", "", false},
+		{"Compare", "Compare(field string, less func(a, b T) bool) *DataView[T]", "", false},
+		{"Match", "Match(field string, match func(row T, query string) bool) *DataView[T]", "", false},
+		{"Filter", "Filter(field string) *reactive.Signal[string]", "", false},
+		{"ClearFilters", "ClearFilters()", "", false},
+		{"Search", "Search() *reactive.Signal[string]", "", false},
+		{"Sort", "Sort() *reactive.Signal[SortBy]", "", false},
+		{"Sorts", "Sorts() *reactive.Signal[[]SortBy]", "Sorts returns the order by several fields, the first being the one that matters most, for SortMany.", false},
+		{"Page", "Page() *reactive.Signal[int]", "", false},
+		{"PageSize", "PageSize() *reactive.Signal[int]", "PageSize returns how many rows a page has.", false},
+		{"Pages", "Pages() reactive.Value[int]", "Pages returns the number of pages, at least 1.", false},
+		{"Rows", "Rows() reactive.Value[[]T]", "", false},
+		{"Filtered", "Filtered() reactive.Value[[]T]", "Filtered returns every row that passes the filters, in order, whatever the page: what a total, an export or a grid with virtual rows needs.", false},
+		{"Count", "Count() reactive.Value[int]", "Count returns how many rows pass the filters.", false},
+	}},
+	"DateEl": {members: []member{
+		{"Locale", "Locale(l DateLocale) *DateEl", "", false},
+		{"Min", "Min(iso string) *DateEl", "Min sets the earliest date that can be picked, as YYYY-MM-DD.", false},
+		{"Max", "Max(iso string) *DateEl", "Max sets the latest date that can be picked, as YYYY-MM-DD.", false},
+		{"Disable", "Disable(fn func(iso string) bool) *DateEl", "", false},
+	}, embeds: []string{"fieldBase"}},
+	"DatePicker": {function: true, members: []member{
+		{"DatePicker", "DatePicker(f *Field[string]) *DateEl", "", false},
+	}},
+	"DateRangeEl": {members: []member{
+		{"Locale", "Locale(l DateLocale) *DateRangeEl", "", false},
+		{"Min", "Min(iso string) *DateRangeEl", "Min sets the earliest date that can be picked, as YYYY-MM-DD.", false},
+		{"Max", "Max(iso string) *DateRangeEl", "Max sets the latest date that can be picked, as YYYY-MM-DD.", false},
+		{"Disable", "Disable(fn func(iso string) bool) *DateRangeEl", "", false},
+		{"Presets", "Presets(presets ...DatePreset) *DateRangeEl", "Presets offers ready-made ranges beside the calendar: LastDays, ThisMonth, LastMonth or your own.", false},
+	}, embeds: []string{"fieldBase"}},
+	"DateRangePicker": {function: true, members: []member{
+		{"DateRangePicker", "DateRangePicker(from, to *Field[string]) *DateRangeEl", "", false},
+	}},
+	"DateTimeEl": {members: []member{
+		{"Locale", "Locale(l DateLocale) *DateTimeEl", "", false},
+		{"Step", "Step(minutes int) *DateTimeEl", "Step sets the interval between the times of the list, in minutes.", false},
+		{"Min", "Min(iso string) *DateTimeEl", "Min sets the earliest date that can be picked, as YYYY-MM-DD.", false},
+		{"Max", "Max(iso string) *DateTimeEl", "Max sets the latest date that can be picked, as YYYY-MM-DD.", false},
+		{"Disable", "Disable(fn func(iso string) bool) *DateTimeEl", "", false},
+	}, embeds: []string{"fieldBase"}},
+	"DateTimePicker": {function: true, members: []member{
+		{"DateTimePicker", "DateTimePicker(f *Field[string]) *DateTimeEl", "", false},
+	}},
+	"Dialog": {function: true, members: []member{
+		{"Dialog", "Dialog(open *reactive.Signal[bool], title string, body ...Component) *DialogEl", "Dialog returns a modal dialog shown while open is true.", false},
+	}},
+	"DialogEl": {members: []member{
+		{"Footer", "Footer(children ...Component) *DialogEl", "", false},
+		{"CloseLabel", "CloseLabel(text string) *DialogEl", "", false},
+	}},
+	"Divider": {function: true, members: []member{
+		{"Divider", "Divider() *Widget", "Divider returns a horizontal rule between sections.", false},
+	}},
+	"DownloadCSV": {function: true, members: []member{
+		{"DownloadCSV", "DownloadCSV(name, csv string)", "", false},
+	}},
+	"Drawer": {function: true, members: []member{
+		{"Drawer", "Drawer(open *reactive.Signal[bool], title string, body ...Component) *DrawerEl", "Drawer returns a panel that slides in from an edge of the viewport and takes that whole edge, shown while open is true.", false},
+	}},
+	"DrawerEl": {members: []member{
+		{"Start", "Start() *DrawerEl", "", false},
+		{"Top", "Top() *DrawerEl", "", false},
+		{"Bottom", "Bottom() *DrawerEl", "Bottom makes the drawer come up from the bottom edge, as wide as the viewport.", false},
+		{"Width", "Width(l Length) *DrawerEl", "", false},
+		{"Height", "Height(l Length) *DrawerEl", "", false},
+		{"Footer", "Footer(children ...Component) *DrawerEl", "", false},
+		{"CloseLabel", "CloseLabel(text string) *DrawerEl", "", false},
+	}},
+	"Dropdown": {function: true, members: []member{
+		{"Dropdown", "Dropdown(trigger Component, items ...Component) *DropdownEl", "Dropdown returns a button that opens a menu of items below it, or above it when there is no room below.", false},
+	}},
+	"DropdownEl": {members: []member{
+		{"AlignEnd", "AlignEnd() *DropdownEl", "AlignEnd aligns the menu with the end edge of the button instead of the start edge.", false},
+		{"Up", "Up() *DropdownEl", "Up opens the menu above the button, or below it when there is no room above.", false},
+		{"Label", "Label(text string) *DropdownEl", "Label sets the accessible name of the button, for triggers without text.", false},
+		{"Class", "Class(names ...string) *DropdownEl", "Class adds CSS classes to the dropdown container.", false},
+	}},
+	"EditCell": {function: true, members: []member{
+		{"EditCell", "EditCell(value string, commit func(value string) string) *EditCellEl", "", false},
+	}},
+	"EditCellEl": {members: []member{
+		{"Type", "Type(kind string) *EditCellEl", "", false},
+		{"Options", "Options(options ...Option) *EditCellEl", "", false},
+		{"Label", "Label(text string) *EditCellEl", "", false},
+		{"End", "End() *EditCellEl", "", false},
+	}},
+	"EditRows": {function: true, members: []member{
+		{"EditRows", "EditRows[T comparable, K comparable](g *GridEl[T, K], fields map[string]RowField[T], save func(row T, values map[string]string, done func(problem string))) *RowEditor[T, K]", "", false},
+	}},
+	"EmptyState": {function: true, members: []member{
+		{"EmptyState", "EmptyState(title, description string, actions ...Component) *Widget", "EmptyState returns a placeholder for a list or page with nothing to show: a title, an explanation and, optionally, what to do next.", false},
+	}},
+	"EndlessRows": {function: true, members: []member{
+		{"EndlessRows", "EndlessRows[T comparable, K comparable](g *GridEl[T, K], list *RemoteView[T], height Length) *GridEl[T, K]", "", false},
+	}},
+	"Fieldset": {function: true, members: []member{
+		{"Fieldset", "Fieldset(legend string, children ...Component) *FieldsetEl", "Fieldset groups related controls under a caption, as a <fieldset> with its <legend>: a screen reader announces the caption with each control inside, which a heading above them does not do.", false},
+	}},
+	"FieldsetEl": {members: []member{
+		{"Help", "Help(text string) *FieldsetEl", "", false},
+		{"Disabled", "Disabled(v reactive.Value[bool]) *FieldsetEl", "", false},
+		{"Columns", "Columns(n int) *FieldsetEl", "", false},
+		{"Class", "Class(names ...string) *FieldsetEl", "Class adds CSS classes to the fieldset.", false},
+	}},
+	"FileSize": {function: true, members: []member{
+		{"FileSize", "FileSize(bytes int64) string", "FileSize writes a number of bytes as file managers do: \"512 B\", \"300 KB\", \"1.5 MB\", with the decimal mark of the locale.", false},
+	}},
+	"FileUpload": {function: true, members: []member{
+		{"FileUpload", "FileUpload(files *Files) *FileUploadEl", "FileUpload returns an area where the user chooses files, by clicking, with the keyboard or by dropping them on it, and the list of the files chosen, each with a button to take it out.", false},
+	}},
+	"FileUploadEl": {members: []member{
+		{"Label", "Label(text string) *FileUploadEl", "", false},
+		{"Help", "Help(text string) *FileUploadEl", "", false},
+		{"Prompt", "Prompt(text string) *FileUploadEl", "", false},
+		{"Accept", "Accept(types ...string) *FileUploadEl", "", false},
+		{"Multiple", "Multiple() *FileUploadEl", "", false},
+		{"MaxSize", "MaxSize(bytes int64) *FileUploadEl", "", false},
+		{"Previews", "Previews() *FileUploadEl", "", false},
+		{"Disabled", "Disabled(v reactive.Value[bool]) *FileUploadEl", "", false},
+		{"Class", "Class(names ...string) *FileUploadEl", "Class adds CSS classes.", false},
+	}},
+	"Files": {members: []member{
+		{"Get", "Get() []dom.File", "Get returns the files, in the order they were chosen.", false},
+		{"Subscribe", "Subscribe(notify func()) (cancel func())", "Subscribe implements reactive.Source.", false},
+		{"Remove", "Remove(i int)", "Remove takes the file at position i out of the list.", false},
+		{"Clear", "Clear()", "Clear empties the list, as after the files were sent.", false},
+	}},
+	"FilterSelect": {function: true, members: []member{
+		{"FilterSelect", "FilterSelect(value *reactive.Signal[string], label, all string, options ...Option) Component", "", false},
+	}},
+	"FilterText": {function: true, members: []member{
+		{"FilterText", "FilterText(value *reactive.Signal[string], label string) Component", "", false},
+	}},
+	"Footer": {function: true, members: []member{
+		{"Footer", "Footer(children ...core.Component) *ui.Layout", "Footer returns a horizontal region for the end of the page or of the content column: version, links, status.", false},
+	}},
+	"FormSection": {function: true, members: []member{
+		{"FormSection", "FormSection(title string, children ...Component) *FormSectionEl", "FormSection is a part of a long form with a heading: \"Address\", \"Billing\".", false},
+	}},
+	"FormSectionEl": {members: []member{
+		{"Description", "Description(text string) *FormSectionEl", "", false},
+		{"Level", "Level(n int) *FormSectionEl", "", false},
+		{"Aside", "Aside() *FormSectionEl", "", false},
+		{"Columns", "Columns(n int) *FormSectionEl", "", false},
+		{"Class", "Class(names ...string) *FormSectionEl", "Class adds CSS classes to the section.", false},
+	}},
+	"FormatColor": {function: true, members: []member{
+		{"FormatColor", "FormatColor(r, g, b int) string", "", false},
+	}},
+	"Gap": {function: true, members: []member{
+		{"Gap", "Gap(px int) Prop", "Gap is the space between children, in pixels.", false},
+	}},
+	"GapOf": {function: true, members: []member{
+		{"GapOf", "GapOf(s Space) Prop", "GapOf is Gap with a step of the spacing scale, for use with SM, MD, LG and XL.", false},
+	}},
+	"Grid": {function: true, members: []member{
+		{"Grid", "Grid(children ...Component) *Layout", "Grid lays its children out in equal-width columns; see Columns and Span.", false},
+	}},
+	"GridEl": {members: []member{
+		{"Caption", "Caption(text string) *GridEl[T, K]", "", false},
+		{"Empty", "Empty(c Component) *GridEl[T, K]", "", false},
+		{"Busy", "Busy(v reactive.Value[bool]) *GridEl[T, K]", "", false},
+		{"Sort", "Sort(s *reactive.Signal[SortBy]) *GridEl[T, K]", "", false},
+		{"Toolbar", "Toolbar(children ...Component) *GridEl[T, K]", "", false},
+		{"Footer", "Footer(children ...Component) *GridEl[T, K]", "", false},
+		{"Striped", "Striped() *GridEl[T, K]", "", false},
+		{"Lines", "Lines() *GridEl[T, K]", "", false},
+		{"MaxHeight", "MaxHeight(l Length) *GridEl[T, K]", "", false},
+		{"Class", "Class(names ...string) *GridEl[T, K]", "Class adds CSS classes to the scrolling container of the grid.", false},
+		{"MinWidth", "MinWidth(l Length) *GridEl[T, K]", "", false},
+		{"Cards", "Cards() *GridEl[T, K]", "", false},
+		{"CardsAlways", "CardsAlways() *GridEl[T, K]", "", false},
+		{"Selection", "Selection(sel *Selection[K]) *GridEl[T, K]", "", false},
+		{"SelectionLabels", "SelectionLabels(all string, row func(T) string) *GridEl[T, K]", "", false},
+		{"Detail", "Detail(render func(row T) Component) *GridEl[T, K]", "", false},
+		{"DetailLabel", "DetailLabel(text string) *GridEl[T, K]", "DetailLabel sets the accessible name of the button that expands a row (default \"Show details\").", false},
+		{"HiddenColumns", "HiddenColumns() *reactive.Signal[string]", "HiddenColumns is the list of hidden column IDs, separated by commas.", false},
+		{"ColumnChooser", "ColumnChooser(label string) Component", "", false},
+	}},
+	"GroupRows": {function: true, members: []member{
+		{"GroupRows", "GroupRows[T comparable, K comparable](g *GridEl[T, K], by *reactive.Signal[string], values map[string]func(T) string) *GridEl[T, K]", "", false},
+	}},
+	"GroupTotals": {function: true, members: []member{
+		{"GroupTotals", "GroupTotals[T comparable, K comparable](g *GridEl[T, K], totals func(rows []T) ColumnParts) *GridEl[T, K]", "", false},
+	}},
+	"HBox": {function: true, members: []member{
+		{"HBox", "HBox(children ...Component) *Layout", "HBox lays its children out in a row.", false},
+	}},
+	"HeaderFilters": {function: true, members: []member{
+		{"HeaderFilters", "HeaderFilters[T comparable, K comparable](g *GridEl[T, K], filters map[string]HeaderFilter) *GridEl[T, K]", "", false},
+	}},
 	"IconButton": {function: true, members: []member{
 		{"IconButton", "IconButton(icon Component) *ButtonEl", "IconButton returns a square button that shows only an icon.", false},
+	}},
+	"Input": {function: true, members: []member{
+		{"Input", "Input(f *Field[string]) *Control", "Input returns a single-line text input bound to f.", false},
+	}},
+	"InputGroup": {function: true, members: []member{
+		{"InputGroup", "InputGroup(children ...Component) *InputGroupEl", "InputGroup joins several controls in one row under one label: a country code and a number, a search text and its button, a value and its unit.", false},
+	}},
+	"InputGroupEl": {members: []member{
+		{"Label", "Label(text string) *InputGroupEl", "", false},
+		{"Help", "Help(text string) *InputGroupEl", "Help sets a text under the group, announced with it.", false},
+		{"Required", "Required() *InputGroupEl", "Required shows the required mark beside the label.", false},
+		{"Columns", "Columns(tracks ...string) *InputGroupEl", "", false},
+		{"Class", "Class(names ...string) *InputGroupEl", "Class adds CSS classes to the group.", false},
+	}},
+	"LastDays": {function: true, members: []member{
+		{"LastDays", "LastDays(label string, n int) DatePreset", "LastDays is the preset of the n days that end today.", false},
+	}},
+	"LastMonth": {function: true, members: []member{
+		{"LastMonth", "LastMonth(label string) DatePreset", "LastMonth is the preset of the whole month before this one.", false},
+	}},
+	"Layout": {members: []member{
+		{"GapOf", "GapOf(s Space) *Layout", "GapOf sets the space between children to a step of the spacing scale.", false},
+		{"PaddingOf", "PaddingOf(s Space) *Layout", "PaddingOf sets the inner space to a step of the spacing scale.", false},
+		{"Theme", "Theme(t *Theme) *Layout", "Theme applies a theme to this container and its descendants only.", false},
+		{"Scheme", "Scheme(s Scheme) *Layout", "Scheme selects the color scheme of this container and its descendants.", false},
+		{"HideBelow", "HideBelow(bp Breakpoint) *Layout", "HideBelow hides the container, and takes it out of the tab order and of the accessibility tree, on viewports narrower than bp.", false},
+		{"HideFrom", "HideFrom(bp Breakpoint) *Layout", "HideFrom hides the container on viewports of width bp and wider.", false},
+		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch for anything Layout does not expose (events, bindings, ARIA attributes).", false},
+		{"Gap", "Gap(px int) *Layout", "Gap sets the space between children, in pixels.", false},
+		{"Padding", "Padding(px int) *Layout", "Padding sets the inner spacing on all sides, in pixels.", false},
+		{"Columns", "Columns(n int) *Layout", "Columns sets the number of columns of a Grid.", false},
+		{"Span", "Span(n int) *Layout", "Span sets how many grid columns the box occupies inside a Grid.", false},
+		{"SM", "SM(props ...Prop) *Layout", "SM applies props from 640px of viewport width.", false},
+		{"MD", "MD(props ...Prop) *Layout", "MD applies props from 768px of viewport width.", false},
+		{"LG", "LG(props ...Prop) *Layout", "LG applies props from 1024px of viewport width.", false},
+		{"XL", "XL(props ...Prop) *Layout", "XL applies props from 1280px of viewport width.", false},
+		{"Width", "Width(l Length) *Layout", "Width sets the width.", false},
+		{"Height", "Height(l Length) *Layout", "Height sets the height.", false},
+		{"MinWidth", "MinWidth(l Length) *Layout", "MinWidth sets the minimum width.", false},
+		{"MaxWidth", "MaxWidth(l Length) *Layout", "MaxWidth sets the maximum width.", false},
+		{"MinHeight", "MinHeight(l Length) *Layout", "MinHeight sets the minimum height.", false},
+		{"MaxHeight", "MaxHeight(l Length) *Layout", "MaxHeight sets the maximum height.", false},
+		{"Margin", "Margin(px int) *Layout", "Margin sets the outer spacing on all sides, in pixels.", false},
+		{"Grow", "Grow(factor int) *Layout", "Grow sets how much of the free space the box takes inside an HBox or VBox.", false},
+		{"Shrink", "Shrink(factor int) *Layout", "Shrink sets how much the box gives up when space is short.", false},
+		{"Align", "Align(a Align) *Layout", "Align positions the children on the cross axis.", false},
+		{"Justify", "Justify(j Justify) *Layout", "Justify distributes the children on the main axis.", false},
+		{"Wrap", "Wrap() *Layout", "Wrap lets the children of an HBox or VBox flow onto more lines.", false},
+		{"Overflow", "Overflow(o Overflow) *Layout", "Overflow sets what happens to content that does not fit.", false},
+		{"Class", "Class(names ...string) *Layout", "Class adds CSS classes.", false},
+		{"ID", "ID(id string) *Layout", "ID sets the id attribute.", false},
+		{"Attr", "Attr(name, value string) *Layout", "Attr sets an attribute.", false},
+		{"Style", "Style(property, value string) *Layout", "Style sets one inline style property: the escape hatch to arbitrary CSS.", false},
+	}},
+	"Mask": {members: []member{
+		{"Upper", "Upper() Mask", "", false},
+		{"Format", "Format(raw string) string", "", false},
+		{"Strip", "Strip(text string) string", "Strip returns what text holds for the slots of the mask: the text with literals and everything that does not fit removed.", false},
+		{"Complete", "Complete(raw string) bool", "Complete reports whether raw fills every slot of one of the patterns.", false},
+	}},
+	"MaskComplete": {function: true, members: []member{
+		{"MaskComplete", "MaskComplete(m Mask, message string) func(string) string", "", false},
+	}},
+	"Menu": {function: true, members: []member{
+		{"Menu", "Menu(label string, items ...Component) *MenuEl", "Menu returns a menu for a MenuBar: the title shown in the bar and the items it opens.", false},
+	}},
+	"MenuBar": {function: true, members: []member{
+		{"MenuBar", "MenuBar(menus ...*MenuEl) *MenuBarEl", "", false},
+	}},
+	"MenuBarEl": {members: []member{
+		{"Label", "Label(text string) *MenuBarEl", "", false},
+		{"Class", "Class(names ...string) *MenuBarEl", "Class adds CSS classes to the bar.", false},
+	}},
+	"MenuItem": {function: true, members: []member{
+		{"MenuItem", "MenuItem(label string) *ButtonEl", "MenuItem returns an action for a Dropdown menu.", false},
+	}},
+	"MenuItemKeys": {function: true, members: []member{
+		{"MenuItemKeys", "MenuItemKeys(label, keys string) *ButtonEl", "MenuItemKeys is MenuItem with the keys of its shortcut shown at the end, such as \"Ctrl+S\".", false},
+	}},
+	"MenuSeparator": {function: true, members: []member{
+		{"MenuSeparator", "MenuSeparator() Component", "MenuSeparator returns a line between two groups of items of a menu.", false},
+	}},
+	"MonthEl": {members: []member{
+		{"Locale", "Locale(l DateLocale) *MonthEl", "", false},
+		{"Min", "Min(month string) *MonthEl", "Min sets the earliest month that can be picked, as YYYY-MM.", false},
+		{"Max", "Max(month string) *MonthEl", "Max sets the latest month that can be picked, as YYYY-MM.", false},
+	}, embeds: []string{"fieldBase"}},
+	"MonthPicker": {function: true, members: []member{
+		{"MonthPicker", "MonthPicker(f *Field[string]) *MonthEl", "", false},
+	}},
+	"MultiSelect": {function: true, members: []member{
+		{"MultiSelect", "MultiSelect(f *Field[[]string], options ...Option) *ComboEl", "MultiSelect is a Combobox that picks several options.", false},
+	}},
+	"NavGroup": {function: true, members: []member{
+		{"NavGroup", "NavGroup(label string, items ...core.Component) *NavGroupEl", "NavGroup returns a labelled, collapsible group of navigation items.", false},
+	}},
+	"NavGroupEl": {members: []member{
+		{"Icon", "Icon(icon core.Component) *NavGroupEl", "Icon sets the icon shown before the label.", false},
+		{"Closed", "Closed() *NavGroupEl", "Closed makes the group start collapsed.", false},
+		{"Open", "Open(open *reactive.Signal[bool]) *NavGroupEl", "Open keeps whether the group is open in a signal of the application, which can then open it (the group of the current page, say) and remember what the user opened.", false},
+	}},
+	"NavItem": {function: true, members: []member{
+		{"NavItem", "NavItem(label, href string) *NavItemEl", "NavItem returns a navigation link.", false},
+	}},
+	"NavItemEl": {members: []member{
+		{"Icon", "Icon(icon core.Component) *NavItemEl", "Icon sets the icon shown before the label.", false},
+	}},
+	"NavMenu": {function: true, members: []member{
+		{"NavMenu", "NavMenu(items ...core.Component) *NavMenuEl", "NavMenu returns a navigation landmark holding NavItem and NavGroup components (or anything else).", false},
+	}},
+	"NavMenuEl": {members: []member{
+		{"Current", "Current(path reactive.Value[string]) *NavMenuEl", "Current marks as active the item whose href equals the value of path (aria-current=\"page\") and the item whose href is a parent of it, such as /customers for /customers/3 (aria-current=\"true\").", false},
+		{"OnNavigate", "OnNavigate(fn func(href string)) *NavMenuEl", "OnNavigate makes the items call fn with their href instead of loading a new page.", true},
+		{"Label", "Label(text string) *NavMenuEl", "Label sets the accessible name of the landmark (default \"Main\").", false},
+		{"Horizontal", "Horizontal() *NavMenuEl", "Horizontal lays the items out in a row, for navigation placed in an app bar.", false},
+	}},
+	"NewDataView": {function: true, members: []member{
+		{"NewDataView", "NewDataView[T any](sc *reactive.Scope, source reactive.Value[[]T]) *DataView[T]", "NewDataView returns a view of the rows of source.", false},
+	}},
+	"NewFiles": {function: true, members: []member{
+		{"NewFiles", "NewFiles() *Files", "NewFiles returns an empty list of files.", false},
+	}},
+	"NewMask": {function: true, members: []member{
+		{"NewMask", "NewMask(patterns ...string) Mask", "", false},
+	}},
+	"NewRemoteView": {function: true, members: []member{
+		{"NewRemoteView", "NewRemoteView[T any](sc *reactive.Scope, load func(q RemoteQuery, done func(rows []T, total int, err error)) (cancel func())) *RemoteView[T]", "", false},
+	}},
+	"NewSelection": {function: true, members: []member{
+		{"NewSelection", "NewSelection[K comparable]() *Selection[K]", "NewSelection returns an empty selection.", false},
+	}},
+	"NewTabList": {function: true, members: []member{
+		{"NewTabList", "NewTabList(tabs ...Tab) *reactive.Signal[[]Tab]", "NewTabList returns a list of tabs for TabsOf.", false},
+	}},
+	"NewToaster": {function: true, members: []member{
+		{"NewToaster", "NewToaster() *Toaster", "NewToaster returns a toaster with no messages.", false},
+	}},
+	"NewWorkspace": {function: true, members: []member{
+		{"NewWorkspace", "NewWorkspace() *Workspace", "", false},
+	}},
+	"NotificationBell": {function: true, members: []member{
+		{"NotificationBell", "NotificationBell(unread reactive.Value[int]) *BellEl", "NotificationBell returns a bell button with a badge showing the number of unread notifications.", false},
+	}},
+	"NumberEl": {members: []member{
+		{"Min", "Min(v int) *NumberEl", "", false},
+		{"Max", "Max(v int) *NumberEl", "Max sets the largest value accepted.", false},
+		{"Step", "Step(v int) *NumberEl", "Step sets how much the arrow keys change the value (default 1).", false},
+	}, embeds: []string{"fieldBase", "adorn"}},
+	"NumberInput": {function: true, members: []member{
+		{"NumberInput", "NumberInput(f *Field[int]) *NumberEl", "NumberInput returns a control for a whole number.", false},
+	}},
+	"Padding": {function: true, members: []member{
+		{"Padding", "Padding(px int) Prop", "Padding is the inner spacing on all sides, in pixels.", false},
+	}},
+	"PaddingOf": {function: true, members: []member{
+		{"PaddingOf", "PaddingOf(s Space) Prop", "PaddingOf is Padding with a step of the spacing scale.", false},
+	}},
+	"PageHeader": {function: true, members: []member{
+		{"PageHeader", "PageHeader(title string, actions ...core.Component) *PageHeaderEl", "PageHeader returns the heading of a page: its title as the level-1 heading and, at the other end, the actions that apply to the whole page.", false},
+	}},
+	"PageHeaderEl": {members: []member{
+		{"Description", "Description(text string) *PageHeaderEl", "Description sets a line of supporting text shown under the title.", false},
+	}},
+	"Pager": {function: true, members: []member{
+		{"Pager", "Pager(page *reactive.Signal[int], pages reactive.Value[int]) *PagerEl", "Pager returns the pages of a long list as a management system shows them: the first and the last page, the one before and the one after, and numbers to go to, the ones around the page shown.", false},
+	}},
+	"PagerEl": {members: []member{
+		{"Items", "Items(count, perPage reactive.Value[int]) *PagerEl", "Items says which items the page shows and how many there are, as in \"1 - 15 of 77 items\".", false},
+		{"Sizes", "Sizes(size *reactive.Signal[int], options ...int) *PagerEl", "Sizes adds the choice of how many items a page holds.", false},
+	}},
+	"Pagination": {function: true, members: []member{
+		{"Pagination", "Pagination(page *reactive.Signal[int], pages reactive.Value[int]) *PaginationEl", "Pagination returns the controls to move between the pages of a list: previous, next and the current position.", false},
+	}},
+	"PaginationEl": {members: []member{
+		{"Labels", "Labels(label, previous, next string, status func(page, pages int) string) *PaginationEl", "Labels sets the texts, for translation: the name of the navigation landmark, the names of the two buttons and the position text.", false},
+	}},
+	"PaletteEl": {members: []member{
+		{"Source", "Source(find func(query string) []Command, deps ...reactive.Source) *PaletteEl", "", false},
+	}},
+	"ParseColor": {function: true, members: []member{
+		{"ParseColor", "ParseColor(text string) (r, g, b int, ok bool)", "", false},
+	}},
+	"Popover": {function: true, members: []member{
+		{"Popover", "Popover(trigger Component, content ...Component) *PopoverEl", "Popover returns a button that opens a floating panel next to it, for content richer than a menu: a filter, a short form, details.", false},
+	}},
+	"PopoverEl": {members: []member{
+		{"Label", "Label(text string) *PopoverEl", "Label sets the accessible name of the button and of the panel, for triggers without text.", false},
+		{"Placement", "Placement(side Placement) *PopoverEl", "", false},
+		{"Open", "Open(open *reactive.Signal[bool]) *PopoverEl", "", false},
+		{"Class", "Class(names ...string) *PopoverEl", "Class adds CSS classes to the panel.", false},
+	}},
+	"ProgressBar": {function: true, members: []member{
+		{"ProgressBar", "ProgressBar(value reactive.Value[int]) *ProgressEl", "", false},
+	}},
+	"ProgressEl": {members: []member{
+		{"Max", "Max(n int) *ProgressEl", "Max sets the value that means complete (default 100).", false},
+		{"Label", "Label(text string) *ProgressEl", "", false},
+		{"Class", "Class(names ...string) *ProgressEl", "Class adds CSS classes.", false},
+	}},
+	"RadioGroup": {function: true, members: []member{
+		{"RadioGroup", "RadioGroup(f *Field[string], options ...Option) *Control", "RadioGroup returns a group of radio buttons bound to f.", false},
+	}},
+	"ReadableOn": {function: true, members: []member{
+		{"ReadableOn", "ReadableOn(background string) string", "", false},
+	}},
+	"RemoteView": {members: []member{
+		{"PageSize", "PageSize(rows int) *RemoteView[T]", "", false},
+		{"Delay", "Delay(ms int) *RemoteView[T]", "Delay sets how long the search and the filters have to be quiet before the server is asked, in milliseconds: 300 until this is called.", false},
+		{"Endless", "Endless() *RemoteView[T]", "Endless makes the rows add up: each page asked for joins the ones before, for a list that grows as the user reaches its end.", false},
+		{"Search", "Search() *reactive.Signal[string]", "", false},
+		{"Filter", "Filter(field string) *reactive.Signal[string]", "Filter is the filter of a field: what is sent for it, \"\" for none.", false},
+		{"Sort", "Sort() *reactive.Signal[SortBy]", "Sort is the order of the list.", false},
+		{"Page", "Page() *reactive.Signal[int]", "Page is the page shown, 1-based.", false},
+		{"Pages", "Pages() reactive.Value[int]", "Pages is how many pages the list has, at least 1.", false},
+		{"Rows", "Rows() reactive.Value[[]T]", "", false},
+		{"Count", "Count() reactive.Value[int]", "Count is how many rows the whole list has, as the server last said.", false},
+		{"Loading", "Loading() reactive.Value[bool]", "", false},
+		{"Failed", "Failed() reactive.Value[bool]", "Failed is true when the last request failed; Err is its error.", false},
+		{"Err", "Err() error", "Err is the error of the last request, or nil.", false},
+		{"Query", "Query() reactive.Value[RemoteQuery]", "", false},
+		{"HasMore", "HasMore() reactive.Value[bool]", "HasMore is true while an endless view has not shown the whole list.", false},
+		{"More", "More()", "", false},
+		{"Reload", "Reload()", "", false},
+	}},
+	"ReorderColumns": {function: true, members: []member{
+		{"ReorderColumns", "ReorderColumns[T comparable, K comparable](g *GridEl[T, K], order *reactive.Signal[string]) *GridEl[T, K]", "", false},
+	}},
+	"ResizeColumns": {function: true, members: []member{
+		{"ResizeColumns", "ResizeColumns[T comparable, K comparable](g *GridEl[T, K], widths *reactive.Signal[string]) *GridEl[T, K]", "", false},
+	}},
+	"RowEditor": {members: []member{
+		{"Edit", "Edit(row T)", "", false},
+		{"Add", "Add(blank T)", "", false},
+		{"Editing", "Editing() bool", "", false},
+		{"Cancel", "Cancel()", "Cancel gives up what is being edited.", false},
+		{"Save", "Save()", "Save checks and saves the row being edited, as its button does.", false},
+	}},
+	"ScrollArea": {function: true, members: []member{
+		{"ScrollArea", "ScrollArea(children ...Component) *ScrollEl", "ScrollArea returns a box that scrolls what does not fit in it, up and down unless Horizontal or Both says otherwise.", false},
+	}},
+	"ScrollEl": {members: []member{
+		{"Horizontal", "Horizontal() *ScrollEl", "Horizontal makes the area scroll sideways instead.", false},
+		{"Both", "Both() *ScrollEl", "Both makes the area scroll in both directions.", false},
+		{"Label", "Label(text string) *ScrollEl", "Label names the area for assistive technology and makes it a region.", false},
+	}, embeds: []string{"Layout"}},
+	"Select": {function: true, members: []member{
+		{"Select", "Select(f *Field[string], options ...Option) *Control", "Select returns a native drop-down list bound to f.", false},
+	}},
+	"Selection": {members: []member{
+		{"Subscribe", "Subscribe(notify func()) (cancel func())", "Subscribe implements reactive.Source.", false},
+		{"Has", "Has(key K) bool", "Has reports whether the key is selected.", false},
+		{"Keys", "Keys() []K", "Keys returns the selected keys, in the order they were selected.", false},
+		{"Count", "Count() reactive.Value[int]", "Count is the number of selected rows.", false},
+		{"Set", "Set(on bool, keys ...K)", "Set selects or deselects the keys.", false},
+		{"Toggle", "Toggle(key K)", "Toggle inverts the selection of one key.", false},
+		{"Clear", "Clear()", "Clear deselects everything.", false},
+	}},
+	"SelectionBar": {function: true, members: []member{
+		{"SelectionBar", "SelectionBar[K comparable](sel *Selection[K], label func(n int) string, actions ...Component) Component", "SelectionBar returns a bar shown only while rows are selected: a text with how many, made by label, followed by the actions that apply to them.", false},
+	}},
+	"SheetEl": {members: []member{
+		{"Height", "Height(l Length) *SheetEl", "", false},
+		{"Footer", "Footer(children ...Component) *SheetEl", "", false},
+		{"CloseLabel", "CloseLabel(text string) *SheetEl", "", false},
+	}},
+	"Shortcut": {function: true, members: []member{
+		{"Shortcut", "Shortcut(keys string, fn func()) Component", "", false},
+	}},
+	"ShortcutLabel": {function: true, members: []member{
+		{"ShortcutLabel", "ShortcutLabel(keys string) string", "", false},
+	}},
+	"Sidebar": {function: true, members: []member{
+		{"Sidebar", "Sidebar(children ...core.Component) *SidebarEl", "Sidebar returns a vertical region for navigation.", false},
+	}},
+	"SidebarEl": {members: []member{
+		{"Collapsed", "Collapsed(v reactive.Value[bool]) *SidebarEl", "Collapsed shows the sidebar in compact form, icons only, while v is true.", false},
+		{"MobileDrawer", "MobileDrawer(open *reactive.Signal[bool]) *SidebarEl", "MobileDrawer turns the sidebar into an off-canvas drawer on viewports narrower than ui.MD.", false},
+		{"DrawerOnly", "DrawerOnly() *SidebarEl", "DrawerOnly removes the sidebar from the layout on viewports of ui.MD and wider, leaving only the mobile drawer.", false},
+		{"Right", "Right() *SidebarEl", "Right marks the sidebar as placed after the content, which moves its border and makes the mobile drawer slide in from the right.", false},
+		{"Width", "Width(l ui.Length) *SidebarEl", "Width sets the expanded width (default 240px).", false},
+		{"Label", "Label(text string) *SidebarEl", "Label sets the accessible name of the region (default \"Sidebar\").", false},
+	}},
+	"Skeleton": {function: true, members: []member{
+		{"Skeleton", "Skeleton() *SkeletonEl", "", false},
+	}},
+	"SkeletonEl": {members: []member{
+		{"Width", "Width(l Length) *SkeletonEl", "Width sets the width (default: all the space available).", false},
+		{"Height", "Height(l Length) *SkeletonEl", "Height sets the height (default: one line of text).", false},
+		{"Circle", "Circle() *SkeletonEl", "Circle makes the placeholder round, for an avatar.", false},
+		{"Class", "Class(names ...string) *SkeletonEl", "Class adds CSS classes.", false},
+	}},
+	"SkeletonText": {function: true, members: []member{
+		{"SkeletonText", "SkeletonText(lines int) Component", "SkeletonText returns lines placeholders with the height of text; the last one is shorter, like the end of a paragraph.", false},
+	}},
+	"SkipLink": {function: true, members: []member{
+		{"SkipLink", "SkipLink(label string) core.Component", "SkipLink returns a link that moves keyboard focus straight to Content, past the navigation.", false},
+	}},
+	"SortMany": {function: true, members: []member{
+		{"SortMany", "SortMany[T comparable, K comparable](g *GridEl[T, K], sorts *reactive.Signal[[]SortBy]) *GridEl[T, K]", "SortMany makes the headers of the sortable columns of the grid sort by several fields, and returns the grid.", false},
+	}},
+	"Spacer": {function: true, members: []member{
+		{"Spacer", "Spacer() *Layout", "Spacer takes up the free space of an HBox or VBox, pushing its siblings apart.", false},
+	}},
+	"Span": {function: true, members: []member{
+		{"Span", "Span(n int) Prop", "Span is the number of grid columns a container occupies inside a Grid.", false},
+	}},
+	"Spinner": {function: true, members: []member{
+		{"Spinner", "Spinner(label string) *Widget", "Spinner returns an indeterminate progress indicator.", false},
+	}},
+	"SplitEl": {members: []member{
+		{"Vertical", "Vertical() *SplitEl", "Vertical puts the panes one above the other.", false},
+		{"End", "End() *SplitEl", "End makes the second pane the one with a size, and the first take the rest: an inspector on the far side of a page.", false},
+		{"Initial", "Initial(px int) *SplitEl", "Initial sets the size of the sized pane at first, in pixels.", false},
+		{"Min", "Min(px int) *SplitEl", "Min sets the least size of each pane, in pixels.", false},
+		{"Max", "Max(px int) *SplitEl", "Max sets the largest size of the sized pane, in pixels.", false},
+		{"Bind", "Bind(size *reactive.Signal[int]) *SplitEl", "Bind keeps the size of the sized pane in a signal of the application, which can store it and bring it back.", false},
+		{"Label", "Label(text string) *SplitEl", "Label names the bar for assistive technology, for instance \"Resize the list\".", false},
+		{"Class", "Class(names ...string) *SplitEl", "Class adds CSS classes to the container.", false},
+	}},
+	"SplitPane": {function: true, members: []member{
+		{"SplitPane", "SplitPane(first, second Component) *SplitEl", "SplitPane puts two panes side by side with a bar between them that the user drags to give one more room.", false},
+	}},
+	"Stack": {function: true, members: []member{
+		{"Stack", "Stack(children ...Component) *StackEl", "Stack puts its children one under the other, a step of the spacing scale apart (SpaceMD unless GapOf or Gap says otherwise).", false},
+	}},
+	"StackEl": {members: []member{
+		{"Horizontal", "Horizontal() *StackEl", "Horizontal puts the children side by side.", false},
+		{"HorizontalFrom", "HorizontalFrom(bp Breakpoint) *StackEl", "HorizontalFrom puts the children side by side on viewports at least as wide as bp and one under the other on narrower ones.", false},
+		{"Dividers", "Dividers() *StackEl", "Dividers draws a line between children.", false},
+	}, embeds: []string{"Layout"}},
+	"Stepper": {function: true, members: []member{
+		{"Stepper", "Stepper(current *reactive.Signal[int], steps ...Step) *StepperEl", "", false},
+	}},
+	"StepperEl": {members: []member{
+		{"Vertical", "Vertical() *StepperEl", "", false},
+		{"Free", "Free() *StepperEl", "", false},
+		{"Label", "Label(text string) *StepperEl", "", false},
+		{"Class", "Class(names ...string) *StepperEl", "Class adds CSS classes to the stepper.", false},
+	}},
+	"SubMenu": {function: true, members: []member{
+		{"SubMenu", "SubMenu(label string, items ...Component) *SubMenuEl", "SubMenu returns an item that opens another menu beside it, for a Dropdown, a ContextMenu, a menu of a MenuBar or another SubMenu.", false},
+	}},
+	"SubMenuEl": {members: []member{
+		{"Icon", "Icon(icon Component) *SubMenuEl", "Icon puts an icon before the label.", false},
+	}},
+	"Switch": {function: true, members: []member{
+		{"Switch", "Switch(f *Field[bool]) *Control", "Switch returns an on/off switch bound to f.", false},
+	}},
+	"Table": {function: true, members: []member{
+		{"Table", "Table[T comparable, K comparable](rows reactive.Value[[]T], key func(T) K, cols ...Column[T]) *TableEl[T, K]", "Table returns a data table.", false},
+	}},
+	"TableEl": {members: []member{
+		{"Caption", "Caption(text string) *TableEl[T, K]", "Caption sets the accessible name of the table.", false},
+		{"Empty", "Empty(c Component) *TableEl[T, K]", "Empty sets what is shown, in place of the rows, when there are none and the table is not busy.", false},
+		{"Busy", "Busy(v reactive.Value[bool]) *TableEl[T, K]", "Busy marks the table as loading while v is true: the rows stay visible but dimmed, and assistive technology is told the content is changing.", false},
+		{"Sort", "Sort(s *reactive.Signal[SortBy]) *TableEl[T, K]", "Sort connects the sortable column headers to s.", false},
+		{"Class", "Class(names ...string) *TableEl[T, K]", "Class adds CSS classes to the scrolling container of the table.", false},
+	}},
+	"Tabs": {function: true, members: []member{
+		{"Tabs", "Tabs(selected *reactive.Signal[string], tabs ...Tab) *TabsEl", "Tabs returns a row of tabs and the panel of the selected one.", false},
+	}},
+	"TabsEl": {members: []member{
+		{"Manual", "Manual() *TabsEl", "Manual makes the arrow keys only move focus between tabs; Enter, Space or a click selects.", false},
+		{"Label", "Label(text string) *TabsEl", "Label sets the accessible name of the tab list.", false},
+		{"Position", "Position(p TabsPosition) *TabsEl", "Position puts the tabs on another side of the panel.", false},
+		{"Variant", "Variant(v TabsVariant) *TabsEl", "Variant changes the look of the tabs.", false},
+		{"Fill", "Fill() *TabsEl", "Fill makes the tabs share the whole width in equal parts.", false},
+		{"KeepAlive", "KeepAlive() *TabsEl", "KeepAlive keeps the panel of a tab once it has been shown: going back to it finds what was typed, scrolled and loaded.", false},
+		{"Eager", "Eager() *TabsEl", "Eager builds every panel at once and keeps them all, so that a form spread over tabs has all its controls from the start.", false},
+		{"OnClose", "OnClose(fn func(id string)) *TabsEl", "OnClose is called with the ID of a closable tab when its button or Delete is pressed.", true},
+		{"ScrollButtons", "ScrollButtons() *TabsEl", "ScrollButtons adds, to tabs at the top or the bottom, a button at each end of the row that appears while tabs are hidden on that side.", false},
+		{"Class", "Class(names ...string) *TabsEl", "Class adds CSS classes to the container.", false},
+	}},
+	"TabsOf": {function: true, members: []member{
+		{"TabsOf", "TabsOf(selected *reactive.Signal[string], tabs reactive.Value[[]Tab]) *TabsEl", "TabsOf is Tabs for a list that changes while it is shown: tabs that are opened and closed.", false},
+	}},
+	"TextArea": {function: true, members: []member{
+		{"TextArea", "TextArea(f *Field[string]) *Control", "TextArea returns a multi-line text input bound to f.", false},
+	}},
+	"ThisMonth": {function: true, members: []member{
+		{"ThisMonth", "ThisMonth(label string) DatePreset", "ThisMonth is the preset from the first to the last day of this month.", false},
+	}},
+	"TimeEl": {members: []member{
+		{"Step", "Step(minutes int) *TimeEl", "Step sets the interval between the times of the list, in minutes (default 30).", false},
+		{"Min", "Min(hhmm string) *TimeEl", "Min sets the earliest time accepted, as HH:MM.", false},
+		{"Max", "Max(hhmm string) *TimeEl", "Max sets the latest time accepted, as HH:MM.", false},
+	}, embeds: []string{"fieldBase"}},
+	"TimePicker": {function: true, members: []member{
+		{"TimePicker", "TimePicker(f *Field[string]) *TimeEl", "", false},
+	}},
+	"Toaster": {members: []member{
+		{"Show", "Show(v Variant, message string)", "Show adds a message.", false},
+		{"Success", "Success(message string)", "Success shows a success message.", false},
+		{"Error", "Error(message string)", "Error shows an error message.", false},
+		{"Info", "Info(message string)", "Info shows a neutral message.", false},
+		{"Clear", "Clear()", "Clear removes every message and releases their timers.", false},
+		{"View", "View() Component", "View returns the region where the messages appear.", false},
+	}},
+	"ToggleSidebar": {function: true, members: []member{
+		{"ToggleSidebar", "ToggleSidebar(collapsed, drawer *reactive.Signal[bool]) func()", "ToggleSidebar returns a handler for a \"toggle menu\" button that does the right thing for the current viewport: it opens or closes the mobile drawer on narrow viewports and collapses or expands the sidebar on wider ones.", false},
+	}},
+	"Tooltip": {function: true, members: []member{
+		{"Tooltip", "Tooltip(text string, child Component) *TooltipEl", "Tooltip shows text next to child while the pointer is over it or it has keyboard focus; Escape hides it.", false},
+	}},
+	"TooltipEl": {members: []member{
+		{"Placement", "Placement(side Placement) *TooltipEl", "", false},
+	}},
+	"Tree": {function: true, members: []member{
+		{"Tree", "Tree(nodes ...TreeNode) *TreeEl", "Tree returns a hierarchy of items that expand and collapse: folders, categories, an organization chart.", false},
+	}},
+	"TreeEl": {members: []member{
+		{"Selected", "Selected(s *reactive.Signal[string]) *TreeEl", "Selected binds the ID of the selected item to s.", false},
+		{"OnActivate", "OnActivate(fn func(id string)) *TreeEl", "OnActivate sets a function called when the user selects an item, with its ID: by a click, Enter or Space.", true},
+		{"Label", "Label(text string) *TreeEl", "Label sets the accessible name of the tree.", false},
+		{"Class", "Class(names ...string) *TreeEl", "Class adds CSS classes.", false},
+	}},
+	"UserMenu": {function: true, members: []member{
+		{"UserMenu", "UserMenu(name string, items ...core.Component) *UserMenuEl", "UserMenu returns the user's avatar and name as a button that opens a menu of items (usually ui.MenuItem).", false},
+	}},
+	"UserMenuEl": {members: []member{
+		{"Image", "Image(src string) *UserMenuEl", "Image sets the user's picture.", false},
+	}, embeds: []string{"DropdownEl"}},
+	"VBox": {function: true, members: []member{
+		{"VBox", "VBox(children ...Component) *Layout", "VBox lays its children out in a column.", false},
+	}},
+	"VirtualEl": {members: []member{
+		{"Height", "Height(l Length) *VirtualEl[T, K]", "", false},
+		{"Overscan", "Overscan(rows int) *VirtualEl[T, K]", "", false},
+		{"Label", "Label(text string) *VirtualEl[T, K]", "", false},
+		{"Empty", "Empty(c Component) *VirtualEl[T, K]", "", false},
+		{"ScrollTo", "ScrollTo(index reactive.Value[int]) *VirtualEl[T, K]", "", false},
+		{"Class", "Class(names ...string) *VirtualEl[T, K]", "Class adds CSS classes to the box.", false},
+	}},
+	"VirtualList": {function: true, members: []member{
+		{"VirtualList", "VirtualList[T comparable, K comparable](items reactive.Value[[]T], key func(T) K, rowHeight int, render func(T) Component) *VirtualEl[T, K]", "VirtualList shows a long list in a box that scrolls, creating only the rows in view: ten thousand items cost what thirty do.", false},
+	}},
+	"VirtualRows": {function: true, members: []member{
+		{"VirtualRows", "VirtualRows[T comparable, K comparable](g *GridEl[T, K], rowHeight int, height Length) *GridEl[T, K]", "VirtualRows makes the grid create only the rows in view, so that it can be given thousands of rows at once, and returns the grid.", false},
+	}},
+	"Widget": {members: []member{
+		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
+		{"Variant", "Variant(v Variant) *Widget", "Variant sets the visual intent.", false},
+		{"Size", "Size(s Size) *Widget", "Size sets the scale.", false},
+		{"Class", "Class(names ...string) *Widget", "Class adds CSS classes.", false},
+		{"Attr", "Attr(name, value string) *Widget", "Attr sets an attribute.", false},
+	}},
+	"Window": {function: true, members: []member{
+		{"Window", "Window(open *reactive.Signal[bool], title string, body ...Component) *WindowEl", "", false},
+	}},
+	"WindowEl": {members: []member{
+		{"Size", "Size(width, height int) *WindowEl", "", false},
+		{"At", "At(left, top int) *WindowEl", "", false},
+		{"FixedSize", "FixedSize() *WindowEl", "", false},
+		{"CloseLabel", "CloseLabel(text string) *WindowEl", "", false},
+		{"Class", "Class(names ...string) *WindowEl", "Class adds CSS classes to the window.", false},
+	}},
+	"WithFields": {function: true, members: []member{
+		{"WithFields", "WithFields(d FieldDefaults, child Component) Component", "", false},
+	}},
+	"Workspace": {members: []member{
+		{"Limit", "Limit(screens int) *Workspace", "Limit sets how many screens can be open at once, the pinned ones included.", false},
+		{"OnFull", "OnFull(fn func()) *Workspace", "OnFull sets what is called when a screen is not opened because the limit was reached: the place to tell the user to close one.", true},
+		{"Texts", "Texts(texts WorkspaceTexts) *Workspace", "Texts sets the texts about unsaved work, for an application that is not in English.", false},
+		{"Screens", "Screens(of func(id string) (ui.Tab, bool)) *Workspace", "Screens tells the workspace how to build the tab of a screen from its ID alone, which is what Restore and Remember need.", false},
+		{"Open", "Open(id, title string, content func() core.Component)", "Open shows the screen with this ID, in a new tab the first time and in the tab it already has after that, with everything as the user left it.", false},
+		{"Pin", "Pin(id, title string, content func() core.Component)", "Pin is Open for a screen the user cannot close, such as the home of the application.", false},
+		{"OpenTab", "OpenTab(tab ui.Tab)", "OpenTab is Open with every property of a tab: an icon, a badge, and whether it can be closed.", false},
+		{"IsOpen", "IsOpen(id string) bool", "IsOpen reports whether the screen has a tab.", false},
+		{"Select", "Select(id string)", "Select shows a screen that is open; it does nothing for one that is not.", false},
+		{"Unsaved", "Unsaved(id string, unsaved reactive.Value[bool])", "Unsaved marks the tab of a screen while the value is true, such as the Dirty of its form.", false},
+		{"HasUnsaved", "HasUnsaved() bool", "HasUnsaved reports whether any open screen is marked as having unsaved work.", false},
+		{"Close", "Close(id string)", "Close closes the tab of a screen, unless it is pinned.", false},
+		{"Discard", "Discard(id string)", "Discard is Close without the question: for a screen whose work was just saved, or that the user already chose to give up.", false},
+		{"CloseOthers", "CloseOthers(id string)", "CloseOthers closes every tab but this one and the pinned ones.", false},
+		{"CloseAll", "CloseAll()", "CloseAll closes every tab but the pinned ones.", false},
+		{"Current", "Current() reactive.Value[string]", "Current is the ID of the screen shown, or \"\" when none is open.", false},
+		{"Tabs", "Tabs() reactive.Value[[]ui.Tab]", "Tabs is the list of open screens, in the order of their tabs.", false},
+		{"Restore", "Restore(ids []string, current string)", "Restore opens the screens with these IDs, in this order, after the ones already open, and shows the one that was current.", false},
+		{"Remember", "Remember(key string) *Workspace", "Remember keeps the open screens and the one shown in the storage of the browser, under this key, and opens them again now if they were kept before: after a reload the user finds the same tabs.", false},
+	}},
+	"WorkspaceTabs": {function: true, members: []member{
+		{"WorkspaceTabs", "WorkspaceTabs(ws *Workspace) *WorkspaceTabsEl", "", false},
+	}},
+	"WorkspaceTabsEl": {members: []member{
+		{"Label", "Label(text string) *WorkspaceTabsEl", "", false},
+		{"Empty", "Empty(c core.Component) *WorkspaceTabsEl", "", false},
+		{"Class", "Class(names ...string) *WorkspaceTabsEl", "Class adds CSS classes to the workspace.", false},
+	}},
+	"YearEl": {members: []member{
+		{"Min", "Min(year int) *YearEl", "Min sets the earliest year that can be picked.", false},
+		{"Max", "Max(year int) *YearEl", "Max sets the latest year that can be picked.", false},
+	}, embeds: []string{"fieldBase"}},
+	"YearPicker": {function: true, members: []member{
+		{"YearPicker", "YearPicker(f *Field[int]) *YearEl", "", false},
+	}},
+	"adorn": {members: []member{
+		{"Prefix", "Prefix(children ...Component) S", "Prefix shows children before the text, joined to the control: a unit, a symbol, an icon.", false},
+		{"Suffix", "Suffix(children ...Component) S", "Suffix shows children after the text, joined to the control.", false},
+		{"Loading", "Loading(v reactive.Value[bool]) S", "Loading shows a spinner inside the control and marks it as busy while v is true, for a value being checked or fetched.", false},
+		{"ReadOnly", "ReadOnly(v reactive.Value[bool]) S", "ReadOnly keeps the value from being edited while v is true.", false},
+	}},
+	"fieldBase": {members: []member{
+		{"Label", "Label(text string) S", "Label sets the visible label.", false},
+		{"LabelPosition", "LabelPosition(p LabelPosition) S", "LabelPosition sets where the label goes (default: above, or what WithFields says).", false},
+		{"Help", "Help(text string) S", "Help sets a hint shown under the control.", false},
+		{"Required", "Required() S", "Required marks the control as required, visually and for assistive technology.", false},
+		{"Disabled", "Disabled(v reactive.Value[bool]) S", "Disabled disables the control while v is true.", false},
+		{"Placeholder", "Placeholder(text string) S", "Placeholder sets the placeholder.", false},
+		{"Attr", "Attr(name, value string) S", "Attr sets an attribute of the control element, such as \"autocomplete\".", false},
+		{"Class", "Class(names ...string) S", "Class adds CSS classes to the field container.", false},
 	}},
 }

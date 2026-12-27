@@ -164,6 +164,9 @@ type apiCall struct {
 	// worded is the description the page gives of a member, in place of
 	// the comment of the code.
 	worded map[string]string
+	// lines is what the page wrote, in its order: a line of no member is
+	// shown at the end of the table, as it is.
+	lines []member
 }
 
 // readCall reads api("A B", prop{...}, ...) or events("A"), when call is one.
@@ -185,6 +188,7 @@ func readCall(call *ast.CallExpr) (apiCall, bool) {
 		name, _ := text(value(lit.Elts[0]))
 		desc, _ := text(value(lit.Elts[1]))
 		c.worded[leading(name)] = desc
+		c.lines = append(c.lines, member{name: name, doc: desc})
 	}
 	return c, true
 }

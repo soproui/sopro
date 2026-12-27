@@ -46,6 +46,8 @@ scenario(async () => {
 
   // ---- Every page, in order, through the "next" links, area by area ----
   const links = [];
+  const safari = /safari/i.test(navigator.userAgent) && !/chrome|chromium/i.test(navigator.userAgent);
+  let moves = 0;
   for (const name of ["Learn", "Components", "Guides", "Reference"]) {
     areaLinks().find((a) => a.textContent === name).click();
     equal(areaLinks().filter((a) => a.getAttribute("aria-current")).map((a) => a.textContent).join(), name, "an area opens at its first page");
@@ -78,6 +80,9 @@ scenario(async () => {
       a11y(location.pathname);
       const next = q("next");
       if (!next) break;
+      // Safari refuses more than 100 changes of the address in 30 seconds,
+      // and the tutor has more pages than that: let its count start again.
+      if (safari && ++moves % 80 === 0) await new Promise((r) => setTimeout(r, 30500));
       next.click();
       assert(document.activeElement === document.querySelector("main"), "a new page starts at the main region");
     }
@@ -88,16 +93,16 @@ scenario(async () => {
   equal(window.__marker, 1, "no reload while browsing");
 
   // ---- Live examples ----
-  history.pushState(null, "", "/ui/feedback");
+  history.pushState(null, "", "/ui/toaster");
   dispatchEvent(new PopStateEvent("popstate"));
-  equal(title(), "Toast and confirm", "route by URL");
+  equal(title(), "Toaster", "route by URL");
   q("toast-success").click();
   const toast = document.querySelector(".sopro-toast");
   assert(toast && toast.textContent.includes("Changes saved"), "toast example works");
   a11y("toast showing");
   toast.querySelector("button").click();
 
-  navLinkTo("/ui/overlays").click();
+  navLinkTo("/ui/dialog").click();
   q("open-dialog").click();
   const dialog = document.querySelector("dialog[open]");
   assert(dialog && dialog.textContent.includes("Share report"), "dialog example works");
@@ -105,6 +110,7 @@ scenario(async () => {
   dialog.querySelector("button").click();
 
   // Drawer: a dialog on the end edge, as tall as the viewport.
+  navLinkTo("/ui/drawer").click();
   q("open-drawer").click();
   const drawer = document.querySelector("dialog.sopro-drawer[open]");
   assert(drawer, "drawer example opens");
@@ -119,6 +125,7 @@ scenario(async () => {
   assert(!document.querySelector("dialog.sopro-drawer[open]"), "drawer closes");
 
   // Popover: floats next to its button, inside the viewport, and closes on Escape.
+  navLinkTo("/ui/popover").click();
   const popButton = document.querySelector("[data-testid=demo] .sopro-popover-trigger");
   popButton.scrollIntoView({ block: "center" });
   popButton.click();
@@ -135,6 +142,7 @@ scenario(async () => {
   assert(!document.querySelector(".sopro-popover") && document.activeElement === popButton, "Escape closes the popover and restores focus");
 
   // Tooltip: shown on focus, described to assistive technology.
+  navLinkTo("/ui/tooltip").click();
   const tipHost = document.querySelector("[data-testid=demo] .sopro-tooltip-host");
   const tipButton = tipHost.querySelector("button"), tip = tipHost.querySelector(".sopro-tooltip");
   equal(tipButton.getAttribute("aria-describedby"), tip.id, "tooltip describes its control");
@@ -159,10 +167,11 @@ scenario(async () => {
   {
     const f = await loadFrame(1000, "/ui/grid", "grid-demo");
     const d = f.contentDocument, w = f.contentWindow;
-    const wrap = d.querySelector(".sopro-datagrid-wrap"), table = d.querySelector(".sopro-datagrid");
+    const demo = q("grid-demo", d); // the page has a smaller grid above this one
+    const wrap = demo.querySelector(".sopro-datagrid-wrap"), table = demo.querySelector(".sopro-datagrid");
     // The table is built again when the visible columns change, and an
     // expanded row holds another one: always ask for the outer, live table.
-    const head = () => [...d.querySelector(".sopro-datagrid").querySelectorAll(":scope > thead th")];
+    const head = () => [...demo.querySelector(".sopro-datagrid").querySelectorAll(":scope > thead th")];
     const names = () => head().map((th) => th.textContent.trim()).join("|");
     equal(names(), "|Show the last order|Customer|Plan|City|Contact|Orders|Actions", "grid columns: pins at the edges");
     assert(wrap.scrollWidth > wrap.clientWidth + 100, `the grid scrolls sideways (${wrap.scrollWidth} in ${wrap.clientWidth})`);
@@ -208,7 +217,7 @@ scenario(async () => {
     a11y("column chooser open", d);
     options[1].click(); // City
     equal(names(), "|Show the last order|Customer|Plan|Contact|Orders|Actions", "the column is hidden");
-    const again = d.querySelector(".sopro-datagrid");
+    const again = demo.querySelector(".sopro-datagrid");
     assert([...again.querySelectorAll("tbody.sopro-datagrid-row > tr:first-child input")].every((b) => b.checked), "the selection survives");
     assert(again.querySelector(".sopro-datagrid-detail"), "the expanded row survives");
     key(d.activeElement, "Escape");
@@ -217,7 +226,7 @@ scenario(async () => {
     // On a phone each row is a card and nothing overflows.
     const phone = await loadFrame(380, "/ui/grid", "grid-demo");
     const pd = phone.contentDocument;
-    const card = pd.querySelector("tbody.sopro-datagrid-row"), cells = [...card.querySelectorAll("tr:first-child > td")];
+    const card = q("grid-demo", pd).querySelector("tbody.sopro-datagrid-row"), cells = [...card.querySelectorAll("tr:first-child > td")];
     const tops = cells.map((c) => Math.round(c.getBoundingClientRect().top));
     assert(tops.every((t, i) => i === 0 || t > tops[i - 1]), `cells are stacked in a card (${tops})`);
     equal(phone.contentWindow.getComputedStyle(cells[2], "::before").content, '"Customer"', "each cell is labelled with its column");
@@ -380,7 +389,7 @@ scenario(async () => {
 
   // ---- The other playgrounds: one property each, checked by layout ----
   {
-    let f = await loadFrame(1100, "/ui/overlays", "drawer-demo");
+    let f = await loadFrame(1100, "/ui/drawer", "drawer-demo");
     let d = f.contentDocument;
     setKnob(f, "Edge", "Start");
     setKnob(f, "Width", "320");
@@ -394,6 +403,9 @@ scenario(async () => {
     assert(sourceOf(d, "drawer-demo").includes("Start()") && sourceOf(d, "drawer-demo").includes("ui.Px(320)"), "the code of the drawer follows");
     a11y("playground, drawer from the start", d);
     drawer.querySelector("button").click();
+    f.remove();
+    f = await loadFrame(1100, "/ui/popover", "float-demo");
+    d = f.contentDocument;
     setKnob(f, "Placement", "Top");
     const trigger = q("float-demo", d).querySelector(".sopro-popover-trigger");
     trigger.scrollIntoView({ block: "center" });
@@ -414,7 +426,7 @@ scenario(async () => {
     equal(sourceOf(d, "layout-demo").split("\n")[0], "ui.Grid(items...).Columns(2).Gap(12)", "the code of the grid");
     f.remove();
 
-    f = await loadFrame(1100, "/ui/admin", "shell-demo");
+    f = await loadFrame(1100, "/ui/sidebar", "shell-demo");
     d = f.contentDocument;
     const shell = () => q("shell-demo", d);
     const left = (sel) => shell().querySelector(sel).getBoundingClientRect().left;
@@ -447,7 +459,7 @@ scenario(async () => {
     equal(d.querySelector('nav[aria-label="Documentation"]') !== null, true, "the rest of the page is untouched");
     f.remove();
 
-    f = await loadFrame(900, "/ui/inputs", "input-demo");
+    f = await loadFrame(900, "/ui/input", "input-demo");
     d = f.contentDocument;
     knobOf(d, "Show an error").click();
     knobOf(d, "Required").click();
@@ -521,14 +533,14 @@ scenario(async () => {
     f.remove();
 
     // A narrow screen keeps the label column usable.
-    f = await loadFrame(380, "/ui/inputs", "field-demo");
+    f = await loadFrame(380, "/ui/input", "field-demo");
     d = f.contentDocument;
     setKnob(f, "Label position", "Beside");
     assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "no sideways scroll on a phone");
     f.remove();
 
     // Masks: the control shows the formatted text, the field keeps the rest.
-    f = await loadFrame(900, "/ui/inputs", "mask-demo");
+    f = await loadFrame(900, "/ui/input", "mask-demo");
     d = f.contentDocument;
     const masked = () => q("mask-demo", d).querySelector("input.sopro-input");
     const held = () => q("mask-demo", d).querySelector(".sopro-muted").textContent;
@@ -584,7 +596,7 @@ scenario(async () => {
     f.remove();
 
     // Form structure: fieldset, section, checkbox group, joined controls.
-    f = await loadFrame(1000, "/ui/form-structure", "group-demo");
+    f = await loadFrame(1000, "/ui/fieldset", "group-demo");
     d = f.contentDocument;
     const g = () => q("group-demo", d);
     const press = (text) => [...g().querySelectorAll("button")].find((b) => b.textContent === text).click();
@@ -715,7 +727,7 @@ scenario(async () => {
     }
     f.remove();
 
-    f = await loadFrame(380, "/ui/form-structure", "group-demo");
+    f = await loadFrame(380, "/ui/fieldset", "group-demo");
     d = f.contentDocument;
     assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "form structure: no sideways scroll on a phone");
     f.remove();
@@ -724,8 +736,8 @@ scenario(async () => {
   // ---- The menu filter and the cards of the first page ----
   {
     const items = () => [...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href"));
-    type(q("filter"), "GRID");
-    equal(items().join(), "/ui/grid", "the filter ignores case");
+    type(q("filter"), "SPLITPANE");
+    equal(items().join(), "/ui/split-pane", "the filter ignores case");
     type(q("filter"), "zzz");
     assert(q("no-match") && items().length === 0, "nothing matches");
     type(q("filter"), "");
@@ -832,7 +844,7 @@ scenario(async () => {
     equal(d.querySelector('a.sopro-nav-item[aria-current="page"]').getAttribute("href"), "/ui/grid", "and is the current item");
     assert(!d.querySelector('a.sopro-nav-item[aria-current="true"]'), "no other item is marked as holding it");
     const trail = q("crumbs", d);
-    equal([...trail.querySelectorAll("li")].map((li) => li.textContent).join(" > "), "Components > Data > Data grid", "the trail");
+    equal([...trail.querySelectorAll("li")].map((li) => li.textContent).join(" > "), "Components > Data > DataGrid", "the trail");
     equal(trail.querySelector("a").getAttribute("href"), "/library", "the list of the components is a page");
     equal(trail.querySelectorAll("a").length, 1, "a category is not");
 
@@ -849,19 +861,19 @@ scenario(async () => {
     w.__marker = 1;
     index.querySelectorAll("a")[1].click();
     await until(() => w.location.hash === "#" + heads[1].id && Math.abs(heads[1].getBoundingClientRect().top) < 120, "a line of the index goes to its section: " + heads[1].getBoundingClientRect().top);
-    equal(q("page-title", d).textContent, "Data grid", "on the same page");
+    equal(q("page-title", d).textContent, "DataGrid", "on the same page");
     equal(w.__marker, 1, "without loading it again");
 
     // Another part, opened by hand, stays open; one closed stays closed.
     const group = (name) => [...d.querySelectorAll("button.sopro-nav-group")].find((g) => g.textContent.trim() === name);
     group("Forms").click();
     equal(expanded().join(), "Forms,Data", "a group opened by hand");
-    [...d.querySelectorAll("a.sopro-nav-item")].find((a) => a.getAttribute("href") === "/ui/numbers").click();
-    equal(q("page-title", d).textContent, "Numbers and currency", "a page of it");
+    [...d.querySelectorAll("a.sopro-nav-item")].find((a) => a.getAttribute("href") === "/ui/number-input").click();
+    equal(q("page-title", d).textContent, "NumberInput", "a page of it");
     group("Data").click();
     equal(expanded().join(), "Forms", "a group closed by hand");
     w.history.back();
-    await until(() => q("page-title", d).textContent === "Data grid", "the back button");
+    await until(() => q("page-title", d).textContent === "DataGrid", "the back button");
     equal(expanded().join(), "Forms,Data", "going to a page opens its group again");
     f.remove();
 
@@ -903,9 +915,9 @@ scenario(async () => {
     }
     a11y("every component", d);
     const find = q("find-component", d);
-    find.value = "GRID";
+    find.value = "SPLITPANE";
     find.dispatchEvent(new f.contentWindow.Event("input", { bubbles: true }));
-    equal([...d.querySelectorAll("a.doc-card")].map((a) => a.getAttribute("href")).join(), "/ui/grid", "a component is found by its name");
+    equal([...d.querySelectorAll("a.doc-card")].map((a) => a.getAttribute("href")).join(), "/ui/split-pane", "a component is found by its name");
     find.value = "zzz";
     find.dispatchEvent(new f.contentWindow.Event("input", { bubbles: true }));
     assert(q("no-component", d) && !d.querySelector("a.doc-card"), "and a name of none says so");
@@ -983,14 +995,14 @@ scenario(async () => {
 
     // The index arrives: what is inside the pages is found, not only them.
     typeIn("maxsize");
-    await until(() => options().length > 0 && label(options()[0]) === "MaxSize(bytes)", "a method is found by its name, whatever the case");
+    await until(() => options().length > 0 && label(options()[0]) === "MaxSize", "a method is found by its name, whatever the case");
     equal(group(options()[0]), "Functions, methods and options", "under what it is");
-    assert(detail(options()[0]).startsWith("File upload › Properties — "), "with where it is and what it does: " + detail(options()[0]));
+    assert(detail(options()[0]).startsWith("FileUpload › Properties and methods — "), "with where it is and what it does: " + detail(options()[0]));
     a11y("the search with a result", d);
 
     // Every word typed has to be in the item; the title weighs more than the text.
     typeIn("data grid");
-    await until(() => options().length > 1 && label(options()[0]) === "Data grid", "a page by its title comes first");
+    await until(() => options().length > 1 && label(options()[0]) === "DataGrid", "a page by its title comes first");
     equal(group(options()[0]), "Pages", "as a page");
     assert(options().some((o) => group(o) === "Sections"), "and sections follow");
     assert(options().length <= 30, "a limited number of results");
@@ -1003,14 +1015,14 @@ scenario(async () => {
 
     // A result opens its page at its section.
     typeIn("maxsize");
-    await until(() => options().length > 0 && label(options()[0]) === "MaxSize(bytes)", "the method again");
+    await until(() => options().length > 0 && label(options()[0]) === "MaxSize", "the method again");
     w.__marker = 1;
     enter();
     await until(() => !dialog().open, "Enter closes the search");
-    await until(() => q("page-title", d).textContent === "File upload", "and opens the page of the result");
+    await until(() => q("page-title", d).textContent === "FileUpload", "and opens the page of the result");
     equal(w.location.pathname, "/ui/upload", "at its address");
-    const section = d.getElementById("properties");
-    // The section is the last of its page: it goes to the top, or as far as the page scrolls.
+    const section = d.getElementById("properties-and-methods");
+    // The section is near the end of its page: it goes to the top, or as far as the page scrolls.
     const atEnd = () => w.scrollY + w.innerHeight >= d.documentElement.scrollHeight - 2;
     await until(() => w.scrollY > 0 && (Math.abs(section.getBoundingClientRect().top) < 120 || atEnd()), "scrolled to its section");
     equal(w.__marker, 1, "without loading the page again");
@@ -1369,6 +1381,19 @@ scenario(async () => {
     equal(f.contentWindow.location.pathname, "/learn/environment", "the old address of getting started leads to its lesson");
     equal(q("page-title", d).textContent, "2. Your environment", "the lesson");
     f.remove();
+    // The pages of several components became one page for each: the address
+    // of the old page leads to the first of them.
+    for (const [was, now] of [
+      ["/ui/inputs", "/ui/input"], ["/ui/numbers", "/ui/number-input"], ["/ui/form-structure", "/ui/fieldset"],
+      ["/ui/choices", "/ui/combobox"], ["/ui/dates", "/ui/calendar"], ["/ui/display", "/ui/alert"],
+      ["/ui/menus", "/ui/menu-bar"], ["/ui/feedback", "/ui/toaster"], ["/ui/overlays", "/ui/dialog"],
+      ["/ui/windows", "/ui/drawer"], ["/ui/admin", "/ui/sidebar"],
+    ]) {
+      f = await loadFrame(1000, was, "page-title");
+      equal(f.contentWindow.location.pathname, now, `the old address ${was} still answers`);
+      assert(q("api", f.contentDocument), `with the page of a component, and its table, at ${now}`);
+      f.remove();
+    }
     f = await loadFrame(1000, "/learn/reactivity", "react-total");
     d = f.contentDocument;
     equal(q("react-total", d).textContent, "Three of them: 120", "a value derived from a signal");
@@ -1384,7 +1409,7 @@ scenario(async () => {
     [...d.querySelectorAll("[data-testid=demo] button")][1].click();
     equal(q("first-heading", d).textContent, "My first application", "the example of a change");
     f.remove();
-    f = await loadFrame(1000, "/ui/admin", "page-title");
+    f = await loadFrame(1000, "/ui/sidebar", "page-title");
     equal(q("import", f.contentDocument).textContent, 'import "github.com/soproui/sopro/ui/admin"', "the package of the admin kit");
     f.remove();
     for (const address of ["/", "/learn/layout", "/learn/looks", "/build"]) {
@@ -1501,8 +1526,8 @@ scenario(async () => {
   {
     // The address the page had before it was split leads to it.
     let f = await loadFrame(1000, "/ui/pickers", "city-value");
-    equal(f.contentWindow.location.pathname, "/ui/choices", "an old address leads to where the page is now");
-    equal(q("page-title", f.contentDocument).textContent, "Combobox and multi-select", "the page of an old address");
+    equal(f.contentWindow.location.pathname, "/ui/combobox", "an old address leads to where the page is now");
+    equal(q("page-title", f.contentDocument).textContent, "Combobox", "the page of an old address");
     let d = f.contentDocument, w = f.contentWindow;
     const press = (el, name) => el.dispatchEvent(new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
     const type = (el, text) => { el.value = text; el.dispatchEvent(new w.Event("input", { bubbles: true })); };
@@ -1527,8 +1552,12 @@ scenario(async () => {
     equal(q("city-value", d).textContent, "Field value: lua", "the field holds the value of the option");
     equal(w.getComputedStyle(list).display, "none", "the list closes");
 
-    // Multi-select: chips.
-    const multi = d.querySelectorAll("[data-testid=demo] input[role=combobox]")[1];
+    // Multi-select: chips. It has a page of its own.
+    f.remove();
+    f = await loadFrame(1000, "/ui/multi-select", "page-title");
+    d = f.contentDocument; w = f.contentWindow;
+    equal(q("page-title", d).textContent, "MultiSelect", "the page of the multi-select");
+    const multi = d.querySelector("[data-testid=demo] input[role=combobox]");
     multi.focus();
     press(multi, "ArrowDown");
     press(multi, "ArrowDown");
@@ -1542,7 +1571,7 @@ scenario(async () => {
 
     // Date picker: open, move with the keyboard, pick.
     f.remove();
-    const dates = await loadFrame(1000, "/ui/dates", "due-value");
+    const dates = await loadFrame(1000, "/ui/date-picker", "due-value");
     d = dates.contentDocument; w = dates.contentWindow;
     q("due-value", d).scrollIntoView({ block: "center" });
     const due = q("due-value", d).closest("[data-testid=demo]");
@@ -1564,7 +1593,10 @@ scenario(async () => {
 
     // Currency: formatted on blur.
     dates.remove();
-    f = await loadFrame(1000, "/ui/numbers", "number-demo");
+    f = await loadFrame(1000, "/ui/currency-input", "number-demo");
+    assert(q("number-demo", f.contentDocument).querySelector(".sopro-input--currency"), "the playground of the currency");
+    f.remove();
+    f = await loadFrame(1000, "/ui/number-input", "page-title");
     d = f.contentDocument; w = f.contentWindow;
     a11y("numbers", d);
     const price = d.querySelector("[data-testid=demo] .sopro-input--currency");
@@ -1575,12 +1607,12 @@ scenario(async () => {
     equal(price.value, "80,00", "the amount is formatted on blur");
     f.remove();
 
-    for (const address of ["/ui/choices", "/ui/numbers"]) {
+    for (const address of ["/ui/combobox", "/ui/multi-select", "/ui/number-input", "/ui/currency-input"]) {
       const phone = await loadFrame(380, address, "page-title");
       assert(phone.contentDocument.documentElement.scrollWidth <= 380, address + " does not overflow a phone");
       phone.remove();
     }
-    const narrow = await loadFrame(380, "/ui/dates", "due-value");
+    const narrow = await loadFrame(380, "/ui/date-picker", "due-value");
     assert(narrow.contentDocument.documentElement.scrollWidth <= 380, "pickers do not overflow a phone");
     q("due-value", narrow.contentDocument).scrollIntoView({ block: "center" });
     q("due-value", narrow.contentDocument).closest("[data-testid=demo]").querySelector(".sopro-date .sopro-popover-trigger").click();
@@ -1817,10 +1849,10 @@ scenario(async () => {
       assert(even !== odd, "every other row is tinted: " + even + " and " + odd);
     }
     equal(cells(rows()[0])[0], "#9", "shows the next rows");
-    put(d.querySelector("[aria-label='Search account or city']"), "porto");
+    put(demo.querySelector("[aria-label='Search account or city']"), "porto");
     assert(pageOf().includes("1 of 13"), "a search goes back to the first page: " + pageOf());
     assert(rows().every((r) => cells(r)[2] === "Porto"), "and looks at every field of text");
-    put(d.querySelector("[aria-label='Search account or city']"), "");
+    put(demo.querySelector("[aria-label='Search account or city']"), "");
     const size = demo.querySelector(".sopro-pagination-size select");
     equal(size.value, "8", "the size of a page is shown");
     put(size, "25", "change");
@@ -2111,7 +2143,7 @@ scenario(async () => {
 
   // ---- Menus: a bar, a menu at a point and menus inside menus ----
   {
-    let f = await loadFrame(1000, "/ui/menus", "menubar-demo");
+    let f = await loadFrame(1000, "/ui/menu-bar", "menubar-demo");
     let d = f.contentDocument, w = f.contentWindow;
     const key = (name, init = {}) => {
       const e = new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init });
@@ -2166,7 +2198,10 @@ scenario(async () => {
     key("Escape");
     assert(menus().length === 0 && d.activeElement === titles[0], "Escape closes the menu and gives the focus to its title");
 
-    // The menu at a point.
+    // The menu at a point, on the page of ContextMenu.
+    f.remove();
+    f = await loadFrame(1000, "/ui/context-menu", "context-demo");
+    d = f.contentDocument; w = f.contentWindow;
     const ctx = q("context-demo", d);
     const cards = [...ctx.querySelectorAll(".sopro-context > :first-child")];
     const cmenu = () => ctx.querySelector(".sopro-context-menu");
@@ -2212,7 +2247,10 @@ scenario(async () => {
     assert(cmenu(), "the menu key opens it too");
     key("Escape");
 
-    // Menus inside the menu of a dropdown.
+    // Menus inside the menu of a dropdown, on the page of SubMenu.
+    f.remove();
+    f = await loadFrame(1000, "/ui/sub-menu", "submenu-demo");
+    d = f.contentDocument; w = f.contentWindow;
     const drop = q("submenu-demo", d);
     drop.querySelector(".sopro-dropdown-trigger").click();
     const item = await until(() => drop.querySelector(".sopro-submenu-trigger"), "the dropdown opens");
@@ -2232,9 +2270,11 @@ scenario(async () => {
     equal(menus(drop).length, 0, "and every menu closes");
     f.remove();
 
-    // From right to left the menu inside opens to the left.
+    // From right to left the menu inside opens to the left. The address the
+    // three had when they were one page still leads to the bar.
     f = await loadFrame(1000, "/ui/menus", "menubar-demo");
     d = f.contentDocument; w = f.contentWindow;
+    equal(q("page-title", d).textContent, "MenuBar", "the old address of the menus shows the menu bar");
     d.documentElement.dir = "rtl";
     const rbar = q("menubar-demo", d);
     const first = rbar.querySelector(".sopro-menubar-item");
@@ -2250,7 +2290,7 @@ scenario(async () => {
     // A menu is not cut by what is around it, follows the page, and goes to
     // the other side where there is no room.
     {
-    f = await loadFrame(1000, "/ui/menus", "menubar-demo");
+    f = await loadFrame(1000, "/ui/sub-menu", "submenu-demo");
     d = f.contentDocument; w = f.contentWindow;
     const sub = q("submenu-demo", d);
     const host = sub.closest(".sopro-dropdown") || sub.querySelector(".sopro-dropdown");
@@ -2295,7 +2335,7 @@ scenario(async () => {
     }
 
     // On a phone nothing makes the page scroll sideways.
-    f = await loadFrame(380, "/ui/menus", "menubar-demo");
+    f = await loadFrame(380, "/ui/menu-bar", "menubar-demo");
     d = f.contentDocument;
     q("menubar-demo", d).querySelector(".sopro-menubar-item").click();
     assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "menus: no sideways scroll on a phone");
@@ -2418,7 +2458,13 @@ scenario(async () => {
     await until(() => !dialog().open, "a click closes the palette");
     equal(q("palette-ran", d).textContent, "Ran: Sign out", "and runs the command");
 
-    // Shortcuts.
+    key(d.body, "j", apple ? { ctrlKey: true } : { metaKey: true });
+    assert(!dialog().open, "mod is one key on each kind of device, not both");
+
+    // Shortcuts, on the page of Shortcut.
+    f.remove();
+    f = await loadFrame(1000, "/ui/shortcut", "shortcut-demo");
+    d = f.contentDocument; w = f.contentWindow;
     const heard = () => q("shortcut-heard", d).textContent;
     key(d.body, "g");
     equal(heard(), "Heard G", "a key alone is heard");
@@ -2432,8 +2478,6 @@ scenario(async () => {
     equal(heard(), "Heard F2", "a function key is heard from a field");
     key(field, "e", { ...mod, shiftKey: true });
     assert(heard().startsWith("Heard ") && heard() !== "Heard F2", "and so is a shortcut with Ctrl or Command: " + heard());
-    key(d.body, "j", apple ? { ctrlKey: true } : { metaKey: true });
-    assert(!dialog().open, "mod is one key on each kind of device, not both");
     f.remove();
 
     f = await loadFrame(380, "/ui/palette", "palette-demo");
@@ -2684,7 +2728,7 @@ scenario(async () => {
 
   // ---- Drawers on the top and the bottom, a bottom sheet and windows ----
   {
-    let f = await loadFrame(1000, "/ui/windows", "open-top");
+    let f = await loadFrame(1000, "/ui/drawer", "open-top");
     let d = f.contentDocument, w = f.contentWindow;
     // Where the panels end up is what is checked, not the way there: Safari
     // stops animations in a window that is behind another.
@@ -2725,6 +2769,10 @@ scenario(async () => {
     assert(!dialog(), "the bottom drawer closes");
 
     // The sheet: at the bottom, centered, as tall as its content.
+    f.remove();
+    f = await loadFrame(1000, "/ui/bottom-sheet", "open-sheet");
+    d = f.contentDocument, w = f.contentWindow;
+    d.documentElement.style.setProperty("--sopro-duration", "0s");
     q("open-sheet", d).click();
     await rests("bottom");
     const sheet = dialog();
@@ -2756,6 +2804,10 @@ scenario(async () => {
     assert(!dialog() && q("shared", d).textContent.endsWith("Send by e-mail"), "an action of the sheet runs and closes it");
 
     // Windows float over the page without blocking it.
+    f.remove();
+    f = await loadFrame(1000, "/ui/window", "open-notes");
+    d = f.contentDocument, w = f.contentWindow;
+    d.documentElement.style.setProperty("--sopro-duration", "0s");
     const windows = () => [...d.querySelectorAll(".sopro-window")];
     const win = (title) => windows().find((x) => x.querySelector(".sopro-window-title").textContent === title);
     const z = (el) => Number(getComputedStyle(el).zIndex);
@@ -2818,10 +2870,10 @@ scenario(async () => {
     const area = notes.querySelector("textarea");
     area.value = "call Ana";
     area.dispatchEvent(new w.Event("input", { bubbles: true }));
-    q("open-top", d).click();
-    assert(dialog(), "the page behind a window is not blocked");
-    dialog().close();
-    await sleep(20);
+    const behind = () => d.querySelector(".doc-example-toggle");
+    behind().click();
+    equal(behind().getAttribute("aria-expanded"), "true", "the page behind a window is not blocked");
+    behind().click();
     area.focus();
     key(area, "Escape");
     assert(!win("Notes") && win("Calculator"), "Escape closes the window that has the focus");
@@ -2834,13 +2886,18 @@ scenario(async () => {
     f.remove();
 
     // On a phone nothing is wider than the viewport.
-    f = await loadFrame(380, "/ui/windows", "open-top");
+    f = await loadFrame(380, "/ui/window", "open-notes");
     d = f.contentDocument;
     d.documentElement.style.setProperty("--sopro-duration", "0s");
     q("open-notes", d).click();
     r = d.querySelector(".sopro-window").getBoundingClientRect();
     assert(r.left >= 0 && r.right <= d.documentElement.clientWidth + 1, `a window fits a phone (${r.left}..${r.right})`);
     d.querySelector(".sopro-window-head button").click();
+    assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "windows: no sideways scroll on a phone");
+    f.remove();
+    f = await loadFrame(380, "/ui/bottom-sheet", "open-sheet");
+    d = f.contentDocument;
+    d.documentElement.style.setProperty("--sopro-duration", "0s");
     q("open-sheet", d).click();
     await until(() => near(d.querySelector("dialog[open]").getBoundingClientRect().bottom, f.contentWindow.innerHeight), "the sheet to come in on a phone");
     r = d.querySelector("dialog[open]").getBoundingClientRect();
@@ -3019,21 +3076,30 @@ scenario(async () => {
 
   // ---- Dates and times ----
   {
-    const f = await loadFrame(1000, "/ui/dates", "dates-demo");
-    const d = f.contentDocument, w = f.contentWindow;
+    // Each control has a page of its own, with the same demonstration.
+    let f = await loadFrame(1000, "/ui/date-range-picker", "dates-demo");
+    let d = f.contentDocument, w = f.contentWindow;
     const demo = () => q("dates-demo", d);
+    // The page of the calendar shows another one before the demonstration:
+    // there, what is looked for is looked for in the demonstration.
+    let inDemo = false;
+    const root = () => (inDemo ? demo() : d);
     const held = () => demo().querySelector(".sopro-muted").textContent;
     const input = () => demo().querySelector(".sopro-date-input");
-    const cal = () => d.querySelector(".sopro-calendar");
-    const title = () => d.querySelector(".sopro-calendar-title").textContent;
-    const day = (label) => d.querySelector(`.sopro-day[aria-label="${label}"]`);
+    const cal = () => root().querySelector(".sopro-calendar");
+    const title = () => root().querySelector(".sopro-calendar-title").textContent;
+    const day = (label) => root().querySelector(`.sopro-day[aria-label="${label}"]`);
     const button = (text) => [...d.querySelectorAll(".sopro-popover button, .sopro-calendar button")].find((b) => b.textContent.trim() === text);
-    const pressed = () => [...d.querySelectorAll(".sopro-day[aria-pressed=true]")].map((b) => b.getAttribute("aria-label")).join();
+    const pressed = () => [...root().querySelectorAll(".sopro-day[aria-pressed=true]")].map((b) => b.getAttribute("aria-label")).join();
     const open = () => demo().querySelector(".sopro-popover-trigger").click();
     const key = (el, name) => el.dispatchEvent(new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
-    const show = async (control) => {
-      setKnob(f, "Control", control);
-      await until(() => sourceOf(d, "dates-demo").includes("ui." + control + "("), "the playground shows " + control);
+    const show = async (control, path) => {
+      f.remove();
+      f = await loadFrame(1000, path, "dates-demo");
+      d = f.contentDocument;
+      w = f.contentWindow;
+      inDemo = control === "Calendar";
+      equal(q("page-title", d).textContent, control, "the page of " + control);
     };
 
     // A period: two clicks, in either order, and the days between are marked.
@@ -3069,7 +3135,7 @@ scenario(async () => {
     equal(input().value, "", "and the text with it");
 
     // The title climbs to the months and the years.
-    await show("Calendar");
+    await show("Calendar", "/ui/calendar");
     equal(pressed(), "21 March 2026", "the calendar in the page marks its value");
     assert(!demo().querySelector(".sopro-popover-trigger"), "it needs no button to open");
     a11y("dates, a calendar in the page", d);
@@ -3106,7 +3172,7 @@ scenario(async () => {
     await until(() => title() === "March 2026", "and goes back");
 
     // A month.
-    await show("MonthPicker");
+    await show("MonthPicker", "/ui/month-picker");
     equal(input().value, "March 2026", "a month is written with its name");
     a11y("dates, a month", d);
     key(input(), "ArrowDown");
@@ -3118,7 +3184,7 @@ scenario(async () => {
     assert(!cal(), "and picking closes");
 
     // A year.
-    await show("YearPicker");
+    await show("YearPicker", "/ui/year-picker");
     equal(input().value, "2026", "the year is shown");
     open();
     assert([...d.querySelectorAll(".sopro-calendar-cell")].find((b) => b.textContent === "2019").disabled, "years before the first accepted are off");
@@ -3127,7 +3193,7 @@ scenario(async () => {
     a11y("dates, a year", d);
 
     // A time: typed or picked.
-    await show("TimePicker");
+    await show("TimePicker", "/ui/time-picker");
     equal(input().value, "09:30", "the time is shown");
     const typed = (text) => { input().value = text; input().dispatchEvent(new w.Event("input", { bubbles: true })); };
     typed("1745");
@@ -3155,7 +3221,7 @@ scenario(async () => {
     assert(!d.querySelector(".sopro-times"), "and the list closes");
 
     // A date with a time.
-    await show("DateTimePicker");
+    await show("DateTimePicker", "/ui/date-time-picker");
     const parts = () => [...demo().querySelectorAll(".sopro-date-input")];
     equal(parts().map((p) => p.value).join(" "), "2026-03-21 14:30", "the two parts show one value");
     equal(parts().map((p) => p.getAttribute("aria-label")).join(), "Date,Time", "each part has its name");
@@ -3170,7 +3236,7 @@ scenario(async () => {
     }
     f.remove();
 
-    const narrow = await loadFrame(380, "/ui/dates", "dates-demo");
+    const narrow = await loadFrame(380, "/ui/date-range-picker", "dates-demo");
     const nd = narrow.contentDocument;
     assert(nd.documentElement.scrollWidth <= 380, "dates do not overflow a phone");
     q("dates-demo", nd).querySelector(".sopro-popover-trigger").click();
@@ -3183,10 +3249,12 @@ scenario(async () => {
   {
     const f = await loadFrame(1000, "/ui/upload", "upload-summary");
     const d = f.contentDocument, w = f.contentWindow;
-    const input = () => d.querySelector(".sopro-upload-input"), zone = () => d.querySelector(".sopro-upload-zone");
-    const items = () => [...d.querySelectorAll(".sopro-upload-item")];
+    // The page has a first example before the one tried here.
+    const demo = () => q("upload-demo", d);
+    const input = () => demo().querySelector(".sopro-upload-input"), zone = () => demo().querySelector(".sopro-upload-zone");
+    const items = () => [...demo().querySelectorAll(".sopro-upload-item")];
     const listed = () => items().map((li) => li.querySelector(".sopro-upload-name").textContent).join();
-    const problems = () => d.querySelector(".sopro-upload .sopro-field-error").textContent.split("\n").join("|");
+    const problems = () => demo().querySelector(".sopro-upload .sopro-field-error").textContent.split("\n").join("|");
     // A real picture, so that the preview has something to decode.
     const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
     const file = (name, type, content) => new w.File([content], name, { type });
@@ -3286,7 +3354,8 @@ scenario(async () => {
     const press = (name) => d.activeElement.dispatchEvent(new w.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
     const label = () => d.activeElement.querySelector(".sopro-tree-label").textContent;
     a11y("tree", d);
-    const tabStops = [...d.querySelectorAll("[role=treeitem]")].filter((i) => i.tabIndex === 0);
+    // The page has a smaller tree above the one of the playground.
+    const tabStops = [...q("tree-demo", d).querySelectorAll("[role=treeitem]")].filter((i) => i.tabIndex === 0);
     equal(tabStops.length, 1, "the tree is one tab stop");
     tabStops[0].focus();
     equal(label(), "Invoices", "the tab stop is the selected item");
@@ -3296,14 +3365,14 @@ scenario(async () => {
     press("ArrowRight");
     equal(label(), "2025", "the right arrow goes to the first child");
     const indent = (el) => w.parseFloat(w.getComputedStyle(el.querySelector(".sopro-tree-row")).paddingInlineStart);
-    assert(indent(d.activeElement) > indent(d.querySelector("[role=treeitem]")) + 30, "deeper levels are indented");
+    assert(indent(d.activeElement) > indent(q("tree-demo", d).querySelector("[role=treeitem]")) + 30, "deeper levels are indented");
     press("Enter");
     equal(q("tree-value", d).textContent, "Selected: 2025", "Enter selects");
     a11y("tree expanded", d);
 
     // Wrapped in a context menu: the actions are for the item under the pointer.
     const secondary = (id) => {
-      const row = d.querySelector(`[role=treeitem][data-id="${id}"] > .sopro-tree-row`);
+      const row = q("tree-demo", d).querySelector(`[role=treeitem][data-id="${id}"] > .sopro-tree-row`);
       const b = row.getBoundingClientRect();
       const e = new w.MouseEvent("contextmenu", { clientX: b.left + 5, clientY: b.top + 5, bubbles: true, cancelable: true });
       row.dispatchEvent(e);
@@ -3353,7 +3422,8 @@ scenario(async () => {
   // ---- Deep link and unknown page ----
   let frame = await loadFrame(1000, "/ui/table", "page-title");
   equal(title(frame.contentDocument), "Table", "deep link");
-  equal(frame.contentDocument.querySelectorAll(".sopro-table tbody tr").length, 3, "table example rows");
+  // Two examples of three rows each; the tables of the API are not examples.
+  equal(frame.contentDocument.querySelectorAll(".doc-example .sopro-table tbody tr").length, 6, "table example rows");
   a11y("deep link", frame.contentDocument);
   frame.remove();
   frame = await loadFrame(380, "/forms", "page-title");

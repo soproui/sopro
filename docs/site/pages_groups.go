@@ -14,16 +14,38 @@ type groupState struct {
 	disabled, aside, inline bool
 }
 
-func groupsPage() ui.Component {
+func fieldsetPage() ui.Component {
+	basic := ui.NewForm()
+	street := ui.NewField(basic, "street", "")
+	city := ui.NewField(basic, "city", "")
 	k := newKnobs()
 	container := k.pick("Container", "Fieldset", "FormSection")
 	columns := k.pick("Columns", "1", "2")
 	disabled := k.flag("Disabled (Fieldset)", false)
 	aside := k.flag("Aside (FormSection)", false)
 	inline := k.flag("Options in a row", true)
-	return page("Form structure",
-		"A caption for a set of controls, sections for a long form, a list of checkboxes and controls joined in one row.",
+	return component("Fieldset",
+		"A set of controls under one caption, which is read with each of them.",
+		section("Basic usage",
+			example(
+				ui.Fieldset("Delivery address",
+					ui.Input(street).Label("Street"),
+					ui.Input(city).Label("City"),
+				).Help("Where the order goes."),
+				`
+import "github.com/soproui/sopro/ui"
+
+form := ui.NewForm()
+street := ui.NewField(form, "street", "")
+city := ui.NewField(form, "city", "")
+
+ui.Fieldset("Delivery address",
+    ui.Input(street).Label("Street"),
+    ui.Input(city).Label("City"),
+).Help("Where the order goes.")`),
+		),
 		section("Playground",
+			prose("A caption for a set of controls, sections for a long form, a list of checkboxes and controls joined in one row."),
 			playground("group-demo", k,
 				func() groupState {
 					return groupState{container.Get(), columns.Get(), disabled.Get(), aside.Get(), inline.Get()}
@@ -103,27 +125,15 @@ func groupsPage() ui.Component {
 						end,
 					}, "\n")
 				}),
-			props("Fieldset(legend, children...)",
+			prose("`Fieldset` is a `<fieldset>` with a `<legend>`: a screen reader says the caption with each control inside, so use it where the caption is part of the question (\"Delivery address: street\"). `FormSection` is a `<section>` with a heading, for the outline of a long form. `Prefix` and `Suffix` of a control are for text and icons that are not controls; `InputGroup` is for joining controls."),
+		),
+		section("Properties and methods",
+			api("Fieldset FieldsetEl",
 				prop{"Help(text)", "A text under the caption, announced with the group."},
 				prop{"Disabled(v)", "Disables every control inside and leaves their fields out of validation."},
 				prop{"Columns(n)", "The controls in `n` columns from 640px of width; one column below."},
 			),
-			props("FormSection(title, children...)",
-				prop{"Description(text)", "A text under the heading."},
-				prop{"Level(n)", "The heading level; 2 by default."},
-				prop{"Aside()", "Heading and description beside the controls from 768px of width."},
-				prop{"Columns(n)", "As in `Fieldset`."},
-			),
-			props("CheckboxGroup(field, options...)",
-				prop{"field", "A `*ui.Field[[]string]` created with `ui.NewListField`. It holds the values of the checked options, in the order of the options."},
-				prop{"Inline()", "The options in a row that wraps. `RadioGroup` has it too."},
-				prop{"Label, Help, Required, Disabled", "As in every control. `ui.NotEmpty` is the validator for \"at least one\"."},
-			),
-			props("InputGroup(children...)",
-				prop{"Label(text), Help(text), Required()", "One label for the row. The controls inside take an `aria-label` each and no `Label`."},
-				prop{"Columns(tracks...)", "The width of each control as grid tracks: `\"6em\"`, `\"1fr\"`, `\"auto\"`. Without it text controls share the row and buttons take what they need."},
-			),
-			prose("`Fieldset` is a `<fieldset>` with a `<legend>`: a screen reader says the caption with each control inside, so use it where the caption is part of the question (\"Delivery address: street\"). `FormSection` is a `<section>` with a heading, for the outline of a long form. `Prefix` and `Suffix` of a control are for text and icons that are not controls; `InputGroup` is for joining controls."),
 		),
+		section("Related components", related("form-section", "input-group", "checkbox-group", "input")),
 	)
 }

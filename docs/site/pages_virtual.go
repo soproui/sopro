@@ -50,9 +50,9 @@ func virtualPage() ui.Component {
 		rows.Set(list)
 	}
 
-	return page("Long lists",
+	return component("VirtualList",
 		"Ten thousand rows cost what thirty do: only the rows in view exist, and the scroll bar is the one of the whole list.",
-		section("VirtualList",
+		section("Basic usage",
 			example(
 				ui.VBox(
 					ui.HBox(jump("Top", 0), jump("Entry 5,000", 4999), jump("End", 9999)).Gap(8),
@@ -63,19 +63,35 @@ func virtualPage() ui.Component {
 					}).Height(ui.Px(288)).Label("Ledger").ScrollTo(goTo).Class("doc-list"),
 				).Gap(10).Attr("data-testid", "virtual-list"),
 				`
-entries := reactive.NewSignalFunc(load(), nil) // 10,000 of them
+package main
 
-ui.VirtualList(entries, func(e Entry) int { return e.ID }, 36, func(e Entry) ui.Component {
-    return ui.HBox(ui.Text(e.Account), ui.Spacer(), ui.Text(e.City)).Height(ui.Px(36))
-}).Height(ui.Px(288)).Label("Ledger")`),
+import (
+    "github.com/soproui/sopro/reactive"
+    "github.com/soproui/sopro/ui"
+)
+
+type Entry struct {
+    ID            int
+    Account, City string
+}
+
+func Ledger() ui.Component {
+    entries := reactive.NewSignalFunc(load(), nil) // 10,000 of them
+    goTo := reactive.NewSignal(-1)                 // the position to bring to the top
+    jump := func(label string, at int) ui.Component {
+        return ui.Button(label).Size(ui.Small).OnClick(func() {
+            goTo.Set(-1) // so that asking for the same place twice scrolls twice
+            goTo.Set(at)
+        })
+    }
+    return ui.VBox(
+        ui.HBox(jump("Top", 0), jump("Entry 5,000", 4999), jump("End", 9999)).Gap(8),
+        ui.VirtualList(entries, func(e Entry) int { return e.ID }, 36, func(e Entry) ui.Component {
+            return ui.HBox(ui.Text(e.Account), ui.Spacer(), ui.Text(e.City)).Height(ui.Px(36))
+        }).Height(ui.Px(288)).Label("Ledger").ScrollTo(goTo),
+    ).Gap(10)
+}`),
 			prose("Every row has the same height, the third argument, in pixels: that is what lets the list know where any row is without building it. A row that scrolls out of view is unmounted, and with it what was typed or focused in it, so what must last belongs in the items."),
-			props("VirtualList",
-				prop{"Height(l)", "The height of the box, 320 pixels by default."},
-				prop{"Overscan(rows)", "How many rows exist beyond each end of what is in view. The default is 6."},
-				prop{"ScrollTo(index)", "A signal with a position: the item there is brought to the top whenever it changes."},
-				prop{"Empty(c)", "What is shown when there are no items."},
-				prop{"Label(text)", "The accessible name of the list."},
-			),
 		),
 		section("A data grid with virtual rows",
 			example(
@@ -103,5 +119,15 @@ ui.VirtualRows(grid, 40, ui.Px(360)) // rows of 40px in a box of at most 360px`)
 				"Measured in Chrome: 10,000 rows mount in under 10 ms, where 1,000 ordinary rows take about 300.",
 			),
 		),
+		section("Properties and methods",
+			api("VirtualList VirtualEl VirtualRows",
+				prop{"Height(l)", "The height of the box, 320 pixels by default."},
+				prop{"Overscan(rows)", "How many rows exist beyond each end of what is in view. The default is 6."},
+				prop{"ScrollTo(index)", "A signal with a position: the item there is brought to the top whenever it changes."},
+				prop{"Empty(c)", "What is shown when there are no items."},
+				prop{"Label(text)", "The accessible name of the list."},
+			),
+		),
+		section("Related components", related("grid", "dataview", "remote")),
 	)
 }

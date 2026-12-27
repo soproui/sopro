@@ -93,8 +93,14 @@ const inlineEmbeds = 8
 // documented ones have too.
 func (a *apiEl) rows() (out []member, also []string) {
 	seen := map[string]bool{}
+	// owner is the type a table is of, while its lines are gathered: what
+	// it embeds returns it, written S in the code (fieldBase[S], adorn[S]).
+	owner := ""
 	var methods func(name string, top bool)
 	methods = func(name string, top bool) {
+		if top {
+			owner = name
+		}
 		e, ok := apiOf[name]
 		if !ok {
 			panic("site: api_gen.go has no " + name + ": run go run ./docs/site/indexer")
@@ -108,6 +114,9 @@ func (a *apiEl) rows() (out []member, also []string) {
 		for _, m := range e.members {
 			if m.event == a.events && !seen[m.name] {
 				seen[m.name] = true
+				if !top && strings.HasSuffix(m.sig, ") S") {
+					m.sig = m.sig[:len(m.sig)-1] + "*" + owner
+				}
 				out = append(out, m)
 			}
 		}
@@ -130,6 +139,8 @@ func (a *apiEl) rows() (out []member, also []string) {
 // Mount is kept small on purpose. It is one of the cases of the call every
 // element makes to mount its children, so what it keeps on the stack is
 // kept at every level of a deep page: the table is built somewhere else.
+//
+//go:noinline
 func (a *apiEl) Mount(ctx *core.Context) dom.Node {
 	return a.table().Mount(ctx)
 }

@@ -199,7 +199,7 @@ ui.Grid(a, b, c, d).
 		section("Containers are components",
 			prose("A row is a value like any other: it can be kept in a variable, returned from a function, and put inside another. A screen is built by nesting them, as far down as it needs."),
 		),
-		further("layout", "admin"),
+		further("layout", "sidebar"),
 	)
 }
 
@@ -287,7 +287,7 @@ form.View(func(done func(error)) {
 				"The checks in the page are a convenience. The server checks again: it is the only one that can be trusted.",
 			),
 		),
-		further("forms", "inputs", "choices", "tutorial"),
+		further("forms", "input", "combobox", "tutorial"),
 	)
 }
 
@@ -322,7 +322,7 @@ router.Layout("/customers/:id(int)", func(p router.Params, outlet core.Component
 )`),
 			prose("The header of the customer is built once and stays, with its state, while the user goes from one of its screens to another. This tutor is made the same way: the menu and the bar stay, and only the page changes."),
 		),
-		further("routing", "admin", "workspace"),
+		further("routing", "sidebar", "workspace"),
 	)
 }
 
@@ -404,7 +404,7 @@ ui.SetScheme(ui.Dark)         // or ui.Light, ui.System`),
 			prose("A `.css` file next to `main.go` goes into the build after Sopro's own. In it you can set the same properties, and write the rules of your own classes, which a component takes with `Class(\"invoice-total\")`. One component can also be given a property directly, with `Style`."),
 			prose("Nothing imposes how an application looks: the properties are the interface, and the names of Sopro's own classes may change."),
 		),
-		further("theming", "layout", "display"),
+		further("theming", "layout", "card"),
 	)
 }
 

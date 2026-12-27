@@ -87,8 +87,19 @@ ui.Button("Send").OnClick(func() {
 })`
 	}
 
-	return page("File upload",
+	basic := ui.NewFiles()
+	return component("FileUpload",
 		"An area to choose files, by clicking, with the keyboard or by dropping them, and the list of what was chosen.",
+		section("Basic usage",
+			example(
+				ui.Box(ui.FileUpload(basic).Label("Contract")).MaxWidth(ui.Px(420)),
+				`
+import "github.com/soproui/sopro/ui"
+
+files := ui.NewFiles()
+
+ui.FileUpload(files).Label("Contract")`),
+		),
 		section("Example",
 			playground("upload-demo", k, read, render, source),
 			prose("`FileUpload` fills a list and sends nothing. The user sees what was chosen, takes out what was a mistake, and the application sends the files when asked, with `client.Upload`: see Data and JSON. In this example Send only empties the list, because this site has no server."),
@@ -106,8 +117,8 @@ files.Clear()   // as after they were sent
 none := reactive.NewComputed(sc, func() bool { return len(files.Get()) == 0 }, files)`),
 			prose("Each `dom.File` has `Name()`, `Size()` and `Type()`. Its content stays with the browser: the application can send it, not read it."),
 		),
-		section("Properties",
-			props("FileUpload",
+		section("Properties and methods",
+			api("FileUpload FileUploadEl NewFiles Files FileSize",
 				prop{"Label(text)", "The visible label. Every control needs one."},
 				prop{"Help(text)", "A hint inside the area, such as the types and the size accepted."},
 				prop{"Prompt(text)", "What the area says. Default: the locale's."},
@@ -119,5 +130,6 @@ none := reactive.NewComputed(sc, func() bool { return len(files.Get()) == 0 }, f
 			),
 			note(ui.Warning, "Accept and MaxSize help the user and prove nothing: a request can be made without this page. The server checks the size and what the file really is."),
 		),
+		section("Related components", related("input", "fieldset")),
 	)
 }

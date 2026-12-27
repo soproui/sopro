@@ -11,9 +11,9 @@ import (
 
 func colorPage() ui.Component {
 	color := reactive.NewSignal("#1d4ed8")
-	return page("Color picker",
+	return component("ColorPicker",
 		"A color chosen by eye, by its code or among a few that are offered. The color is a signal, and follows every movement.",
-		section("Use",
+		section("Basic usage",
 			example(
 				core.Func(func(ctx *core.Context) ui.Component {
 					text := reactive.NewComputed(ctx.Scope(), func() string { return ui.ReadableOn(color.Get()) }, color)
@@ -26,7 +26,14 @@ func colorPage() ui.Component {
 							Attr("data-testid", "color-sample"),
 					).Gap(20).Align(ui.AlignStart).Wrap()
 				}),
-				`brand := reactive.NewSignal("#1d4ed8")
+				`
+import (
+    "github.com/soproui/sopro/html"
+    "github.com/soproui/sopro/reactive"
+    "github.com/soproui/sopro/ui"
+)
+
+brand := reactive.NewSignal("#1d4ed8")
 
 ui.ColorPicker(brand).Label("Brand color").
     Swatches("#0f766e", "#1d4ed8", "#7c3aed", "#be185d")
@@ -53,15 +60,16 @@ reactive.NewEffect(scope, func() {
 }, brand)`),
 			note(ui.Info, "`ReadableOn` gives black or white, the one that contrasts more with the color. It does not make a color readable that is not: a mid-tone under small text stays hard to read with either."),
 		),
-		section("Properties",
-			props("ColorPicker",
-				prop{"ui.ColorPicker(color)", "The signal that holds the color, as `#rrggbb`."},
+		section("Properties and methods",
+			api("ColorPicker ColorPickerEl ParseColor FormatColor ReadableOn",
+				prop{"ColorPicker(color)", "The signal that holds the color, as `#rrggbb`."},
 				prop{"Label(text)", "The name of the picker for assistive technology."},
 				prop{"Swatches(colors...)", "Colors to pick with one click, each as `#rrggbb`."},
-				prop{"ui.ParseColor(text)", "The red, green and blue of a color written as `#rrggbb` or `#rgb`, and whether it is one."},
-				prop{"ui.FormatColor(r, g, b)", "A color written as `#rrggbb`."},
-				prop{"ui.ReadableOn(background)", "The text color to use over a background: black or white."},
+				prop{"ParseColor(text)", "The red, green and blue of a color written as `#rrggbb` or `#rgb`, and whether it is one."},
+				prop{"FormatColor(r, g, b)", "A color written as `#rrggbb`."},
+				prop{"ReadableOn(background)", "The text color to use over a background: black or white."},
 			),
 		),
+		section("Related components", related("input", "combobox")),
 	)
 }

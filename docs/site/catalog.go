@@ -89,7 +89,16 @@ var catalog = []part{
 	{"library", "Components", "Every component, live, with the properties you can change.", []entry{
 		{id: "library", path: "/library", title: "All components", summary: "Every component, by what it is for, found by its name.", render: libraryPage},
 		// ---- layout ----
-		// (the pages of this category; the menu puts them in alphabetical order)
+
+		{id: "box", path: "/ui/box", title: "Box", summary: "A plain block, with the properties every container has.", render: boxPage, category: "layout"},
+		{id: "hbox", path: "/ui/hbox", title: "HBox", summary: "Children side by side, in a row.", render: hboxPage, category: "layout"},
+		{id: "vbox", path: "/ui/vbox", title: "VBox", summary: "Children one under the other, in a column.", render: vboxPage, category: "layout"},
+		{id: "grid-layout", path: "/ui/grid-layout", title: "Grid", summary: "Columns of the same width, fewer on a narrow screen.", render: gridLayoutPage, category: "layout"},
+		{id: "stack", path: "/ui/stack", title: "Stack", summary: "A column with the spacing of the scale, a row from a breakpoint on.", render: stackPage, category: "layout"},
+		{id: "center", path: "/ui/center", title: "Center", summary: "What it holds, in the middle of its room.", render: centerPage, category: "layout"},
+		{id: "aspect-ratio", path: "/ui/aspect-ratio", title: "AspectRatio", summary: "A box that keeps its proportion at any width.", render: aspectRatioPage, category: "layout"},
+		{id: "scroll-area", path: "/ui/scroll-area", title: "ScrollArea", summary: "A box that scrolls what does not fit in it.", render: scrollAreaPage, category: "layout"},
+		{id: "split-pane", path: "/ui/split-pane", title: "SplitPane", summary: "Two panes and a bar the user drags between them.", render: splitPanePage, category: "layout"},
 		// ---- end of layout ----
 
 		// ---- actions ----
@@ -100,56 +109,97 @@ var catalog = []part{
 
 		// ---- forms ----
 		// (the pages of this category; the menu puts them in alphabetical order)
-		{id: "inputs", path: "/ui/inputs", title: "Form controls", summary: "Input, select, checkbox, radio and switch.", render: inputsPage, category: "forms"},
-		{id: "choices", path: "/ui/choices", title: "Combobox and multi-select", summary: "One choice among many, or several, typed or picked.", render: choicesPage, category: "forms", old: []string{"/ui/pickers"}},
-		{id: "numbers", path: "/ui/numbers", title: "Numbers and currency", summary: "A quantity and an amount of money, held as whole numbers.", render: numbersPage, category: "forms"},
-		{id: "form-structure", path: "/ui/form-structure", title: "Form structure", summary: "Fieldset, form section, checkbox group and joined controls.", render: groupsPage, category: "forms"},
-		{id: "color", path: "/ui/color", title: "Color picker", summary: "A color chosen by eye, by its code or among a few.", render: colorPage, category: "forms"},
-		{id: "upload", path: "/ui/upload", title: "File upload", summary: "Files chosen or dropped, listed before they are sent.", render: uploadPage, category: "forms"},
+		{id: "input", path: "/ui/input", title: "Input", summary: "A line of text, with its label, help, error, adornments and masks.", render: inputPage, category: "forms", old: []string{"/ui/inputs"}},
+		{id: "textarea", path: "/ui/textarea", title: "TextArea", summary: "Several lines of text.", render: textAreaPage, category: "forms"},
+		{id: "select", path: "/ui/select", title: "Select", summary: "One choice among a few, in the select of the browser.", render: selectPage, category: "forms"},
+		{id: "number-input", path: "/ui/number-input", title: "NumberInput", summary: "A whole number inside limits.", render: numberInputPage, category: "forms", old: []string{"/ui/numbers"}},
+		{id: "currency-input", path: "/ui/currency-input", title: "CurrencyInput", summary: "An amount of money, held as a whole number.", render: currencyInputPage, category: "forms"},
+		{id: "fieldset", path: "/ui/fieldset", title: "Fieldset", summary: "A set of controls under one caption.", render: fieldsetPage, category: "forms", old: []string{"/ui/form-structure"}},
+		{id: "form-section", path: "/ui/form-section", title: "FormSection", summary: "A part of a long form, under a heading.", render: formSectionPage, category: "forms"},
+		{id: "input-group", path: "/ui/input-group", title: "InputGroup", summary: "Controls joined in one row, under one label.", render: inputGroupPage, category: "forms"},
+		{id: "color", path: "/ui/color", title: "ColorPicker", summary: "A color chosen by eye, by its code or among a few.", render: colorPage, category: "forms"},
+		{id: "upload", path: "/ui/upload", title: "FileUpload", summary: "Files chosen or dropped, listed before they are sent.", render: uploadPage, category: "forms"},
 		// ---- end of forms ----
 
 		// ---- selection ----
 		// (the pages of this category; the menu puts them in alphabetical order)
+		{id: "checkbox", path: "/ui/checkbox", title: "Checkbox", summary: "A yes or a no.", render: checkboxPage, category: "selection",
+			preview: func() ui.Component { return ui.Checkbox(ui.NewField(ui.NewForm(), "preview", true)).Label("Accept") }},
+		{id: "switch", path: "/ui/switch", title: "Switch", summary: "Something turned on or off.", render: switchPage, category: "selection",
+			preview: func() ui.Component { return ui.Switch(ui.NewField(ui.NewForm(), "preview", true)).Label("Active") }},
+		{id: "radio-group", path: "/ui/radio-group", title: "RadioGroup", summary: "One choice among a few, all in view.", render: radioGroupPage, category: "selection"},
+		{id: "checkbox-group", path: "/ui/checkbox-group", title: "CheckboxGroup", summary: "Several choices among a few, held as a list.", render: checkboxGroupPage, category: "selection"},
+		{id: "combobox", path: "/ui/combobox", title: "Combobox", summary: "One choice among many, typed or picked.", render: comboboxPage, category: "selection", old: []string{"/ui/choices", "/ui/pickers"}},
+		{id: "multi-select", path: "/ui/multi-select", title: "MultiSelect", summary: "Several choices among many, each a chip.", render: multiSelectPage, category: "selection"},
 		// ---- end of selection ----
 
 		// ---- dates ----
 		// (the pages of this category; the menu puts them in alphabetical order)
-		{id: "dates", path: "/ui/dates", title: "Dates and times", summary: "Calendar, date, period, month, year and time.", render: datesPage, category: "dates"},
+		{id: "calendar", path: "/ui/calendar", title: "Calendar", summary: "A month in the page, for a date that is always in sight.", render: calendarPage, category: "dates", old: []string{"/ui/dates"}},
+		{id: "date-picker", path: "/ui/date-picker", title: "DatePicker", summary: "A date typed or picked in a calendar.", render: datePickerPage, category: "dates"},
+		{id: "date-range-picker", path: "/ui/date-range-picker", title: "DateRangePicker", summary: "The two dates of a period, with ready-made periods.", render: dateRangePickerPage, category: "dates"},
+		{id: "month-picker", path: "/ui/month-picker", title: "MonthPicker", summary: "A month of a year.", render: monthPickerPage, category: "dates"},
+		{id: "year-picker", path: "/ui/year-picker", title: "YearPicker", summary: "A year.", render: yearPickerPage, category: "dates"},
+		{id: "time-picker", path: "/ui/time-picker", title: "TimePicker", summary: "A time of day, typed or picked from a list.", render: timePickerPage, category: "dates"},
+		{id: "date-time-picker", path: "/ui/date-time-picker", title: "DateTimePicker", summary: "A date and a time on one field.", render: dateTimePickerPage, category: "dates"},
 		// ---- end of dates ----
 
 		// ---- data ----
 		// (the pages of this category; the menu puts them in alphabetical order)
-		{id: "table", path: "/ui/table", title: "Table", summary: "Rows and columns with sorting and paging.", render: tablePage, category: "data"},
-		{id: "grid", path: "/ui/grid", title: "Data grid", summary: "Pinned columns, selection, expandable rows and cards.", render: gridPage, category: "data"},
-		{id: "tree", path: "/ui/tree", title: "Tree", summary: "A hierarchy that expands, with keyboard navigation.", render: treePage, category: "data"},
-		{id: "virtual", path: "/ui/virtual", title: "Long lists", summary: "Thousands of rows, only the ones in view built.", render: virtualPage, category: "data"},
-		{id: "dataview", path: "/ui/dataview", title: "Filters and totals", summary: "Column filters, several orders, pages and totals over rows in memory.", render: dataViewPage, category: "data"},
-		{id: "remote", path: "/ui/remote", title: "Lists on a server", summary: "Pages or endless scrolling over a list the server searches and sorts.", render: remotePage, category: "data"},
+		{id: "table", path: "/ui/table", title: "Table", summary: "Rows and columns with sorting and paging.", render: tableComponent, category: "data"},
+		{id: "grid", path: "/ui/grid", title: "DataGrid", summary: "Pinned columns, selection, expandable rows and cards.", render: gridComponent, category: "data"},
+		{id: "tree", path: "/ui/tree", title: "Tree", summary: "A hierarchy that expands, with keyboard navigation.", render: treeComponent, category: "data"},
+		{id: "virtual", path: "/ui/virtual", title: "VirtualList", summary: "Thousands of rows, only the ones in view built.", render: virtualPage, category: "data"},
+		{id: "dataview", path: "/ui/dataview", title: "DataView", summary: "Column filters, several orders, pages and totals over rows in memory.", render: dataViewPage, category: "data"},
+		{id: "remote", path: "/ui/remote", title: "RemoteView", summary: "Pages or endless scrolling over a list the server searches and sorts.", render: remotePage, category: "data"},
+		{id: "pagination", path: "/ui/pagination", title: "Pagination", summary: "The pages of a list: previous and next, or numbers to go to.", render: paginationComponent, category: "data",
+			preview: func() ui.Component { return ui.Pagination(reactive.NewSignal(2), reactive.NewSignal(5)) }},
 		// ---- end of data ----
 
 		// ---- display ----
-		// (the pages of this category; the menu puts them in alphabetical order)
-		{id: "display", path: "/ui/display", title: "Display", summary: "Card, badge, avatar, alert, progress and skeleton.", render: displayPage, category: "display"},
-		{id: "accordion", path: "/ui/accordion", title: "Accordion", summary: "Sections that open and close.", render: accordionPage, category: "display"},
+
+		{id: "alert", path: "/ui/alert", title: "Alert", summary: "A message in the page: information, success, warning or error.", render: alertPage, category: "display", old: []string{"/ui/display"}},
+		{id: "card", path: "/ui/card", title: "Card", summary: "A surface with a border, for what belongs together.", render: cardPage, category: "display"},
+		{id: "badge", path: "/ui/badge", title: "Badge", summary: "A small label for a status or a count.", render: badgePage, category: "display",
+			preview: func() ui.Component { return ui.Badge("active").Variant(ui.Success) }},
+		{id: "avatar", path: "/ui/avatar", title: "Avatar", summary: "A person, by initials or by a picture.", render: avatarPage, category: "display",
+			preview: func() ui.Component { return ui.Avatar("Ana Lima") }},
+		{id: "spinner", path: "/ui/spinner", title: "Spinner", summary: "A sign that work is going on.", render: spinnerPage, category: "display",
+			preview: func() ui.Component { return ui.Spinner("Loading") }},
+		{id: "progress-bar", path: "/ui/progress-bar", title: "ProgressBar", summary: "How much of a piece of work is done.", render: progressBarPage, category: "display"},
+		{id: "skeleton", path: "/ui/skeleton", title: "Skeleton", summary: "A grey shape in the place of what is loading.", render: skeletonPage, category: "display",
+			preview: func() ui.Component { return ui.Skeleton().Width(ui.Px(96)).Height(ui.Px(14)) }},
+		{id: "empty-state", path: "/ui/empty-state", title: "EmptyState", summary: "What a list shows when it has nothing to show.", render: emptyStatePage, category: "display"},
+		{id: "divider", path: "/ui/divider", title: "Divider", summary: "A line between two parts of a page.", render: dividerPage, category: "display"},
+		{id: "accordion", path: "/ui/accordion", title: "Accordion", summary: "Sections that open and close.", render: accordionModelPage, category: "display"},
 		// ---- end of display ----
 
 		// ---- navigation ----
 		// (the pages of this category; the menu puts them in alphabetical order)
-		{id: "menus", path: "/ui/menus", title: "Menus", summary: "Menu bar, context menu and menus inside menus.", render: menusPage, category: "navigation"},
-		{id: "tabs", path: "/ui/tabs", title: "Tabs", summary: "Panels switched by a row of tabs.", render: tabsPage, category: "navigation"},
+		{id: "menu-bar", path: "/ui/menu-bar", title: "MenuBar", summary: "A bar of menus, with menus inside menus.", render: menuBarPage, category: "navigation", old: []string{"/ui/menus"}},
+		{id: "context-menu", path: "/ui/context-menu", title: "ContextMenu", summary: "A menu at the point of a click with the secondary button.", render: contextMenuPage, category: "navigation"},
+		{id: "sub-menu", path: "/ui/sub-menu", title: "SubMenu", summary: "A menu inside a menu.", render: subMenuPage, category: "navigation"},
+		{id: "tabs", path: "/ui/tabs", title: "Tabs", summary: "Panels switched by a row of tabs.", render: tabsComponentPage, category: "navigation"},
 		{id: "stepper", path: "/ui/stepper", title: "Stepper", summary: "The steps of a task, in order.", render: stepperPage, category: "navigation"},
-		{id: "palette", path: "/ui/palette", title: "Command palette", summary: "A palette of commands and shortcuts heard anywhere.", render: palettePage, category: "navigation"},
+		{id: "palette", path: "/ui/palette", title: "CommandPalette", summary: "A dialog where the user types to find a command.", render: palettePage, category: "navigation"},
+		{id: "shortcut", path: "/ui/shortcut", title: "Shortcut", summary: "Keys heard anywhere in the page.", render: shortcutPage, category: "navigation"},
 		// ---- end of navigation ----
 
 		// ---- feedback ----
-		// (the pages of this category; the menu puts them in alphabetical order)
-		{id: "feedback", path: "/ui/feedback", title: "Toast and confirm", summary: "Messages that go away and questions that wait.", render: feedbackPage, category: "feedback"},
+
+		{id: "toaster", path: "/ui/toaster", title: "Toaster", summary: "Messages that appear over the page and go away.", render: toasterPage, category: "feedback", old: []string{"/ui/feedback"}},
+		{id: "confirm-dialog", path: "/ui/confirm-dialog", title: "ConfirmDialog", summary: "A question that waits, before what cannot be undone.", render: confirmDialogPage, category: "feedback"},
 		// ---- end of feedback ----
 
 		// ---- overlays ----
 		// (the pages of this category; the menu puts them in alphabetical order)
-		{id: "overlays", path: "/ui/overlays", title: "Overlays", summary: "Dialog, drawer, popover, tooltip and menu.", render: overlaysPage, category: "overlays"},
-		{id: "windows", path: "/ui/windows", title: "Sheets and windows", summary: "Drawers on any edge, a bottom sheet and floating windows.", render: windowsPage, category: "overlays"},
+		{id: "dialog", path: "/ui/dialog", title: "Dialog", summary: "A question or a short task, answered before going back to the page.", render: dialogPage, category: "overlays", old: []string{"/ui/overlays"}},
+		{id: "drawer", path: "/ui/drawer", title: "Drawer", summary: "A panel from any edge of the viewport, for a form or the details of a record.", render: drawerPage, category: "overlays", old: []string{"/ui/windows"}},
+		{id: "dropdown", path: "/ui/dropdown", title: "Dropdown", summary: "A button that opens a menu of actions.", render: dropdownPage, category: "overlays"},
+		{id: "popover", path: "/ui/popover", title: "Popover", summary: "A panel beside its button, for content richer than a menu.", render: popoverPage, category: "overlays"},
+		{id: "tooltip", path: "/ui/tooltip", title: "Tooltip", summary: "A short text that explains a control, on hover and on focus.", render: tooltipPage, category: "overlays"},
+		{id: "bottom-sheet", path: "/ui/bottom-sheet", title: "BottomSheet", summary: "A sheet at the bottom edge that the user drags away.", render: bottomSheetPage, category: "overlays"},
+		{id: "window", path: "/ui/window", title: "Window", summary: "Windows that float over the page, moved and resized.", render: windowPage, category: "overlays"},
 		// ---- end of overlays ----
 
 		// ---- typography ----
@@ -158,8 +208,13 @@ var catalog = []part{
 
 		// ---- administration ----
 		// (the pages of this category; the menu puts them in alphabetical order)
-		{id: "admin", path: "/ui/admin", title: "Admin kit", summary: "Sidebar, app bar, navigation and user menu.", render: adminPage, category: "administration", pkg: "ui/admin"},
-		{id: "workspace", path: "/ui/workspace", title: "Workspace tabs", summary: "Each open screen in a tab that keeps its state.", render: workspacePage, category: "administration", pkg: "ui/admin"},
+		{id: "sidebar", path: "/ui/sidebar", title: "Sidebar", summary: "The region of the navigation: collapsed to icons, on either side, a drawer on a phone.", render: sidebarPage, category: "administration", pkg: "ui/admin", old: []string{"/ui/admin"}},
+		{id: "app-bar", path: "/ui/app-bar", title: "AppBar", summary: "The bar at the top, and the regions of a page.", render: appBarPage, category: "administration", pkg: "ui/admin"},
+		{id: "nav-menu", path: "/ui/nav-menu", title: "NavMenu", summary: "Links and groups of links, with the current page marked.", render: navMenuPage, category: "administration", pkg: "ui/admin"},
+		{id: "breadcrumb", path: "/ui/breadcrumb", title: "Breadcrumb", summary: "The trail of pages that leads to the current one.", render: breadcrumbPage, category: "administration", pkg: "ui/admin"},
+		{id: "user-menu", path: "/ui/user-menu", title: "UserMenu", summary: "The avatar and the name of the user, opening a menu.", render: userMenuPage, category: "administration", pkg: "ui/admin"},
+		{id: "notification-bell", path: "/ui/notification-bell", title: "NotificationBell", summary: "A bell with the number of unread notifications.", render: notificationBellPage, category: "administration", pkg: "ui/admin"},
+		{id: "workspace", path: "/ui/workspace", title: "Workspace", summary: "Each open screen in a tab that keeps its state.", render: workspacePage, category: "administration", pkg: "ui/admin"},
 		// ---- end of administration ----
 
 	}},

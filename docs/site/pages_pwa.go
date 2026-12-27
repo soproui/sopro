@@ -9,6 +9,7 @@ import (
 	"github.com/soproui/sopro/pwa"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
+	"github.com/soproui/sopro/ui/icons"
 )
 
 // pwaState is what this page knows of its own installation, as the
@@ -49,6 +50,24 @@ func pwaState() ui.Component {
 	})
 }
 
+// installHere is the button of the page about installing: the same action
+// as the one at the top of every page, for whoever put the invitation off.
+func installHere() ui.Component {
+	return core.Func(func(ctx *core.Context) core.Component {
+		installed := pwa.Installed()
+		return core.Switch(installed, func(done bool) core.Component {
+			switch {
+			case !pwa.Supported():
+				return note(ui.Info, "This copy of the guide was built without a service worker, so it cannot be installed.")
+			case done:
+				return note(ui.Info, "You are reading the installed guide.")
+			}
+			return ui.Button(tr("Install the Sopro Pocket Guide")).Variant(ui.Primary).Icon(icons.Download()).
+				Attr("data-testid", "pwa-install-here").OnClick(install)
+		})
+	})
+}
+
 func pwaPage() ui.Component {
 	return page("Installing and working offline",
 		"An application that can be installed, opens without a network and replaces itself with a newer build, written by the build with no other tool.",
@@ -73,6 +92,10 @@ func pwaPage() ui.Component {
 				"With `-base /orders/`, the manifest, the worker, the icons and everything kept stay under `/orders/`, and nothing else of the host is touched.",
 				"`-pwa none` builds without it. `sopro dev` never writes it, so that a page being worked on is never an old one.",
 			),
+		),
+		section("Install this guide",
+			prose("This guide is built that way, so it is the nearest example. The button asks the browser to install it; where a browser does not offer to, it says how to do it by hand."),
+			installHere(),
 		),
 		section("What a page knows",
 			example(
