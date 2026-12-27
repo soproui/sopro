@@ -203,15 +203,13 @@ func TestForInsideIfCleansUp(t *testing.T) {
 	}
 }
 
-func TestForRejectsDuplicateKeys(t *testing.T) {
-	defer func() {
-		if recover() == nil {
-			t.Fatal("expected a panic for duplicate keys")
-		}
-	}()
+func TestForLeavesOutARepeatedKey(t *testing.T) {
 	dom.Reset()
-	list := reactive.NewSignalFunc([]row{{1, "a"}, {1, "b"}}, nil)
-	Mount(dom.Body(), For(list, rowKey, func(r row) Component { return label(r.Name) }))
+	list := reactive.NewSignalFunc([]row{{1, "a"}, {1, "b"}, {2, "c"}}, nil)
+	root, _ := mount(t, For(list, rowKey, func(r row) Component { return label(r.Name) }))
+	wantHTML(t, root, `<main><span>a</span><span>c</span><!----></main>`)
+	list.Set([]row{{2, "c"}, {1, "a"}, {2, "d"}})
+	wantHTML(t, root, `<main><span>c</span><span>a</span><!----></main>`)
 }
 
 func TestProvideAndUse(t *testing.T) {

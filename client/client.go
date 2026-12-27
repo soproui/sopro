@@ -83,9 +83,8 @@ type Headers [][2]string
 
 // Get returns the value of a header, whatever the case of name, or "".
 func (h Headers) Get(name string) string {
-	name = strings.ToLower(name)
 	for _, pair := range h {
-		if pair[0] == name {
+		if strings.EqualFold(pair[0], name) {
 			return pair[1]
 		}
 	}
@@ -201,16 +200,30 @@ func (c *Client) Options(path string, done func(Headers, error)) (cancel func())
 }
 
 func (c *Client) headers(method, path string, done func(Headers, error)) (cancel func()) {
+	// The call exists before it is sent: an answer may come at once.
 	var k *call
-	k = c.start(method, path, nil, true, func(_ string, err error) { done(Headers(k.headers), err) })
+	k = c.prepare(method, path, nil, true, func(_ string, err error) { done(Headers(k.headers), err) })
+	k.send()
 	return k.cancel
 }
 
 func (c *Client) send(method, path string, body json.Marshaler, done func(body string, err error)) (cancel func()) {
-	return c.start(method, path, body, false, done).cancel
+	k := c.prepare(method, path, body, false, done)
+	k.send()
+	return k.cancel
 }
 
-func (c *Client) start(method, path string, body json.Marshaler, headers bool, done func(body string, err error)) *call {
+// undecoded is the error of an answer that is not what was expected, which
+// OnError sees as it sees every other.
+func (c *Client) undecoded(err error) error {
+	err = &DecodeError{err}
+	if c.OnError != nil {
+		c.OnError(err)
+	}
+	return err
+}
+
+func (c *Client) prepare(method, path string, body json.Marshaler, headers bool, done func(body string, err error)) *call {
 	req := c.request(method, path)
 	req.WantHeaders = headers
 	if form, ok := body.(Form); ok {
@@ -229,10 +242,17 @@ func (c *Client) start(method, path string, body json.Marshaler, headers bool, d
 		k.left = c.Retry.Times
 	}
 	k.send = func() {
+		if k.over {
+			return // canceled while it waited to try again
+		}
 		k.wait()
-		k.abort = dom.Fetch(req, k.answer)
+		k.answered = false
+		// An answer that came at once has already said what stops what
+		// comes next, a new try for instance: that is not overwritten.
+		if abort := dom.Fetch(req, k.answer); !k.answered {
+			k.abort = abort
+		}
 	}
-	k.send()
 	return k
 }
 
@@ -253,10 +273,11 @@ type call struct {
 	stop   func() // the timeout
 	over   bool
 
-	send    func() // sends it again
-	left    int    // how many more times it may be sent
-	sent    int    // how many times it was sent again
-	headers [][2]string
+	answered bool   // the request sent last has its answer
+	send     func() // sends it again
+	left     int    // how many more times it may be sent
+	sent     int    // how many times it was sent again
+	headers  [][2]string
 }
 
 // wait starts the time the request has, again when it had started.
@@ -274,6 +295,7 @@ func (k *call) wait() {
 }
 
 func (k *call) answer(res dom.Response, err error) {
+	k.answered = true
 	switch {
 	case err != nil:
 		k.fail(&NetworkError{err})
@@ -362,7 +384,7 @@ func Send[T any, P interface {
 		if err == nil && strings.TrimSpace(text) != "" {
 			if derr := json.Unmarshal(text, P(&v)); derr != nil {
 				var zero T
-				v, err = zero, &DecodeError{derr}
+				v, err = zero, c.undecoded(derr)
 			}
 		}
 		done(v, err)

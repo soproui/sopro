@@ -197,16 +197,17 @@ type GridEl[T comparable, K comparable] struct {
 	// Set by GroupRows: its state, the band over the titles, what builds
 	// the table again, the body with the groups and the item it gives the
 	// menu of a column.
-	groups    *rowGroups[T]
-	band      Component
-	regroup   reactive.Value[string]
-	groupBody func(ctx *core.Context, table *html.Element, cols any, role func(*html.Element, string) *html.Element)
-	groupItem func(id string) Component
+	groups      *rowGroups[T]
+	groupTotals func(rows []T) ColumnParts
+	band        Component
+	regroup     reactive.Value[string]
+	groupBody   func(ctx *core.Context, table *html.Element, cols any, role func(*html.Element, string) *html.Element)
+	groupItem   func(id string) Component
 	// Set by EditRows: the cell of a column while its row is edited, the
 	// buttons of a row, what goes under a row and the new row.
-	editCell  func(id string, row T, shown func(T) Component) Component
-	editTools func(row T) Component
-	rowNote   func(row T, span int, role func(*html.Element, string) *html.Element) Component
+	editCell  func(id string, row T, lead bool, shown func(T) Component) Component
+	editTools func(row T, lead bool) Component
+	rowNote   func(row T, lead bool, span int, role func(*html.Element, string) *html.Element) Component
 	lead      func(ctx *core.Context, cols any, role func(*html.Element, string) *html.Element) Component
 }
 
@@ -557,7 +558,7 @@ func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 	if len(g.toolbar) > 0 {
 		frame.Add(html.Div(g.toolbar...).Class("sopro-datagrid-bar", "sopro-datagrid-bar--top"))
 	}
-	if g.band != nil {
+	if g.band != nil && g.body == nil { // rows drawn as they scroll are not grouped
 		frame.Add(g.band)
 	}
 	frame.Add(wrap)
@@ -696,6 +697,9 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 //
 // at is the position of the row among all rows when only some of them
 // exist (VirtualRows), and -1 otherwise.
+// atLead is the place of the row being added, which is before the rows.
+const atLead = -2
+
 func (g *GridEl[T, K]) row(row T, at int, cols []gridCol[T], role func(*html.Element, string) *html.Element) Component {
 	return core.Func(func(ctx *core.Context) core.Component {
 		sc := ctx.Scope()
@@ -705,9 +709,12 @@ func (g *GridEl[T, K]) row(row T, at int, cols []gridCol[T], role func(*html.Ele
 		if at >= 0 {
 			tr.Attr("aria-rowindex", strconv.Itoa(at+2)) // the header is row 1
 		}
+		// A row being added is not one of the rows yet: it is not
+		// selected and has no detail.
+		lead := at == atLead
 
 		var open *reactive.Signal[bool]
-		if g.detail != nil && g.body == nil {
+		if g.detail != nil && g.body == nil && !lead {
 			if open = g.expanded[key]; open == nil {
 				open = reactive.NewSignal(false)
 				g.expanded[key] = open
@@ -718,12 +725,18 @@ func (g *GridEl[T, K]) row(row T, at int, cols []gridCol[T], role func(*html.Ele
 			td := col.place(html.Td(), g.cards)
 			switch col.utility {
 			case utilSelect:
+				if lead {
+					break
+				}
 				selected := reactive.NewComputed(sc, func() bool { return g.selection.Has(key) }, g.selection)
 				body.BindClass("is-selected", selected)
 				td.Add(html.Input("checkbox").Class("sopro-checkbox").Attr("aria-label", g.selectRow(row)).
 					BindBoolProp("checked", selected).
 					On("change", func(e dom.Event) { g.selection.Set(e.Checked(), key) }))
 			case utilExpand:
+				if lead {
+					break
+				}
 				button := IconButton(icons.ChevronRight()).Label(g.expand).Variant(Ghost).Size(Small).
 					Class("sopro-datagrid-expand").OnClick(func() { open.Set(!open.Get()) })
 				button.Element().BindAttr("aria-expanded", reactive.NewComputed(sc, func() string {
@@ -734,10 +747,10 @@ func (g *GridEl[T, K]) row(row T, at int, cols []gridCol[T], role func(*html.Ele
 				}, open))
 				td.Add(button)
 			case utilEdit:
-				td.Add(g.editTools(row))
+				td.Add(g.editTools(row, lead))
 			default:
 				if g.editCell != nil {
-					td.Add(g.editCell(col.id(), row, col.Cell))
+					td.Add(g.editCell(col.id(), row, lead, col.Cell))
 				} else {
 					td.Add(col.Cell(row))
 				}
@@ -746,7 +759,7 @@ func (g *GridEl[T, K]) row(row T, at int, cols []gridCol[T], role func(*html.Ele
 		}
 		body.Add(tr)
 		if g.rowNote != nil {
-			body.Add(g.rowNote(row, len(cols), role))
+			body.Add(g.rowNote(row, lead, len(cols), role))
 		}
 		if open != nil {
 			body.Add(core.If(open, core.Func(func(*core.Context) core.Component {

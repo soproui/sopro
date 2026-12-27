@@ -8,7 +8,11 @@ type Effect struct {
 	disposed bool
 	gen      uint32
 	runs     int
+	level    int // one more than the deepest source it follows
 }
+
+// deep is a source that is itself calculated from others.
+type deep interface{ depth() int }
 
 // NewEffect runs fn once immediately and again after any of deps changes.
 // Dependencies are explicit: reading a signal inside fn does not subscribe.
@@ -17,7 +21,9 @@ type Effect struct {
 // inside one Batch cause a single re-run.
 func NewEffect(sc *Scope, fn func(), deps ...Source) *Effect {
 	e := newEffect(sc, fn, deps)
-	fn()
+	if !e.disposed { // the scope was disposed already: nothing to keep up to date
+		fn()
+	}
 	return e
 }
 
@@ -27,7 +33,11 @@ func newEffect(sc *Scope, fn func(), deps []Source) *Effect {
 	notify := e.schedule
 	for _, d := range deps {
 		e.cancels = append(e.cancels, d.Subscribe(notify))
+		if d, ok := d.(deep); ok && d.depth() > e.level {
+			e.level = d.depth()
+		}
 	}
+	e.level++
 	if sc != nil {
 		sc.OnCleanup(e.Dispose)
 	}

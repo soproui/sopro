@@ -38,6 +38,11 @@ type formField interface {
 	snapshot() (commit func())
 	reset()
 	focus() bool
+	// bind and unbind tie the member to what it follows outside the
+	// form, and let go of it: a member taken out of the form must not be
+	// held by the values of its rules.
+	bind()
+	unbind()
 }
 
 // NewForm returns an empty form. Add fields with NewField.
@@ -113,6 +118,7 @@ func (f *Form) remove(fld formField) {
 			break
 		}
 	}
+	fld.unbind()
 	f.recalc()
 }
 
@@ -276,6 +282,9 @@ type Field[T any] struct {
 	prefix     *string // of the row of a FieldList, when the field is in one
 	asyncMsg   string  // the answer of CheckAsync for the current value
 	onChange   func()  // set by CheckAsync
+	check      *asyncCheck
+	ruleDeps   []reactive.Source
+	ruleStops  []func()
 	checking   *reactive.Signal[bool]
 	shown      *reactive.Signal[string] // the message on screen
 	node       dom.Node                 // the mounted control, for focus
@@ -405,6 +414,32 @@ func (f *Field[T]) refresh() {
 // cleanup of a wizard step that creates its fields on every visit. Hiding a
 // control does not need it.
 func (f *Field[T]) Remove() { f.form.remove(f) }
+
+func (f *Field[T]) unbind() {
+	for _, stop := range f.ruleStops {
+		stop()
+	}
+	f.ruleStops = nil
+}
+
+// bind is for a field that comes back to its form, as the rows of a list
+// do when the form is reset.
+func (f *Field[T]) bind() {
+	if f.ruleStops == nil {
+		for _, d := range f.ruleDeps {
+			f.ruleStops = append(f.ruleStops, d.Subscribe(f.refresh))
+		}
+	}
+	if f.check == nil {
+		return
+	}
+	for _, a := range f.form.async {
+		if a.owner == formField(f) {
+			return
+		}
+	}
+	f.form.async = append(f.form.async, *f.check)
+}
 
 func (f *Field[T]) fieldName() string {
 	if f.prefix != nil {

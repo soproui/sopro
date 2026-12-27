@@ -230,7 +230,12 @@ func (v *RemoteView[T]) ask() {
 		}
 	}
 	if v.asked && !v.force && q.same(v.query.Get()) {
-		return // what is shown, or already on its way
+		// What is shown, or already on its way. More may have said that
+		// it was loading for a page that is not asked for after all.
+		if v.cancel == nil {
+			v.loading.Set(false)
+		}
+		return
 	}
 	v.asked, v.force = true, false
 	if v.cancel != nil {

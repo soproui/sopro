@@ -90,6 +90,9 @@ func (s *SheetEl) Mount(ctx *core.Context) dom.Node {
 		Attr("aria-hidden", "true").
 		On("pointerdown", func(e dom.Event) {
 			n.ToggleClass("is-dragging", true)
+			if stop != nil {
+				stop()
+			}
 			stop = trackPointer(e, func(_, dy int) {
 				pulled = max(dy, 0)
 				n.SetStyle("transform", "translateY("+strconv.Itoa(pulled)+"px)")
@@ -212,6 +215,9 @@ func (w *WindowEl) render(ctx *core.Context) Component {
 	drag := func(change func(x, y, width, height, dx, dy int)) func(dom.Event) {
 		return func(e dom.Event) {
 			x, y, width, height := w.x, w.y, w.w, w.h
+			if stop != nil {
+				stop() // a second pointer went down before the first left
+			}
 			stop = trackPointer(e, func(dx, dy int) {
 				change(x, y, width, height, dx, dy)
 				w.fit()

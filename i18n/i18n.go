@@ -108,6 +108,9 @@ var (
 	needed []string
 	// asked counts the calls to Set: only the last one takes effect.
 	asked int
+	// target is the language asked for last, which is the one in use
+	// once its texts arrived.
+	target string
 )
 
 // Start chooses the language and loads its texts, then calls ready: the
@@ -171,6 +174,7 @@ func (e unknownError) Error() string { return "i18n: the application has no lang
 func change(lang string, remember bool, done func(error)) {
 	asked++
 	mine := asked
+	target = lang
 	var files [][2]string
 	add := func(l, ns string) {
 		if l != "" && !loaded[l+"/"+ns] {
@@ -263,7 +267,26 @@ func Need(namespace string, done func(error)) {
 	if namespace != "" {
 		needed = append(needed, namespace)
 	}
-	change(language.Get(), false, done)
+	// For the language that is on its way, when one is: asking for a part
+	// of the texts does not take the place of a change of language.
+	lang := target
+	if lang == "" {
+		lang = language.Get()
+	}
+	var files [][2]string
+	for _, ns := range needed {
+		for _, l := range []string{lang, config.Languages[0]} {
+			if !loaded[l+"/"+ns] && (len(files) == 0 || files[len(files)-1] != [2]string{l, ns}) {
+				files = append(files, [2]string{l, ns})
+			}
+		}
+	}
+	load(files, func(err error, _ map[string]bool) {
+		texts.Set(texts.Get() + 1)
+		if done != nil {
+			done(err)
+		}
+	})
 }
 
 // Add puts the texts of a catalog, given as JSON, among those of a
@@ -321,7 +344,8 @@ func Find(key string) (string, bool) {
 //
 // When args has a "count" and the key holds the forms of a plural ("one",
 // "other", …), the form of the count in the language is the text. A form
-// "zero" is used for 0 in any language that has it written.
+// "zero" is used for 0 in any language that has it written. The forms of
+// the first language are used only for a key the language does not have.
 //
 // T reads the language at the moment it is called. For a text that follows
 // a change of language while it is on screen, use Text or Bind.
@@ -348,14 +372,27 @@ func T(key string, args ...Args) string {
 	return fill(text, values)
 }
 
-// form finds the form of a plural for a count.
+// form finds the form of a plural for a count: among the texts of the
+// language in use, by its rule, and only when it has none there among
+// those of the first language, by the rule of that one.
 func form(key string, n int) (string, bool) {
+	lang := language.Get()
+	if text, ok := formIn(lang, key, n); ok {
+		return text, true
+	}
+	if len(config.Languages) > 0 && config.Languages[0] != lang {
+		return formIn(config.Languages[0], key, n)
+	}
+	return "", false
+}
+
+func formIn(lang, key string, n int) (string, bool) {
+	texts := catalogs[lang]
 	if n == 0 {
-		if text, ok := Find(key + ".zero"); ok {
+		if text, ok := texts[key+".zero"]; ok {
 			return text, true
 		}
 	}
-	lang := language.Get()
 	rule := Plurals[lang]
 	if rule == nil {
 		if cut := strings.IndexByte(lang, '-'); cut > 0 {
@@ -368,10 +405,11 @@ func form(key string, n int) (string, bool) {
 	} else if n == 1 {
 		which = "one"
 	}
-	if text, ok := Find(key + "." + which); ok {
+	if text, ok := texts[key+"."+which]; ok {
 		return text, true
 	}
-	return Find(key + ".other")
+	text, ok := texts[key+".other"]
+	return text, ok
 }
 
 // fill puts the values in a text. A name between braces that is not among

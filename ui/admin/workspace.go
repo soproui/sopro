@@ -116,7 +116,11 @@ func (w *Workspace) OpenTab(tab ui.Tab) {
 			}
 			return
 		}
-		w.tabs.Set(append(slices.Clone(w.tabs.Get()), tab))
+		reactive.Batch(func() {
+			w.tabs.Set(append(slices.Clone(w.tabs.Get()), tab))
+			w.selected.Set(tab.ID)
+		})
+		return
 	}
 	w.selected.Set(tab.ID)
 }
@@ -227,13 +231,15 @@ func (w *Workspace) Restore(ids []string, current string) {
 			tabs = append(tabs, tab)
 		}
 	}
-	w.tabs.Set(tabs)
-	switch {
-	case w.IsOpen(current):
-		w.selected.Set(current)
-	case w.selected.Get() == "" && len(tabs) > 0:
-		w.selected.Set(tabs[0].ID)
-	}
+	reactive.Batch(func() {
+		w.tabs.Set(tabs)
+		switch {
+		case w.IsOpen(current):
+			w.selected.Set(current)
+		case w.selected.Get() == "" && len(tabs) > 0:
+			w.selected.Set(tabs[0].ID)
+		}
+	})
 }
 
 // Remember keeps the open screens and the one shown in the storage of the
@@ -333,8 +339,10 @@ func (w *Workspace) drop(c closing) {
 	default:
 		show = ""
 	}
-	w.tabs.Set(left)
-	w.selected.Set(show)
+	reactive.Batch(func() {
+		w.tabs.Set(left)
+		w.selected.Set(show)
+	})
 }
 
 // WorkspaceTabsEl is the result of WorkspaceTabs.

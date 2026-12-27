@@ -212,14 +212,14 @@ func (r *RouteDef) match(segments []string) ([]string, bool) {
 		case want[0] == '*' && i == len(r.segments)-1:
 			var parts []string
 			for _, s := range segments[i:] {
-				parts = append(parts, Unescape(s))
+				parts = append(parts, urlenc.UnescapePath(s))
 			}
 			values = append(values, strings.Join(parts, "/"))
 		case want[0] == ':':
 			if strings.HasSuffix(want, "(int)") && !digits(segments[i]) {
 				return nil, false
 			}
-			values = append(values, Unescape(segments[i]))
+			values = append(values, urlenc.UnescapePath(segments[i]))
 		case want != segments[i]:
 			return nil, false
 		}
@@ -227,9 +227,10 @@ func (r *RouteDef) match(segments []string) ([]string, bool) {
 	return values, true
 }
 
-// digits reports whether s is a whole number an int holds.
+// digits reports whether s is a whole number an int holds, whatever the
+// compiler: under TinyGo an int has 32 bits.
 func digits(s string) bool {
-	if s == "" || len(s) > 18 {
+	if s == "" || len(s) > 10 || len(s) == 10 && s > "2147483647" {
 		return false
 	}
 	for i := 0; i < len(s); i++ {
@@ -367,17 +368,22 @@ func (r *Router) Block(fn func(to Location, proceed func()) (hold bool)) (remove
 	}
 }
 
-// held asks the blockers about a navigation to to.
-func (r *Router) held(to Location, proceed func()) bool {
-	for _, b := range r.blockers {
-		done := false
+// held asks the blockers about a navigation to to, one after the other: a
+// blocker that lets it through hands it to the next one.
+func (r *Router) held(to Location, proceed func()) bool { return r.heldFrom(0, to, proceed) }
+
+func (r *Router) heldFrom(i int, to Location, proceed func()) bool {
+	for ; i < len(r.blockers); i++ {
+		next, done := i+1, false
 		once := func() {
 			if !done {
 				done = true
-				proceed()
+				if !r.heldFrom(next, to, proceed) {
+					proceed()
+				}
 			}
 		}
-		if (*b)(to, once) {
+		if (*r.blockers[i])(to, once) {
 			return true
 		}
 	}
@@ -390,14 +396,22 @@ func (r *Router) popped() {
 		from := r.location.Get()
 		shown := Location{Parse(dom.Path()).Path, dom.Search()}
 		if to, _ := r.resolve(shown); to != from {
-			// The browser has already moved: put the address back, and
-			// go there again if the navigation is let through.
-			dom.PushState(from.String())
-			if r.held(to, func() { r.commit(to, false) }) {
+			// The browser has already moved. Only a navigation that is
+			// held puts the address back, to go there again when it is
+			// let through; one that nobody holds leaves the history as
+			// the browser has it.
+			back, through := false, false
+			hold := r.held(to, func() {
+				if back {
+					r.commit(to, false)
+				}
+				through = true
+			})
+			if hold && !through {
+				dom.PushState(from.String())
+				back = true
 				return
 			}
-			r.commit(to, false)
-			return
 		}
 	}
 	r.sync()

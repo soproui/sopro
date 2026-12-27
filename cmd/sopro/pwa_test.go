@@ -66,7 +66,7 @@ func TestWritePWA(t *testing.T) {
 	if err := cfg.writeManifest(out, "/app/", "pt-BR"); err != nil {
 		t.Fatal(err)
 	}
-	build, err := cfg.build(out, "index.html", "404.html")
+	build, err := cfg.build(out, "", "index.html", "404.html")
 	if err != nil || len(build) != 16 {
 		t.Fatalf("build %q: %v", build, err)
 	}
@@ -154,11 +154,11 @@ func TestWritePWA(t *testing.T) {
 	second := version()
 	// The page is not part of what tells one build from another: it is
 	// what carries that.
-	if again, _ := cfg.build(out, "index.html", "404.html"); again != build {
+	if again, _ := cfg.build(out, "", "index.html", "404.html"); again != build {
 		t.Errorf("the page changed and the build it names did too: %s, %s", build, again)
 	}
 	put(out, "assets/app.abc.wasm", []byte("\x00asm2"))
-	if other, _ := cfg.build(out, "index.html", "404.html"); other == build {
+	if other, _ := cfg.build(out, "", "index.html", "404.html"); other == build {
 		t.Error("another application file is another build")
 	}
 	if err := cfg.writeWorker(out, "/other/", build, "404.html"); err != nil || version() == second {

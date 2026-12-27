@@ -60,7 +60,7 @@ func (c *switchComponent[T]) Mount(ctx *Context) dom.Node {
 			branch = nil
 		}
 	}
-	reactive.NewEffect(ctx.scope, func() {
+	reactive.NewEffect(ctx.scope, settled(func() {
 		v := c.value.Get()
 		if mounted && v == last {
 			return
@@ -79,12 +79,34 @@ func (c *switchComponent[T]) Mount(ctx *Context) dom.Node {
 		// The anchor sits in frag during Mount and in the real parent later.
 		parent, _ := anchor.Parent()
 		parent.InsertBefore(n, anchor)
-	}, c.value)
+	}), c.value)
 	ctx.OnCleanup(func() {
 		hide()
 		anchor.Remove()
 	})
 	return frag
+}
+
+// settled returns fn made safe against itself: what fn mounts may change
+// the very value fn follows, which would run fn again in the middle of its
+// own work. That run waits for the one going on to end, and happens then.
+func settled(fn func()) func() {
+	running, again := false, false
+	return func() {
+		if running {
+			again = true
+			return
+		}
+		running = true
+		defer func() { running = false }()
+		for {
+			again = false
+			fn()
+			if !again {
+				return
+			}
+		}
+	}
 }
 
 // For mounts one instance of render(item) per element of items, keyed by
@@ -96,7 +118,8 @@ func (c *switchComponent[T]) Mount(ctx *Context) dom.Node {
 //     re-rendered in place;
 //   - new keys are mounted and missing keys unmounted.
 //
-// Keys must be unique within the list. Each item must render exactly one
+// Keys must be unique within the list: of two items with the same key the
+// second is left out, and the console says so. Each item must render exactly one
 // node (an element), so it can be moved as a unit.
 func For[T comparable, K comparable](items reactive.Value[[]T], key func(T) K, render func(T) Component) Component {
 	return &forComponent[T, K]{items, key, render}
@@ -137,18 +160,22 @@ func (c *forComponent[T, K]) Mount(ctx *Context) dom.Node {
 		it.ctx.Dispose()
 	}
 
-	reactive.NewEffect(ctx.scope, func() {
+	reactive.NewEffect(ctx.scope, settled(func() {
 		ctx.rt.begin()
 		defer ctx.rt.end()
 		list := c.items.Get()
 		parent, _ := anchor.Parent()
 
-		next := make([]*forItem[T], len(list))
+		next := make([]*forItem[T], 0, len(list))
 		nextByKey := make(map[K]*forItem[T], len(list))
-		for i, v := range list {
+		for _, v := range list {
 			k := c.key(v)
 			if _, dup := nextByKey[k]; dup {
-				panic("core.For: duplicate key")
+				// Data that repeats a key, as a server may send, does not
+				// take the screen down: the first item of the key stays
+				// and the console says so.
+				println("sopro: core.For: an item with a key that is already in the list was left out")
+				continue
 			}
 			it := byKey[k]
 			switch {
@@ -160,7 +187,7 @@ func (c *forComponent[T, K]) Mount(ctx *Context) dom.Node {
 				destroy(it)
 				it = fresh
 			}
-			next[i], nextByKey[k] = it, it
+			next, nextByKey[k] = append(next, it), it
 		}
 
 		// Unmount what is gone. What remains keeps its relative DOM order,
@@ -209,7 +236,7 @@ func (c *forComponent[T, K]) Mount(ctx *Context) dom.Node {
 
 		clear(current)
 		current, byKey = next, nextByKey
-	}, c.items)
+	}), c.items)
 
 	ctx.OnCleanup(func() {
 		// Item scopes are children of ctx's scope and are already disposed.

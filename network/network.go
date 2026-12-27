@@ -77,14 +77,16 @@ func Watch(sc *reactive.Scope, url string) *Service {
 	// The first check waits for the lines right after Watch, which may
 	// still change how it is made.
 	s.next = dom.SetTimeout(0, s.tick)
-	sc.OnCleanup(func() {
-		s.closed = true
-		off()
-		s.drop()
-		if s.next != nil {
-			s.next()
-		}
-	})
+	if sc != nil { // without a scope it watches for as long as the page lives
+		sc.OnCleanup(func() {
+			s.closed = true
+			off()
+			s.drop()
+			if s.next != nil {
+				s.next()
+			}
+		})
+	}
 	return s
 }
 
@@ -115,7 +117,9 @@ func (s *Service) Check() {
 		s.state.Set(Unreachable)
 		return
 	}
-	s.abort = dom.Fetch(dom.Request{URL: s.url, NoStore: true}, func(res dom.Response, err error) {
+	answered := false
+	abort := dom.Fetch(dom.Request{URL: s.url, NoStore: true}, func(res dom.Response, err error) {
+		answered = true
 		s.abort = nil
 		s.drop()
 		if err == nil && res.Status >= 200 && res.Status <= 299 {
@@ -124,6 +128,10 @@ func (s *Service) Check() {
 			s.state.Set(Unreachable)
 		}
 	})
+	if answered {
+		return // at once: there is nothing to stop and nothing to wait for
+	}
+	s.abort = abort
 	s.late = dom.SetTimeout(int(s.timeout/time.Millisecond), func() {
 		s.late = nil
 		s.drop()

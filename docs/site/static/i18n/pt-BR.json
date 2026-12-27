@@ -759,7 +759,7 @@
 "492cffc9": "Um catálogo para cada idioma",
 "df30ae13": "Os textos de um idioma são um catálogo: um arquivo JSON de chaves e textos, no diretório `static` da aplicação. Uma chave pode estar dentro de um grupo, e então é escrita com um ponto: `actions.save`.",
 "5d5e8e3f": "Um nome entre chaves é substituído pelo valor dado a ele, uma string ou um inteiro. Um nome sem valor fica como está escrito.",
-"3ac2b900": "Um texto com plural é um grupo com uma forma para cada caso: `one` e `other` em inglês, espanhol e português. O valor chamado `count` escolhe a forma, pela regra do idioma: o português usa `one` para 0 e 1, o inglês e o espanhol só para 1. Uma forma `zero`, quando escrita, é usada para 0 em qualquer idioma.",
+"c138428a": "Um texto com plural é um grupo com uma forma para cada caso: `one` e `other` em inglês, espanhol e português. O valor chamado `count` escolhe a forma, pela regra do idioma: o português diz `one` para 0 e 1, o inglês e o espanhol só para 1. Uma forma `zero` é usada para 0 em um idioma que a tem escrita; um idioma sem ela usa a sua própria forma para 0, não a `zero` de outro.",
 "be45b5ff": "Um texto que falta em um idioma vem do primeiro idioma da aplicação, e um que falta ali também é mostrado como sua chave, para que o que não está traduzido seja visto na tela e não escondido.",
 "49815179": "Início",
 "d6ee2d10": "O idioma é o que o usuário escolheu antes, quando `Remember` está definido; ou o primeiro idioma pedido pelo navegador que a aplicação tem, em que `pt` e `pt-PT` encontram `pt-BR`; ou o primeiro de `Languages`.",

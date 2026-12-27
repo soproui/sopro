@@ -291,20 +291,29 @@ func ReorderColumns[T comparable, K comparable](g *GridEl[T, K], order *reactive
 		return ids
 	}
 	// Always from the order the columns were declared in, so that an empty
-	// order is that one.
-	declared := g.cols
+	// order is that one. Each column is taken as the grid has it now: the
+	// user may have pinned it or given it a width since.
+	declared := r.all()
 	arrange := func() {
 		sorted, taken := make([]GridColumn[T], 0, len(declared)), make([]bool, len(declared))
-		for _, id := range strings.Split(order.Get(), ",") {
-			for i, c := range declared {
-				if !taken[i] && c.id() == id {
+		take := func(i int) {
+			for _, c := range g.cols {
+				if c.id() == declared[i] {
 					sorted, taken[i] = append(sorted, c), true
+					return
 				}
 			}
 		}
-		for i, c := range declared {
+		for _, id := range strings.Split(order.Get(), ",") {
+			for i := range declared {
+				if !taken[i] && declared[i] == id {
+					take(i)
+				}
+			}
+		}
+		for i := range declared {
 			if !taken[i] {
-				sorted = append(sorted, c)
+				take(i)
 			}
 		}
 		g.cols = sorted

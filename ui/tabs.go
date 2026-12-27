@@ -108,10 +108,14 @@ func CloseTab(tabs *reactive.Signal[[]Tab], selected *reactive.Signal[string], i
 		return
 	}
 	left := slices.Delete(slices.Clone(old), at, at+1)
-	tabs.Set(left)
-	if selected.Get() == id && len(left) > 0 {
-		selected.Set(left[min(at, len(left)-1)].ID)
-	}
+	// As one change: between the two the selected tab would be one that
+	// is not there, and the first would be shown, and mounted, in its place.
+	reactive.Batch(func() {
+		tabs.Set(left)
+		if selected.Get() == id && len(left) > 0 {
+			selected.Set(left[min(at, len(left)-1)].ID)
+		}
+	})
 }
 
 // Manual makes the arrow keys only move focus between tabs; Enter, Space or

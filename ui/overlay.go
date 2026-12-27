@@ -97,7 +97,7 @@ func (d *DropdownEl) Mount(ctx *core.Context) dom.Node {
 		var list html.Ref
 		items := func() []dom.Node {
 			n, _ := list.Node()
-			return n.ByRole("menuitem")
+			return menuItems(n) // its own: not those of a submenu that is open
 		}
 		focusAt := func(i int) {
 			if it := items(); len(it) > 0 {

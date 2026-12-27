@@ -156,7 +156,7 @@ func GroupRows[T comparable, K comparable](g *GridEl[T, K], by *reactive.Signal[
 	if by == nil {
 		by = reactive.NewSignal("")
 	}
-	s := &rowGroups[T]{by: by, values: values, closed: map[string]bool{}, turned: reactive.NewSignal(0)}
+	s := &rowGroups[T]{by: by, values: values, closed: map[string]bool{}, turned: reactive.NewSignal(0), totals: g.groupTotals}
 	g.groups = s
 	g.regroup = by
 	title := func(id string) string {
@@ -182,7 +182,7 @@ func GroupRows[T comparable, K comparable](g *GridEl[T, K], by *reactive.Signal[
 		groupBody(g, s, ctx, table, cols.([]gridCol[T]), role, title)
 	}
 	g.heads = append(g.heads, func(ctx *core.Context, th *html.Element, info headInfo) {
-		if values[info.id] != nil {
+		if values[info.id] != nil && g.body == nil {
 			groupDrag(s, ctx, th, info.id)
 		}
 	})
@@ -195,6 +195,7 @@ func GroupRows[T comparable, K comparable](g *GridEl[T, K], by *reactive.Signal[
 // group. The row stays in view while the group is closed. It is for a grid
 // with GroupRows.
 func GroupTotals[T comparable, K comparable](g *GridEl[T, K], totals func(rows []T) ColumnParts) *GridEl[T, K] {
+	g.groupTotals = totals // for a GroupRows that comes after
 	if g.groups != nil {
 		g.groups.totals = totals
 	}

@@ -148,7 +148,7 @@ func TestTexts(t *testing.T) {
 		{"pt-BR", "app.welcome", Args{"name": "Ana"}, "Bem-vindo, Ana"},
 		// Missing in the language: from the first one.
 		{"pt-BR", "app.only", nil, "Only in English"},
-		{"pt-BR", "cart.items", Args{"count": 0}, "Nothing yet"},
+		{"pt-BR", "cart.items", Args{"count": 0}, "0 item"}, // its own forms, before those of English
 		{"pt-BR", "cart.items", Args{"count": 5}, "5 itens"},
 		// Portuguese says "one" for 0, where it has no form for zero.
 		{"pt-BR", "files", Args{"count": 0}, "0 arquivo"},

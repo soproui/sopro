@@ -41,3 +41,16 @@ The script that starts an application is 1.0 KB larger, compressed, in every app
 ## What is new and optional
 
 None of these is linked into an application that does not call it: `i18n`, `network`, `storage`, `pwa`, a splash screen (`splash.json`), `ui.ColorPicker`, `ui.Pager`, `themes.Business()`, and for a `DataGrid`: `ui.HeaderFilters`, `ui.ColumnMenu`, `ui.GroupRows`, `ui.GroupTotals` and `ui.EditRows`. The [changelog](../CHANGELOG.md) lists them all, and the tutor has a page for each.
+
+## From v0.4.0 to v0.4.1
+
+v0.4.1 is corrections, and most applications change nothing. What behaves differently:
+
+- **Effects run in the order of what they read.** An effect that follows a signal and a `Computed` of it no longer runs with the signal changed and the computed still to change. Code that counted on the order in which effects of different depths ran, which was the order they were created in, should be looked at.
+- **`core.For` with two items of the same key** leaves the second out and writes a line in the console, where it panicked.
+- **`reactive.Batch` whose function panics** does not run the effects it triggered.
+- **A plural with a count of 0** takes its form from the language in use before the `zero` of the first language: write a `zero` in each language that wants one.
+- **A route with `:name(int)`** matches up to 2147483647.
+- **`Calendar` and `DatePicker`:** the arrows skip the days that cannot be picked.
+- **`EditRows`:** `save` receives the values of the columns that are hidden too, and the row as the list has it now.
+- **A build with `pwa.json`** made by v0.4.1 is a different build from the same files built by v0.4.0: a page open during the update is told there is a new version, once.

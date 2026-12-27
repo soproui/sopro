@@ -95,6 +95,9 @@ func (f *Field[T]) CheckAsync(delayMs int, check func(value T, done func(message
 			}
 			running, cancelRun = false, nil
 			run++
+			if f.isDisabled() {
+				msg = "" // disabled since it was asked: it is not checked
+			}
 			reactive.Batch(func() {
 				f.asyncMsg = msg
 				f.checking.Set(false)
@@ -117,7 +120,7 @@ func (f *Field[T]) CheckAsync(delayMs int, check func(value T, done func(message
 		waiting = true
 		cancelTimer = dom.SetTimeout(delayMs, start)
 	}
-	f.form.async = append(f.form.async, asyncCheck{
+	f.check = &asyncCheck{
 		owner:   f,
 		pending: func() bool { return waiting || running },
 		flush: func() {
@@ -127,7 +130,8 @@ func (f *Field[T]) CheckAsync(delayMs int, check func(value T, done func(message
 			}
 		},
 		stop: stop,
-	})
+	}
+	f.form.async = append(f.form.async, *f.check)
 	f.form.settle = f.form.sendWhenSettled
 	return f
 }
@@ -156,7 +160,8 @@ func (f *Field[T]) Checking() reactive.Value[bool] {
 func (f *Field[T]) Rule(check func() string, deps ...reactive.Source) *Field[T] {
 	f.validators = append(f.validators, func(T) string { return check() })
 	for _, d := range deps {
-		d.Subscribe(f.refresh)
+		f.ruleDeps = append(f.ruleDeps, d)
+		f.ruleStops = append(f.ruleStops, d.Subscribe(f.refresh))
 	}
 	return f
 }
@@ -320,6 +325,8 @@ func (l *FieldList[R]) detach(row *ListRow[R]) {
 func (l *FieldList[R]) fieldName() string { return l.name }
 func (l *FieldList[R]) hasError() bool    { return l.err.Get() != "" }
 func (l *FieldList[R]) focus() bool       { return false }
+func (l *FieldList[R]) bind()             {}
+func (l *FieldList[R]) unbind()           {}
 
 func (l *FieldList[R]) validate() bool {
 	if l.min > 0 && l.Len() < l.min {
@@ -357,6 +364,7 @@ func (l *FieldList[R]) reset() {
 	for _, row := range l.initial {
 		l.form.fields = append(l.form.fields, row.fields...)
 		for _, fld := range row.fields {
+			fld.bind() // its rules and checks left with it
 			fld.reset()
 		}
 	}

@@ -71,7 +71,7 @@ i18n.T("app.welcome", i18n.Args{"name": "Augusto"})  // "Bem-vindo, Augusto"
 i18n.T("cart.items", i18n.Args{"count": 3})          // "3 itens"`),
 			list(
 				"A name between braces is replaced by the value given for it, a string or an integer. A name with no value stays as it is written.",
-				"A text with a plural is a group with a form for each case: `one` and `other` in English, Spanish and Portuguese. The value called `count` chooses the form, by the rule of the language: Portuguese says `one` for 0 and 1, English and Spanish only for 1. A form `zero`, when written, is used for 0 in any language.",
+				"A text with a plural is a group with a form for each case: `one` and `other` in English, Spanish and Portuguese. The value called `count` chooses the form, by the rule of the language: Portuguese says `one` for 0 and 1, English and Spanish only for 1. A form `zero` is used for 0 in a language that has it written; a language without one uses its own form for 0, not the `zero` of another.",
 				"A text missing in a language comes from the first language of the application, and one missing there too is shown as its key, so that what is not translated is seen on the screen and not hidden.",
 			),
 		),

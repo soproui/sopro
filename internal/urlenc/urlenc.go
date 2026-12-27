@@ -4,9 +4,15 @@ package urlenc
 
 import "strings"
 
-// Unescape decodes a path segment or query component: %XX sequences and
-// "+" as a space. Malformed sequences are kept as they are.
-func Unescape(s string) string {
+// Unescape decodes a query component: %XX sequences and "+" as a space.
+// Malformed sequences are kept as they are.
+func Unescape(s string) string { return unescape(s, true) }
+
+// UnescapePath decodes a path segment: %XX sequences only, since a "+" in
+// a path is a plus sign.
+func UnescapePath(s string) string { return unescape(s, false) }
+
+func unescape(s string, plus bool) string {
 	if !strings.ContainsAny(s, "%+") {
 		return s
 	}
@@ -14,7 +20,7 @@ func Unescape(s string) string {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		switch {
-		case c == '+':
+		case c == '+' && plus:
 			c = ' '
 		case c == '%' && i+2 < len(s) && unhex(s[i+1]) >= 0 && unhex(s[i+2]) >= 0:
 			c = byte(unhex(s[i+1])<<4 | unhex(s[i+2]))

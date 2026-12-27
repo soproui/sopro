@@ -2,9 +2,41 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
-## Unreleased
+## v0.4.1 — 2026-12-27
+
+Corrections only: no new component and no new API. An audit of v0.4.0 from outside reproduced 31 defects, with 37 tests. They are fixed here, and each test stays as a regression test (`hardening_test.go` in each package).
+
+### Changed
+
+- Effects run in the order of what they read: a value calculated from another is up to date before any effect that reads it runs, so an effect no longer sees one value changed and another, calculated from it, still to change. Effects of the same depth run in the order they were triggered, as before.
+- `reactive.Batch` whose function panics does not run the effects it triggered.
+- `Scope.Dispose` is a batch: an effect triggered by a cleanup runs after everything was released, and not at all when it is of what is being disposed.
+- `reactive.NewEffect` in a scope that was already disposed does not run its function.
+- `core.For` leaves out the second of two items with the same key, and says so in the console, where it used to panic: data from a server must not take the screen down.
+- A route with `:name(int)` matches up to 2147483647, the same under TinyGo and Go.
+- `i18n.T` with a count takes the forms of a plural from the language in use before those of the first language: a `zero` written only in English is no longer shown in Portuguese.
+- `sopro build -pwa`: the build a page says it is of now covers the page too.
 
 ### Fixed
+
+- `reactive`: disposing a scope after a cleanup of one of its children panicked never returned.
+- `core`: a component that, while it was mounted inside `Switch`, `If` or `For`, changed the value they follow left nodes of the old content in the page; unmounting panicked when a cleanup changed the value of an `If` beside it.
+- `router`: with `Block`, the back button on a page that held nothing added an entry to the history, and the next back came to the same page; of two blockers the second was not asked when the first let the navigation through; a `+` in a path became a space.
+- `DataGrid` with `EditRows`: a column hidden while its row was edited was neither checked nor saved, and one shown then was drawn empty; the row given to `save` was the one from before the list was loaded again, and the editing went on for a row that was no longer there; a row equal to the one being added was edited with it, and the row being added could be selected.
+- `ReorderColumns` with `ColumnMenu`: what the user pinned was undone when a column was hidden or moved.
+- `GroupTotals` before `GroupRows` showed no totals.
+- `RemoteView.Endless`: `Loading` could stay true for ever after `More`.
+- Forms: after `Form.Reset`, the rows of a `FieldList` were submitted without waiting for their `CheckAsync`; `Field.Rule` kept the field subscribed after `Remove`; a field disabled while its `CheckAsync` was on its way held the form back with the answer.
+- `MultiSelect`, `Combobox` and `CommandPalette` kept one subscription for every chip or option ever shown, until the component left.
+- `CloseTab` and `admin.Workspace` mounted the first tab for a moment when the selected one was closed, and `KeepAlive` kept it.
+- `Dropdown`: the arrows went into an open `SubMenu` instead of to the next item.
+- `Calendar` and `DatePicker`: an arrow onto a day that cannot be picked left the grid out of the order of Tab. The arrows now go on to the next day that can be picked.
+- `Window` and `BottomSheet`: a second pointer down before the first was up left three listeners on the page.
+- `Pager`: the size chosen at the start was not marked in the list; `PageSlots` panicked for a total below zero.
+- `client`: `Head` and `Options` panicked on an answer that came at once; a request canceled after such an answer was still tried again; `OnError` did not see an answer that could not be decoded; `Headers.Get` did not find a name written with capitals.
+- `i18n.Need` while `Set` was loading a language canceled the change.
+- `network.Watch` panicked without a scope, and turned to unreachable after an answer that came at once.
+- `storage.Memory().Migrate` showed its mark among the keys and ran again after `Clear`.
 
 - A page with `admin.UserMenu` in its app bar, or with a grid as cards, grew past a narrow window when its letters were wider or its scrollbar took room, as in Chrome on Linux: the name of the user did not give way, and neither did the box that selects every row nor a long value in a card. The name is now cut with an ellipsis, and the box and the values wrap.
 - `ui.ColumnFilters`, `ui.ColumnFooters` and the totals of a group lost the part of a column that has no `ID`: the column is found by its `Title`, as everywhere else.

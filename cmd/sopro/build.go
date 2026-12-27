@@ -240,10 +240,7 @@ func cmdBuild(args []string) error {
 		if err := pwa.writeManifest(*out, prefix, *lang); err != nil {
 			return err
 		}
-		if pwaBuild, err = pwa.build(*out, pageFiles...); err != nil {
-			return err
-		}
-		workerAttr += ` data-build="` + pwaBuild + `"`
+		workerAttr += ` data-build="{{build}}"`
 	}
 	revisionTag := ""
 	if *revision != "" {
@@ -269,6 +266,15 @@ func cmdBuild(args []string) error {
 		"{{runtime}}", html.EscapeString(prefix+runtimeURL),
 		"{{bridge}}", html.EscapeString(prefix+bridgeURL),
 	).Replace(indexTemplate)
+	if pwa != nil {
+		// The page says which build it is of, and the build is every file
+		// and the page itself, as it is before it says so: two pages that
+		// differ only in a title or in a policy are two builds.
+		if pwaBuild, err = pwa.build(*out, index, pageFiles...); err != nil {
+			return err
+		}
+		index = strings.Replace(index, "{{build}}", pwaBuild, 1)
+	}
 	if err := os.WriteFile(filepath.Join(*out, "index.html"), []byte(index), 0o644); err != nil {
 		return err
 	}

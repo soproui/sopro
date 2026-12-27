@@ -40,6 +40,7 @@ type Box struct {
 	kind   int
 	prefix string
 	memory map[string]string
+	marks  map[string]string // of a box in memory: what Migrate keeps
 }
 
 // Local returns the box of a namespace in localStorage, which stays until
@@ -132,6 +133,14 @@ func (b *Box) Clear() {
 //	})
 func (b *Box) Migrate(version int, change func(from int)) {
 	mark := &Box{kind: b.kind, memory: b.memory, prefix: strings.TrimSuffix(b.prefix, ":") + "#"}
+	if b.kind == inMemory {
+		// A box in memory has no namespace to keep the mark apart from
+		// its keys: the mark has a place of its own.
+		if b.marks == nil {
+			b.marks = map[string]string{}
+		}
+		mark.memory = b.marks
+	}
 	from := 0
 	if v, ok := mark.Get("version"); ok {
 		from, _ = strconv.Atoi(v)

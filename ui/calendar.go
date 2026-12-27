@@ -94,6 +94,20 @@ func calendarView(ctx *core.Context, o calendarOpts) core.Component {
 	// move puts the cursor on another day and focus with it, also when
 	// that draws another month.
 	move := func(days int) {
+		// A day that cannot be picked cannot have focus either: the
+		// cursor goes on, the same way, to the next one that can, and
+		// stays where it is when there is none in a year.
+		if o.allowed != nil {
+			step, tries := 1, 0
+			if days < cursor.Get() {
+				step = -1
+			}
+			for ; !o.allowed(fromDays(days)); days += step {
+				if tries++; tries > 366 {
+					return
+				}
+			}
+		}
 		refocus = true
 		cursor.Set(days)
 		focusCursor()

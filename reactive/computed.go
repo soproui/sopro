@@ -8,7 +8,8 @@ type Value[T any] interface {
 
 // Computed is a read-only value derived from other sources.
 type Computed[T any] struct {
-	s Signal[T]
+	s     Signal[T]
+	level int
 }
 
 // NewComputed returns a value that is recalculated by fn whenever one of
@@ -27,12 +28,14 @@ func NewComputedFunc[T any](sc *Scope, fn func() T, equal func(a, b T) bool, dep
 	c.s.value = fn()
 	c.s.equal = equal
 	// Created without the initial run: the value was just calculated.
-	newEffect(sc, func() { c.s.Set(fn()) }, deps)
+	c.level = newEffect(sc, func() { c.s.Set(fn()) }, deps).level
 	return c
 }
 
 // Get returns the current value.
 func (c *Computed[T]) Get() T { return c.s.value }
+
+func (c *Computed[T]) depth() int { return c.level }
 
 // Subscribe implements Source.
 func (c *Computed[T]) Subscribe(notify func()) (cancel func()) { return c.s.Subscribe(notify) }

@@ -248,16 +248,16 @@ func (cfg *pwaConfig) files(out string, leaveOut ...string) ([][2]string, error)
 	return files, nil
 }
 
-// build identifies a build by every file of it but its page, which is
-// written last and carries this: it is how a page tells the worker which
+// build identifies a build by every file of it and by its page, given as
+// it is before it carries this: it is how a page tells the worker which
 // build it belongs to. leaveOut names the page and its copies.
-func (cfg *pwaConfig) build(out string, leaveOut ...string) (string, error) {
+func (cfg *pwaConfig) build(out, page string, leaveOut ...string) (string, error) {
 	files, err := cfg.files(out, leaveOut...)
 	if err != nil {
 		return "", err
 	}
 	list, _ := json.Marshal(files)
-	sum := sha256.Sum256(list)
+	sum := sha256.Sum256(append(list, page...))
 	return hex.EncodeToString(sum[:8]), nil
 }
 

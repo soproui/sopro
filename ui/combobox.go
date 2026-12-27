@@ -303,24 +303,29 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 				touch()
 			})
 
+		// What follows a value inside a list that is built again is of the
+		// scope of what was built, and goes away with it.
 		listbox := html.Div(core.Switch(rev, func(int) Component {
 			box := html.Div().Class("sopro-combo-options")
 			if len(results) == 0 {
 				return box.Add(html.Div(html.Text(c.empty)).Class("sopro-combo-empty"))
 			}
-			for i, o := range results {
-				selected := "false"
-				if chosen(o.Value) {
-					selected = "true"
+			return core.Func(func(ic *core.Context) core.Component {
+				sc := ic.Scope()
+				for i, o := range results {
+					selected := "false"
+					if chosen(o.Value) {
+						selected = "true"
+					}
+					box.Add(html.Div(html.Text(o.Label)).Class("sopro-combo-option").
+						ID(listID+"-"+strconv.Itoa(i)).Attr("role", "option").Attr("aria-selected", selected).
+						BindClass("is-active", reactive.NewComputed(sc, func() bool { return active.Get() == i }, active)).
+						// Keep focus in the control: the click must not blur it.
+						On("mousedown", func(e dom.Event) { e.PreventDefault() }).
+						OnClick(func() { pick(i) }))
 				}
-				box.Add(html.Div(html.Text(o.Label)).Class("sopro-combo-option").
-					ID(listID+"-"+strconv.Itoa(i)).Attr("role", "option").Attr("aria-selected", selected).
-					BindClass("is-active", reactive.NewComputed(sc, func() bool { return active.Get() == i }, active)).
-					// Keep focus in the control: the click must not blur it.
-					On("mousedown", func(e dom.Event) { e.PreventDefault() }).
-					OnClick(func() { pick(i) }))
-			}
-			return box
+				return box
+			})
 		})).Class("sopro-combo-list").ID(listID).Attr("role", "listbox").
 			Attr("popover", "manual").Attr("data-fit", "").Attr("aria-labelledby", p.labelID).Ref(&list)
 		if c.multi != nil {
@@ -330,8 +335,14 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 		if c.multi == nil {
 			return html.Div(input.Class("sopro-input", "sopro-combo-input").Ref(&anchor), listbox).Class("sopro-combo")
 		}
+		var chip func(sc *reactive.Scope, v string) Component
 		chips := core.For(c.multi, func(v string) string { return v }, func(v string) Component {
 			// The label of a value may arrive later, through Known.
+			return core.Func(func(ic *core.Context) core.Component {
+				return chip(ic.Scope(), v)
+			})
+		})
+		chip = func(sc *reactive.Scope, v string) Component {
 			return html.Span(
 				html.Span(html.TextFunc(learned, func(int) string { return labelOf(v) })),
 				html.Button(icons.Close()).Class("sopro-chip-remove").Attr("type", "button").
@@ -350,7 +361,7 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 						}
 					}),
 			).Class("sopro-chip")
-		})
+		}
 		return html.Div(
 			html.Div(chips, input.Class("sopro-combo-input")).Class("sopro-input", "sopro-combo-box").Ref(&anchor),
 			listbox,

@@ -71,15 +71,15 @@ func EditRows[T comparable, K comparable](g *GridEl[T, K], fields map[string]Row
 		g: g, fields: fields, save: save,
 		turn: reactive.NewSignal(0), problem: reactive.NewSignal(""), saving: reactive.NewSignal(false),
 	}
-	g.editCell = func(id string, row T, shown func(T) Component) Component {
+	g.editCell = func(id string, row T, lead bool, shown func(T) Component) Component {
 		f, ok := fields[id]
 		if !ok {
 			return shown(row)
 		}
-		return e.when(row, func() Component { return shown(row) }, func() Component { return e.field(id, f) })
+		return e.when(row, lead, func() Component { return shown(row) }, func() Component { return e.field(id, f) })
 	}
-	g.editTools = func(row T) Component {
-		return e.when(row, func() Component {
+	g.editTools = func(row T, lead bool) Component {
+		return e.when(row, lead, func() Component {
 			var self html.Ref
 			button := IconButton(icons.Pencil()).Label(locale.EditRow).Variant(Ghost).Size(Small).
 				Class("sopro-rowedit-start").OnClick(func() { e.Edit(row) })
@@ -103,9 +103,9 @@ func EditRows[T comparable, K comparable](g *GridEl[T, K], fields map[string]Row
 			).Class("sopro-rowedit-tools")
 		})
 	}
-	g.rowNote = func(row T, span int, role func(*html.Element, string) *html.Element) Component {
+	g.rowNote = func(row T, lead bool, span int, role func(*html.Element, string) *html.Element) Component {
 		return core.Func(func(ctx *core.Context) core.Component {
-			wrong := reactive.NewComputed(ctx.Scope(), func() bool { return e.is(row) && e.problem.Get() != "" }, e.turn, e.problem)
+			wrong := reactive.NewComputed(ctx.Scope(), func() bool { return e.is(row, lead) && e.problem.Get() != "" }, e.turn, e.problem)
 			return core.If(wrong, core.Func(func(*core.Context) core.Component {
 				return role(html.Tr(
 					role(html.Td(html.Div(html.TextOf(e.problem)).Class("sopro-rowedit-problem").Attr("role", "alert")), "cell").
@@ -116,6 +116,21 @@ func EditRows[T comparable, K comparable](g *GridEl[T, K], fields map[string]Row
 	}
 	g.lead = func(ctx *core.Context, cols any, role func(*html.Element, string) *html.Element) Component {
 		// The turn while a new row is open, and 0 otherwise.
+		// The row being edited follows the rows: it takes what arrives
+		// for it, and the editing ends when it is no longer among them.
+		reactive.NewEffect(ctx.Scope(), func() {
+			if !e.active || e.adding || e.saving.Get() {
+				return
+			}
+			key := g.key(e.row)
+			for _, row := range g.rows.Get() {
+				if g.key(row) == key {
+					e.row = row
+					return
+				}
+			}
+			e.end()
+		}, g.rows)
 		adding := reactive.NewComputed(ctx.Scope(), func() int {
 			if e.active && e.adding {
 				return e.turn.Get()
@@ -126,27 +141,25 @@ func EditRows[T comparable, K comparable](g *GridEl[T, K], fields map[string]Row
 			if turn == 0 {
 				return nil
 			}
-			return g.row(e.row, -1, cols.([]gridCol[T]), role)
+			return g.row(e.row, atLead, cols.([]gridCol[T]), role)
 		})
 	}
 	return e
 }
 
-// is reports whether a row is the one being edited.
-func (e *RowEditor[T, K]) is(row T) bool {
-	if !e.active {
+// is reports whether a row is the one being edited. lead is whether it is
+// the row shown before the others, which is the one being added.
+func (e *RowEditor[T, K]) is(row T, lead bool) bool {
+	if !e.active || e.adding != lead {
 		return false
 	}
-	if e.adding {
-		return row == e.row
-	}
-	return e.g.key(row) == e.g.key(e.row)
+	return lead || e.g.key(row) == e.g.key(e.row)
 }
 
 // when shows one thing for a row at rest and another while it is edited.
-func (e *RowEditor[T, K]) when(row T, rest, editing func() Component) Component {
+func (e *RowEditor[T, K]) when(row T, lead bool, rest, editing func() Component) Component {
 	return core.Func(func(ctx *core.Context) core.Component {
-		on := reactive.NewComputed(ctx.Scope(), func() bool { return e.is(row) }, e.turn)
+		on := reactive.NewComputed(ctx.Scope(), func() bool { return e.is(row, lead) }, e.turn)
 		return core.Switch[bool](on, func(on bool) Component {
 			if on {
 				return editing()
@@ -163,16 +176,19 @@ func (e *RowEditor[T, K]) begin(row T, adding bool) {
 	e.row, e.adding, e.active = row, adding, true
 	e.draft, e.faults, e.inputs = map[string]*reactive.Signal[string]{}, map[string]*reactive.Signal[string]{}, map[string]*html.Ref{}
 	e.focus = ""
-	for _, c := range e.g.layout() {
+	// Every column that has a field, shown or not: one hidden now may be
+	// shown while the row is edited, and is checked and saved all the same.
+	for _, c := range e.g.cols {
 		id := c.id()
-		f, ok := e.fields[id]
-		if !ok || c.utility != 0 {
-			continue
+		if f, ok := e.fields[id]; ok {
+			e.draft[id], e.faults[id], e.inputs[id] = reactive.NewSignal(f.Value(row)), reactive.NewSignal(""), &html.Ref{}
 		}
-		if e.focus == "" {
-			e.focus = id
+	}
+	for _, c := range e.g.layout() {
+		if e.draft[c.id()] != nil {
+			e.focus = c.id()
+			break
 		}
-		e.draft[id], e.faults[id], e.inputs[id] = reactive.NewSignal(f.Value(row)), reactive.NewSignal(""), &html.Ref{}
 	}
 	e.problem.Set("")
 	e.turn.Set(e.turn.Get() + 1)
@@ -212,8 +228,8 @@ func (e *RowEditor[T, K]) Save() {
 		return
 	}
 	values := map[string]string{}
-	wrong := ""
-	for _, c := range e.g.layout() {
+	wrong, hidden := "", ""
+	for _, c := range e.g.cols {
 		id := c.id()
 		f, ok := e.fields[id]
 		if !ok || e.draft[id] == nil {
@@ -225,11 +241,18 @@ func (e *RowEditor[T, K]) Save() {
 			msg = f.Check(values[id])
 		}
 		e.faults[id].Set(msg)
-		if msg != "" && wrong == "" {
+		if msg == "" {
+			continue
+		}
+		if _, shown := e.inputs[id].Node(); !shown && hidden == "" {
+			hidden = c.Title + ": " + msg // nowhere else to say it
+		}
+		if wrong == "" {
 			wrong = id
 		}
 	}
 	if wrong != "" {
+		e.problem.Set(hidden)
 		if n, ok := e.inputs[wrong].Node(); ok {
 			n.Focus()
 		}

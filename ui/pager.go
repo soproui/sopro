@@ -55,6 +55,9 @@ func (p *PagerEl) Sizes(size *reactive.Signal[int], options ...int) *PagerEl {
 // its neighbors, and 0 where pages are left out. Up to seven pages are
 // shown whole.
 func PageSlots(current, total int) []int {
+	if total <= 0 {
+		return nil
+	}
 	if total <= 7 {
 		slots := make([]int, total)
 		for i := range slots {
@@ -139,7 +142,12 @@ func (p *PagerEl) Mount(ctx *core.Context) dom.Node {
 				}
 			})
 		for _, n := range p.options {
-			choice.Add(html.El("option", html.Text(strconv.Itoa(n))).Attr("value", strconv.Itoa(n)))
+			option := html.El("option", html.Text(strconv.Itoa(n))).Attr("value", strconv.Itoa(n))
+			if n == p.size.Get() {
+				// The value of a select is set before it has options.
+				option.Attr("selected", "")
+			}
+			choice.Add(option)
 		}
 		nav.Add(html.Span(choice.BindProp("value", chosen), html.Span(html.Text(locale.ItemsPerPage)).Attr("aria-hidden", "true")).
 			Class("sopro-pagination-size"))

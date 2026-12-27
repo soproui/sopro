@@ -12,11 +12,11 @@ Nothing is deferred to a later moment. `Set` on a signal tells its subscribers b
 
 1. `Set` compares the new value with the current one, with `==` or with the function given to `NewSignalFunc`. Equal values stop here: nobody is told.
 2. The subscribers are told, in the order they subscribed. Being told does not run an effect: it puts the effect in a queue, once, however many of its sources changed.
-3. When the outermost `Set` or `Batch` ends, the queue is run in order. An effect that changes signals puts more effects at the end of the same queue, which runs until it is empty.
+3. When the outermost `Set` or `Batch` ends, the queue is run. It is kept in the order of what each effect reads: one that follows only signals comes before one that follows a `Computed` of them, and so on down a chain. Effects at the same depth run in the order they were told. An effect that changes signals puts more effects in the same queue, each at its depth, and the queue runs until it is empty.
 
-`Batch` is step 2 for several changes at once: inside it effects only queue, so an effect that follows three signals changed in a batch runs once, and sees the three new values. Without a batch it would run after each `Set` and see the states in between.
+`Batch` is step 2 for several changes at once: inside it effects only queue, so an effect that follows three signals changed in a batch runs once, and sees the three new values. Without a batch it would run after each `Set` and see the states in between. When the function given to `Batch` panics, the effects it queued do not run: they would see a part of what it meant to change.
 
-A `Computed` is a signal whose value an effect keeps. It is recalculated in its turn in the queue, and tells its own subscribers only when the result is different, so a chain stops where a value stops changing. An effect that follows both a signal and a computed of it runs once and sees both new.
+A `Computed` is a signal whose value an effect keeps. It is recalculated in its turn in the queue, and tells its own subscribers only when the result is different, so a chain stops where a value stops changing. Because of the order of the queue, an effect that follows a signal and a computed of it, however long the chain between them, runs once and sees both new: it never sees the signal changed and the computed still to change. The depth comes from the sources given when the effect is created; a source of another kind, written by an application around a computed, counts as a signal.
 
 ## Dependencies are declared
 
@@ -34,7 +34,7 @@ Subscribing and canceling cost the same however many subscribers a signal has. A
 
 ## What owns what
 
-Every mounted component has a scope. Effects, computed values, event listeners, timers and requests register their cleanup in it, and unmounting the component disposes the scope: the cleanups run in the reverse of the order they were registered, the scopes of the children first. Disposing twice is safe, and a cleanup registered after the disposal runs at once. An effect waiting in the queue when its scope is disposed does not run.
+Every mounted component has a scope. Effects, computed values, event listeners, timers and requests register their cleanup in it, and unmounting the component disposes the scope: the cleanups run in the reverse of the order they were registered, the scopes of the children first. Disposing twice is safe, and a cleanup registered after the disposal runs at once. An effect waiting in the queue when its scope is disposed does not run. Disposing is a batch: an effect that a cleanup triggers runs when everything was released, and `NewEffect` in a scope already disposed does not run its function.
 
 `OnMount` runs once the nodes are in the document, which is when focus can be moved and sizes read; it does not run for a component unmounted before that.
 

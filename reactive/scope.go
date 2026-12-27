@@ -44,19 +44,16 @@ func (s *Scope) OnCleanup(fn func()) {
 
 // Dispose disposes child scopes, newest first, then runs the registered
 // cleanups in reverse order of registration. Disposing twice is safe.
+//
+// It is a batch: an effect that a cleanup triggers runs when everything was
+// released, and not at all when it belongs to what is being disposed.
 func (s *Scope) Dispose() {
 	if s.disposed {
 		return
 	}
 	s.disposed = true
-	for s.lastChild != nil {
-		s.lastChild.Dispose() // unlinks itself
-	}
-	cleanups := s.cleanups
-	s.cleanups = nil
-	for i := len(cleanups) - 1; i >= 0; i-- {
-		cleanups[i]()
-	}
+	// Unlinked first, so a cleanup that panics does not leave a disposed
+	// scope where its parent looks for the next one to dispose.
 	if p := s.parent; p != nil {
 		if s.prev != nil {
 			s.prev.next = s.next
@@ -68,6 +65,18 @@ func (s *Scope) Dispose() {
 		}
 		s.parent, s.prev, s.next = nil, nil, nil
 	}
+	batchDepth++
+	done := false
+	defer func() { leave(done) }()
+	for s.lastChild != nil {
+		s.lastChild.Dispose() // unlinks itself
+	}
+	cleanups := s.cleanups
+	s.cleanups = nil
+	for i := len(cleanups) - 1; i >= 0; i-- {
+		cleanups[i]()
+	}
+	done = true
 }
 
 // Disposed reports whether Dispose has been called.

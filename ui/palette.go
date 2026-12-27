@@ -197,39 +197,42 @@ func (p *PaletteEl) Mount(ctx *core.Context) dom.Node {
 				e.PreventDefault()
 			})
 		results := core.Switch(rev, func(int) Component {
-			list := html.Div().Class("sopro-palette-list").ID(listID).Attr("role", "listbox").Attr("aria-label", p.label)
-			holder, group := list, ""
-			for at, c := range shown {
-				if c.Group != group {
-					group, holder = c.Group, list
-					if group != "" {
-						holder = html.Div(
-							html.Div(html.Text(group)).Class("sopro-palette-group-title").Attr("aria-hidden", "true"),
-						).Class("sopro-palette-group").Attr("role", "group").Attr("aria-label", group)
-						list.Add(holder)
+			return core.Func(func(ic *core.Context) core.Component {
+				sc := ic.Scope() // of this list: what follows a value goes away with it
+				list := html.Div().Class("sopro-palette-list").ID(listID).Attr("role", "listbox").Attr("aria-label", p.label)
+				holder, group := list, ""
+				for at, c := range shown {
+					if c.Group != group {
+						group, holder = c.Group, list
+						if group != "" {
+							holder = html.Div(
+								html.Div(html.Text(group)).Class("sopro-palette-group-title").Attr("aria-hidden", "true"),
+							).Class("sopro-palette-group").Attr("role", "group").Attr("aria-label", group)
+							list.Add(holder)
+						}
 					}
+					option := html.Div().Class("sopro-palette-option").ID(optionID(at)).Attr("role", "option").
+						BindAttr("aria-selected", reactive.NewComputed(sc, func() string { return boolText(active.Get() == at) }, active)).
+						OnClick(func() { run(at) })
+					if c.Icon != nil {
+						option.Add(c.Icon)
+					}
+					label := html.Span(html.Text(c.Label)).Class("sopro-palette-label")
+					if c.Detail != "" {
+						label = html.Span(label, html.Span(html.Text(c.Detail)).Class("sopro-palette-detail")).Class("sopro-palette-text")
+					}
+					option.Add(label)
+					if c.Keys != "" {
+						option.Add(html.Span(html.Text(c.Keys)).Class("sopro-palette-keys"))
+					}
+					holder.Add(option)
 				}
-				option := html.Div().Class("sopro-palette-option").ID(optionID(at)).Attr("role", "option").
-					BindAttr("aria-selected", reactive.NewComputed(sc, func() string { return boolText(active.Get() == at) }, active)).
-					OnClick(func() { run(at) })
-				if c.Icon != nil {
-					option.Add(c.Icon)
+				box := html.Div(list).Class("sopro-palette-results")
+				if len(shown) == 0 {
+					box.Add(html.Div(html.Text(locale.NoResults)).Class("sopro-palette-empty").Attr("role", "status"))
 				}
-				label := html.Span(html.Text(c.Label)).Class("sopro-palette-label")
-				if c.Detail != "" {
-					label = html.Span(label, html.Span(html.Text(c.Detail)).Class("sopro-palette-detail")).Class("sopro-palette-text")
-				}
-				option.Add(label)
-				if c.Keys != "" {
-					option.Add(html.Span(html.Text(c.Keys)).Class("sopro-palette-keys"))
-				}
-				holder.Add(option)
-			}
-			box := html.Div(list).Class("sopro-palette-results")
-			if len(shown) == 0 {
-				box.Add(html.Div(html.Text(locale.NoResults)).Class("sopro-palette-empty").Attr("role", "status"))
-			}
-			return box
+				return box
+			})
 		})
 		return html.Div(input, results).Class("sopro-palette-box")
 	})

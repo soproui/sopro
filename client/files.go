@@ -42,7 +42,7 @@ func UploadTo[T any, P interface {
 		if err == nil && strings.TrimSpace(text) != "" {
 			if derr := json.Unmarshal(text, P(&v)); derr != nil {
 				var zero T
-				v, err = zero, &DecodeError{derr}
+				v, err = zero, c.undecoded(derr)
 			}
 		}
 		done(v, err)
