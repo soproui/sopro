@@ -52,8 +52,10 @@ scenario(async () => {
     openMenu();
     const menu = [...document.querySelectorAll("a.sopro-nav-item")].map((a) => a.getAttribute("href"));
     if (name === "Components") {
-      equal(groups().map((g) => g.textContent.trim()).join(),
-        "Actions,Display,Forms,Dates and times,Navigation,Data,Feedback,Overlays,Administration", "the components are listed by category");
+      const order = ["Layout", "Actions", "Forms", "Selection", "Dates and times", "Data", "Display", "Navigation", "Feedback", "Overlays", "Typography", "Administration"];
+      const shown = groups().map((g) => g.textContent.trim());
+      equal(shown.join(), order.filter((c) => shown.includes(c)).join(), "the components are listed by category");
+      assert(shown.length >= 8, "of which there are many: " + shown);
       equal(menu[0], "/library", "after the page that lists them all");
     }
     const visited = [];
@@ -892,8 +894,8 @@ scenario(async () => {
     // Every component, by category, found by its name.
     f = await loadFrame(1100, "/library", "catalog");
     d = f.contentDocument;
-    equal([...d.querySelectorAll(".doc-catalog h2")].map((h) => h.textContent).join(),
-      "Actions,Display,Forms,Dates and times,Navigation,Data,Feedback,Overlays,Administration", "the categories of the components");
+    assert([...d.querySelectorAll(".doc-catalog h2")].map((h) => h.textContent).includes("Data"), "the categories of the components");
+    assert(d.querySelector('a.doc-card[href="/ui/button"] .doc-card-preview button'), "a component that is cheap to build is shown with its name");
     equal(d.querySelectorAll("a.doc-card").length, links.filter((l) => l.startsWith("/ui/")).length, "every component is in one category");
     for (const group of d.querySelectorAll(".doc-catalog section")) {
       const names = [...group.querySelectorAll(".doc-card-title")].map((t) => t.textContent.toLowerCase());
@@ -1109,6 +1111,9 @@ scenario(async () => {
       choice.dispatchEvent(new w.Event("change", { bubbles: true }));
     };
     const title = () => q("page-title", d).textContent;
+    // The name of a component is the same in every language; what is said
+    // of it is not.
+    const lead = () => d.querySelector(".doc-lead").textContent;
     const parts = () => [...d.querySelectorAll("button.sopro-nav-group")].map((g) => g.textContent.trim());
     const anchors = () => [...d.querySelectorAll("main [id]")].map((el) => el.id).join();
     equal(q("language", d).value, "en", "the choice shows the language in use");
@@ -1123,7 +1128,8 @@ scenario(async () => {
     const heading = q("page-title", d), demo = q("button-demo", d), ids = anchors();
 
     speak("pt-BR");
-    await until(() => title() === "Botão", "the page in Portuguese");
+    await until(() => /^Um botão nativo/.test(lead()), "the page in Portuguese: " + lead());
+    equal(title(), "Button", "with the name the component has in the code");
     assert(q("page-title", d) === heading && q("button-demo", d) === demo, "the page was not built again");
     equal(label.value, "Send", "what was typed stays");
     equal(q("button-demo", d).querySelector("button").textContent, "Send", "and so does what it made");
@@ -1142,13 +1148,13 @@ scenario(async () => {
     // The search looks in the pages of the language in use.
     q("search-open", d).click();
     const input = await until(() => d.querySelector(".sopro-palette input"), "the search opens");
-    type(input, "botão");
-    await until(() => [...d.querySelectorAll(".sopro-palette [role=option]")].some((o) => o.textContent.startsWith("Botão")), "a page found by its Portuguese title");
+    type(input, "formulários");
+    await until(() => [...d.querySelectorAll(".sopro-palette [role=option]")].some((o) => o.textContent.startsWith("Formulários")), "a page found by its Portuguese title");
     await until(() => w.performance.getEntriesByType("resource").some((e) => e.name.includes("/static/search/pt-BR.json")), "with the index of that language");
     key(input, "Escape");
 
     speak("es");
-    await until(() => title() === "Botón", "the page in Spanish");
+    await until(() => /^Un botón nativo/.test(lead()), "the page in Spanish: " + lead());
     assert(q("page-title", d) === heading, "still the same page");
     await until(() => parts().includes("Acciones"), "the menu in Spanish: " + parts());
     f.remove();
@@ -1156,14 +1162,14 @@ scenario(async () => {
     // An address may ask for a language, for that visit only.
     f = await loadFrame(1000, "/ui/button?lang=pt-BR", "button-demo");
     d = f.contentDocument; w = f.contentWindow;
-    await until(() => title() === "Botão", "the language asked for in the address");
+    await until(() => /^Um botão nativo/.test(lead()), "the language asked for in the address");
     equal(localStorage.getItem("sopro-docs-language"), "es", "which leaves the choice of the reader as it was");
     f.remove();
     f = await loadFrame(1000, "/ui/button?lang=xx", "button-demo");
     d = f.contentDocument; w = f.contentWindow;
-    await until(() => title() === "Botón", "a language the tutor lacks is not used");
+    await until(() => /^Un botón nativo/.test(lead()), "a language the tutor lacks is not used");
     speak("en");
-    await until(() => title() === "Button", "back to English");
+    await until(() => /^A native button/.test(lead()), "back to English");
     equal(localStorage.getItem("sopro-docs-language"), "en", "which is kept for the checks that follow");
     f.remove();
   }

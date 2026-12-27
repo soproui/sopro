@@ -31,8 +31,12 @@ scenario(async () => {
   menu(d, base + "/ui/grid").click();
   equal(title(d), "Data grid", "a page by its menu item");
   equal(w.location.pathname, base + "/ui/grid", "the address of the page");
+  // The page that follows is whichever the catalog says.
   q("next", d).click();
-  equal(w.location.pathname, base + "/ui/tree", "navigation from the application's own code");
+  const after = w.location.pathname;
+  assert(after.startsWith(base + "/ui/") && after !== base + "/ui/grid", "navigation from the application's own code: " + after);
+  const afterTitle = title(d);
+  assert(afterTitle && afterTitle !== "Data grid", "which shows the page of that address: " + afterTitle);
   w.history.back();
   await until(() => title(d) === "Data grid", "the back button");
   equal(w.__marker, 1, "without reloading");

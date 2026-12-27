@@ -25,6 +25,23 @@ func page(title, lead string, body ...ui.Component) ui.Component {
 	return pageOf([]core.Component{said(title)}, lead, body...)
 }
 
+// component lays out the page of a component. Its title is the name the
+// component has in the code, the same in every language. Such a page has
+// the same parts as every other, in the same order, and none that is empty:
+//
+//	section("Basic usage", example(...))      the least that works, with its imports
+//	section("...", ...)                       variations and examples, each with its code
+//	section("Properties and methods", api("Name NameEl", ...))
+//	section("Events", events("NameEl", ...))  when it has any
+//	section("Keyboard and accessibility", ...) when there is something to say
+//	section("Related components", related("id", ...))
+//
+// The indexer refuses a page of the library that does not start with
+// "Basic usage" or has these out of order.
+func component(name, lead string, body ...ui.Component) ui.Component {
+	return pageOf([]core.Component{html.Text(name)}, lead, body...)
+}
+
 // pageOf is page for a title that is more than one text.
 func pageOf(title []core.Component, lead string, body ...ui.Component) ui.Component {
 	head := []ui.Component{

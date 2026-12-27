@@ -70,11 +70,13 @@ func TestTexts(t *testing.T) {
 	}
 	want := []string{
 		// The catalog, then the files: every text shown, once, as written.
-		"Start", "Where to begin.", "Home", "What it is.", "Button", "Variants and sizes.",
+		"Start", "Where to begin.", "Home", "What it is.", "Variants and sizes.",
 		"Learn", "Lessons.", "6. Forms", "A field and a check.",
 		"Sopro", "An interface written in `Go`.", "Text before any section.", "What you get",
 		"One  file.", "No `JavaScript` to write.", "Inside", "A section in a section.", "Go further",
-		"Use", "`ui.Primary` for the main action.", "Called on click.", "A native button.",
+		// The title of a page of the library is not a text of the catalog:
+		// it is one where a page still writes it with page.
+		"Use", "Button", "`ui.Primary` for the main action.", "Called on click.", "A native button.",
 		"Playground", "Written by a function of the tutor.", "Forms", "A field, a control and a check.",
 		"Não é só inglês", "Ação", "Wrapped", "No address of its own.",
 	}

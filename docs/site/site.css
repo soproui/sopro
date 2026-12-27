@@ -241,3 +241,10 @@
 .doc-catalog { display: grid; gap: 28px; }
 .doc-catalog-title { margin: 0 0 2px; font-size: 1.15em; }
 .doc-catalog section > .doc-muted { margin-bottom: 10px; }
+
+/* ---- The table of what a component has, read from the code ---- */
+.doc-api-box { display: grid; gap: 8px; }
+.doc-sig { font-family: var(--sopro-font-mono, ui-monospace, monospace); font-size: 0.86em; color: var(--sopro-foreground); overflow-wrap: anywhere; }
+.doc-api th[scope="row"] { white-space: nowrap; }
+.doc-card-preview { display: flex; align-items: center; justify-content: center; min-height: 64px; margin-bottom: 8px; padding: 8px; border-radius: var(--sopro-radius-sm); background: var(--sopro-subtle); overflow: hidden; pointer-events: none; }
+.doc-card-title code { font: inherit; }

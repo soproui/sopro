@@ -5,6 +5,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -55,6 +57,8 @@ type source struct {
 	// categories is the list of the categories of the library.
 	categories *ast.CompositeLit
 	files      []*ast.File
+	// lib is the packages of components, for the tables of the pages.
+	lib *library
 }
 
 // read parses the Go files of the tutor in dir.
@@ -103,6 +107,17 @@ func read(dir string) (*source, error) {
 	if src.catalog == nil {
 		return nil, fmt.Errorf("%s: the variable catalog was not found", dir)
 	}
+	// The packages of components are beside the tutor, two directories up;
+	// a tutor read from somewhere else (a test) has no tables to fill.
+	if root := filepath.Join(dir, "..", ".."); exists(filepath.Join(root, "ui", "ui.go")) {
+		lib, err := readLibrary(root)
+		if err != nil {
+			return nil, err
+		}
+		src.lib = lib
+	} else {
+		src.lib = &library{funcs: map[string]member{}, types: map[string]*apiType{}}
+	}
 	return src, nil
 }
 
@@ -150,14 +165,32 @@ func extract(src *source) ([]item, error) {
 			if !w.found {
 				return nil, fmt.Errorf("%s: the function %s does not call page or lesson", path, render.Name)
 			}
+			if w.failure != nil {
+				return nil, w.failure
+			}
+			if w.component {
+				if err := modelOf(w.sections); err != nil {
+					return nil, fmt.Errorf("%s: %v", path, err)
+				}
+			}
 			out = append(out, w.items...)
 		}
 	}
 	return out, nil
 }
 
+func exists(file string) bool {
+	_, err := os.Stat(file)
+	return err == nil
+}
+
 // walker reads the function of one page.
 type walker struct {
+	failure error
+	// component is true for a page made with component, and sections is
+	// the titles of its sections, in order.
+	component   bool
+	sections    []string
 	src         *source
 	path, title string
 	items       []item
@@ -178,7 +211,8 @@ func (w *walker) walk(n ast.Node, cur int) {
 				return true
 			}
 			switch name.Name {
-			case "page":
+			case "page", "component":
+				w.component = w.component || name.Name == "component"
 				if len(x.Args) >= 2 {
 					w.page(x.Args[1], x.Args[2:])
 					return false
@@ -209,6 +243,20 @@ func (w *walker) walk(n ast.Node, cur int) {
 				return false
 			case "example", "code", "codeIn", "codeFile":
 				return false // what runs and its source are not text to search
+			case "api", "events":
+				// A table read from the code: its lines are found by the
+				// name of what each documents.
+				if c, ok := readCall(x); ok && w.src.lib != nil {
+					rows, err := w.src.lib.rows(c)
+					if err != nil && w.failure == nil {
+						w.failure = fmt.Errorf("%s: %v", w.path, err)
+					}
+					for _, m := range rows {
+						w.items = append(w.items, item{kind: kindAPI, path: w.path, anchor: w.items[cur].anchor,
+							title: m.name, where: w.where(cur), text: []string{m.doc}})
+					}
+					return false
+				}
 			}
 		case *ast.CompositeLit:
 			if t, ok := x.Type.(*ast.Ident); ok && t.Name == "prop" && len(x.Elts) == 2 {
@@ -277,7 +325,8 @@ func (w *walker) top(e ast.Expr) {
 	case *ast.CallExpr:
 		if name, ok := x.Fun.(*ast.Ident); ok {
 			switch {
-			case name.Name == "page" && len(x.Args) >= 2:
+			case (name.Name == "page" || name.Name == "component") && len(x.Args) >= 2:
+				w.component = w.component || name.Name == "component"
 				w.page(x.Args[1], x.Args[2:])
 				return
 			case name.Name == "lesson" && len(x.Args) >= 3:
@@ -319,6 +368,7 @@ func (w *walker) section(call *ast.CallExpr, cur int, anchored bool) {
 	}
 	it := item{kind: kindSection, path: w.path, anchor: w.items[cur].anchor, title: title, where: w.where(cur)}
 	if anchored {
+		w.sections = append(w.sections, title)
 		it.anchor = slug(title)
 		for n := 2; w.taken[it.anchor]; n++ {
 			it.anchor = slug(title) + "-" + strconv.Itoa(n)
@@ -424,7 +474,7 @@ var said = map[string]struct {
 	args []int
 	rest bool
 }{
-	"page": {args: []int{0, 1}}, "lesson": {args: []int{1, 2}}, "section": {args: []int{0}},
+	"page": {args: []int{0, 1}}, "component": {args: []int{1}}, "lesson": {args: []int{1, 2}}, "section": {args: []int{0}},
 	"prose": {args: []int{0}, rest: true}, "list": {args: []int{0}, rest: true}, "props": {args: []int{0}},
 	"tr": {args: []int{0}}, "tr0": {args: []int{0}}, "said": {args: []int{0}}, "saidInline": {args: []int{0}},
 	"button": {args: []int{0}}, "note": {args: []int{1}}, "named": {args: []int{2}},
@@ -437,9 +487,14 @@ func texts(src *source) ([]string, error) {
 	var out []string
 	keys := map[string]string{}
 	var failure error
+	var addText func(s string)
 	add := func(e ast.Expr) {
-		s, ok := text(e)
-		if !ok || strings.TrimSpace(s) == "" {
+		if s, ok := text(e); ok {
+			addText(s)
+		}
+	}
+	addText = func(s string) {
+		if strings.TrimSpace(s) == "" {
 			return
 		}
 		key := textKey(s)
@@ -462,9 +517,19 @@ func texts(src *source) ([]string, error) {
 		if entries, ok := part.Elts[3].(*ast.CompositeLit); ok {
 			for _, e := range entries.Elts {
 				if entry, ok := e.(*ast.CompositeLit); ok {
+					// The title of a component is its name in the code,
+					// the same in every language.
+					named := false
 					for _, f := range entry.Elts {
 						if kv, ok := f.(*ast.KeyValueExpr); ok {
-							if key, ok := kv.Key.(*ast.Ident); ok && (key.Name == "title" || key.Name == "summary") {
+							if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "category" {
+								named = true
+							}
+						}
+					}
+					for _, f := range entry.Elts {
+						if kv, ok := f.(*ast.KeyValueExpr); ok {
+							if key, ok := kv.Key.(*ast.Ident); ok && (key.Name == "summary" || key.Name == "title" && !named) {
 								add(kv.Value)
 							}
 						}
@@ -509,5 +574,61 @@ func texts(src *source) ([]string, error) {
 			return true
 		})
 	}
+	// What the tables say of the code, where a page did not word it.
+	if src.lib != nil {
+		for _, c := range apiCalls(src) {
+			rows, err := src.lib.rows(c)
+			if err != nil {
+				return nil, err
+			}
+			for _, m := range rows {
+				addText(m.doc)
+			}
+		}
+	}
 	return out, failure
+}
+
+// The sections every page of a component has, in this order, after the
+// first, which is the least that works. What is between the first and
+// these are its variations and examples, with titles of their own.
+var modelTail = []string{"Properties and methods", "Events", "Keyboard and accessibility", "Related components"}
+
+// modelOf says what is wrong with the sections of the page of a component.
+func modelOf(sections []string) error {
+	if len(sections) == 0 || sections[0] != "Basic usage" {
+		return fmt.Errorf("the page of a component starts with the section %q", "Basic usage")
+	}
+	at := func(title string) int {
+		for i, t := range modelTail {
+			if t == title {
+				return i
+			}
+		}
+		return -1
+	}
+	last, tail := -1, false
+	for _, title := range sections[1:] {
+		i := at(title)
+		switch {
+		case i < 0 && tail:
+			return fmt.Errorf("the section %q comes after %q, and belongs before it", title, modelTail[last])
+		case i < 0:
+		case i <= last:
+			return fmt.Errorf("the section %q is out of order or repeated", title)
+		default:
+			last, tail = i, true
+		}
+	}
+	if last < 0 || sections[len(sections)-1] == "Basic usage" {
+		return fmt.Errorf("the page of a component has the section %q", modelTail[0])
+	}
+	found := false
+	for _, title := range sections {
+		found = found || title == modelTail[0]
+	}
+	if !found {
+		return fmt.Errorf("the page of a component has the section %q", modelTail[0])
+	}
+	return nil
 }

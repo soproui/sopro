@@ -28,8 +28,18 @@ func buttonPage() ui.Component {
 	icon := k.flag("Icon", false)
 	disabled := k.flag("Disabled", false)
 	busy := reactive.NewSignal(false)
-	return page("Button",
-		"A native button with variants, sizes, an optional icon and a disabled state that follows a signal.",
+	return component("Button",
+		"A native button with variants, sizes, an optional icon and a disabled state that follows a signal. Use it for what the user presses to make something happen; a link is for going somewhere.",
+		section("Basic usage",
+			example(
+				ui.Button("Save changes").Variant(ui.Primary).OnClick(func() { toasts.Success("Saved") }),
+				`
+import "github.com/soproui/sopro/ui"
+
+ui.Button("Save changes").
+    Variant(ui.Primary).
+    OnClick(func() { toasts.Success("Saved") }) // toasts is a ui.NewToaster()`),
+		),
 		section("Playground",
 			playground("button-demo", k,
 				func() buttonState {
@@ -67,15 +77,6 @@ func buttonPage() ui.Component {
 						when(s.disabled, ".Disabled(saving)") +
 						".\n    OnClick(save)"
 				}),
-			props("Properties of Button",
-				prop{"Variant(v)", "`ui.Primary` for the main action of a page, `ui.Danger` for what destroys something, `ui.Ghost` for actions that should not draw attention."},
-				prop{"Size(s)", "`ui.Small` or `ui.Large`. The default follows the density of the theme."},
-				prop{"Icon(icon)", "An icon before the label, from `ui/icons` or any component."},
-				prop{"Disabled(v)", "Follows a `reactive.Value[bool]`, so a button can be disabled while a request is in flight."},
-				prop{"OnClick(fn)", "Called on click, and on Enter and Space, as a native button is."},
-				prop{"Label(text)", "The accessible name. Required for `ui.IconButton`, which has no text."},
-				prop{"Class, Attr", "Extra classes and attributes on the `<button>`."},
-			),
 		),
 		section("Icon buttons and state",
 			example(
@@ -90,6 +91,21 @@ ui.Button("New customer").Variant(ui.Primary).Icon(icons.Plus())
 ui.IconButton(icons.Trash()).Label("Delete") // Label is the accessible name
 ui.Button("Save").Disabled(busy)             // busy is a reactive.Value[bool]`),
 			prose("An icon button has no text, so `Label` is required: it becomes the accessible name and the tooltip."),
+		),
+		section("Properties and methods",
+			api("Button IconButton ButtonEl",
+				prop{"Variant(v)", "`ui.Primary` for the main action of a page, `ui.Danger` for what destroys something, `ui.Ghost` for actions that should not draw attention."},
+				prop{"Size(s)", "`ui.Small` or `ui.Large`. The default follows the density of the theme."},
+				prop{"Icon(icon)", "An icon before the label, from `ui/icons` or any component."},
+				prop{"Disabled(v)", "Follows a `reactive.Value[bool]`, so a button can be disabled while a request is in flight."},
+				prop{"Label(text)", "The accessible name. Required for `ui.IconButton`, which has no text."},
+				prop{"Class, Attr", "Extra classes and attributes on the `<button>`."},
+			),
+		),
+		section("Events",
+			events("ButtonEl",
+				prop{"OnClick(fn)", "Called on click, and on Enter and Space, as a native button is."},
+			),
 		),
 	)
 }

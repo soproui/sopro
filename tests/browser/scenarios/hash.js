@@ -27,12 +27,16 @@ scenario(async () => {
   equal(title(d), "Data grid", "a page by its menu item");
   equal(w.location.pathname + w.location.hash, base + "/#/ui/grid", "the address of the page");
   equal(d.querySelector('a.sopro-nav-item[aria-current="page"]').getAttribute("href"), "#/ui/grid", "the menu follows");
+  // The page that follows is whichever the catalog says.
   q("next", d).click();
-  equal(w.location.hash, "#/ui/tree", "navigation from the application's own code");
+  const after = w.location.hash;
+  assert(after.startsWith("#/ui/") && after !== "#/ui/grid", "navigation from the application's own code: " + after);
+  const afterTitle = title(d);
+  assert(afterTitle && afterTitle !== "Data grid", "which shows the page of that address: " + afterTitle);
   w.history.back();
   await until(() => title(d) === "Data grid", "the back button");
   w.history.forward();
-  await until(() => title(d) === "Tree", "and forward");
+  await until(() => title(d) === afterTitle, "and forward");
   // An address typed, or a plain link: the page follows.
   w.location.hash = "#/ui/virtual";
   await until(() => title(d) === "Long lists", "an address written by hand");

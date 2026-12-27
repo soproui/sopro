@@ -34,6 +34,18 @@ type entry struct {
 	// pkg is the package of what a page of the library shows, when it is not
 	// package ui.
 	pkg string
+	// preview is a small example of a component, shown with it in the list
+	// of them all; only for what is cheap to build.
+	preview func() ui.Component
+}
+
+// name is the title of a page as it is shown: in the language of the
+// reader, except for a component, whose title is its name in the code.
+func (e entry) name() string {
+	if e.category != "" {
+		return e.title
+	}
+	return tr(e.title)
 }
 
 // part is a section of the tutor: a group of the menu.
@@ -76,31 +88,80 @@ var catalog = []part{
 	}},
 	{"library", "Components", "Every component, live, with the properties you can change.", []entry{
 		{id: "library", path: "/library", title: "All components", summary: "Every component, by what it is for, found by its name.", render: libraryPage},
-		{id: "button", path: "/ui/button", title: "Button", summary: "Variants, sizes, icons and state.", render: buttonPage, category: "actions"},
-		{id: "display", path: "/ui/display", title: "Display", summary: "Card, badge, avatar, alert, progress and skeleton.", render: displayPage, category: "display"},
-		{id: "accordion", path: "/ui/accordion", title: "Accordion", summary: "Sections that open and close.", render: accordionPage, category: "display"},
+		// ---- layout ----
+		// (the pages of this category; the menu puts them in alphabetical order)
+		// ---- end of layout ----
+
+		// ---- actions ----
+		// (the pages of this category; the menu puts them in alphabetical order)
+		{id: "button", path: "/ui/button", title: "Button", summary: "What the user presses: variants, sizes, an icon and a state that follows a value.", render: buttonPage, category: "actions",
+			preview: func() ui.Component { return ui.Button("Save").Variant(ui.Primary) }},
+		// ---- end of actions ----
+
+		// ---- forms ----
+		// (the pages of this category; the menu puts them in alphabetical order)
 		{id: "inputs", path: "/ui/inputs", title: "Form controls", summary: "Input, select, checkbox, radio and switch.", render: inputsPage, category: "forms"},
 		{id: "choices", path: "/ui/choices", title: "Combobox and multi-select", summary: "One choice among many, or several, typed or picked.", render: choicesPage, category: "forms", old: []string{"/ui/pickers"}},
 		{id: "numbers", path: "/ui/numbers", title: "Numbers and currency", summary: "A quantity and an amount of money, held as whole numbers.", render: numbersPage, category: "forms"},
 		{id: "form-structure", path: "/ui/form-structure", title: "Form structure", summary: "Fieldset, form section, checkbox group and joined controls.", render: groupsPage, category: "forms"},
 		{id: "color", path: "/ui/color", title: "Color picker", summary: "A color chosen by eye, by its code or among a few.", render: colorPage, category: "forms"},
 		{id: "upload", path: "/ui/upload", title: "File upload", summary: "Files chosen or dropped, listed before they are sent.", render: uploadPage, category: "forms"},
+		// ---- end of forms ----
+
+		// ---- selection ----
+		// (the pages of this category; the menu puts them in alphabetical order)
+		// ---- end of selection ----
+
+		// ---- dates ----
+		// (the pages of this category; the menu puts them in alphabetical order)
 		{id: "dates", path: "/ui/dates", title: "Dates and times", summary: "Calendar, date, period, month, year and time.", render: datesPage, category: "dates"},
-		{id: "menus", path: "/ui/menus", title: "Menus", summary: "Menu bar, context menu and menus inside menus.", render: menusPage, category: "navigation"},
-		{id: "tabs", path: "/ui/tabs", title: "Tabs", summary: "Panels switched by a row of tabs.", render: tabsPage, category: "navigation"},
-		{id: "stepper", path: "/ui/stepper", title: "Stepper", summary: "The steps of a task, in order.", render: stepperPage, category: "navigation"},
-		{id: "palette", path: "/ui/palette", title: "Command palette", summary: "A palette of commands and shortcuts heard anywhere.", render: palettePage, category: "navigation"},
+		// ---- end of dates ----
+
+		// ---- data ----
+		// (the pages of this category; the menu puts them in alphabetical order)
 		{id: "table", path: "/ui/table", title: "Table", summary: "Rows and columns with sorting and paging.", render: tablePage, category: "data"},
 		{id: "grid", path: "/ui/grid", title: "Data grid", summary: "Pinned columns, selection, expandable rows and cards.", render: gridPage, category: "data"},
 		{id: "tree", path: "/ui/tree", title: "Tree", summary: "A hierarchy that expands, with keyboard navigation.", render: treePage, category: "data"},
 		{id: "virtual", path: "/ui/virtual", title: "Long lists", summary: "Thousands of rows, only the ones in view built.", render: virtualPage, category: "data"},
 		{id: "dataview", path: "/ui/dataview", title: "Filters and totals", summary: "Column filters, several orders, pages and totals over rows in memory.", render: dataViewPage, category: "data"},
 		{id: "remote", path: "/ui/remote", title: "Lists on a server", summary: "Pages or endless scrolling over a list the server searches and sorts.", render: remotePage, category: "data"},
+		// ---- end of data ----
+
+		// ---- display ----
+		// (the pages of this category; the menu puts them in alphabetical order)
+		{id: "display", path: "/ui/display", title: "Display", summary: "Card, badge, avatar, alert, progress and skeleton.", render: displayPage, category: "display"},
+		{id: "accordion", path: "/ui/accordion", title: "Accordion", summary: "Sections that open and close.", render: accordionPage, category: "display"},
+		// ---- end of display ----
+
+		// ---- navigation ----
+		// (the pages of this category; the menu puts them in alphabetical order)
+		{id: "menus", path: "/ui/menus", title: "Menus", summary: "Menu bar, context menu and menus inside menus.", render: menusPage, category: "navigation"},
+		{id: "tabs", path: "/ui/tabs", title: "Tabs", summary: "Panels switched by a row of tabs.", render: tabsPage, category: "navigation"},
+		{id: "stepper", path: "/ui/stepper", title: "Stepper", summary: "The steps of a task, in order.", render: stepperPage, category: "navigation"},
+		{id: "palette", path: "/ui/palette", title: "Command palette", summary: "A palette of commands and shortcuts heard anywhere.", render: palettePage, category: "navigation"},
+		// ---- end of navigation ----
+
+		// ---- feedback ----
+		// (the pages of this category; the menu puts them in alphabetical order)
 		{id: "feedback", path: "/ui/feedback", title: "Toast and confirm", summary: "Messages that go away and questions that wait.", render: feedbackPage, category: "feedback"},
+		// ---- end of feedback ----
+
+		// ---- overlays ----
+		// (the pages of this category; the menu puts them in alphabetical order)
 		{id: "overlays", path: "/ui/overlays", title: "Overlays", summary: "Dialog, drawer, popover, tooltip and menu.", render: overlaysPage, category: "overlays"},
 		{id: "windows", path: "/ui/windows", title: "Sheets and windows", summary: "Drawers on any edge, a bottom sheet and floating windows.", render: windowsPage, category: "overlays"},
+		// ---- end of overlays ----
+
+		// ---- typography ----
+		// (the pages of this category; the menu puts them in alphabetical order)
+		// ---- end of typography ----
+
+		// ---- administration ----
+		// (the pages of this category; the menu puts them in alphabetical order)
 		{id: "admin", path: "/ui/admin", title: "Admin kit", summary: "Sidebar, app bar, navigation and user menu.", render: adminPage, category: "administration", pkg: "ui/admin"},
 		{id: "workspace", path: "/ui/workspace", title: "Workspace tabs", summary: "Each open screen in a tab that keeps its state.", render: workspacePage, category: "administration", pkg: "ui/admin"},
+		// ---- end of administration ----
+
 	}},
 	{"guides", "Guides", "What an application needs around its screens, one task at a time.", []entry{
 		{id: "forms", path: "/forms", title: "Forms", summary: "Fields, validation and submission.", render: formsPage},
@@ -162,14 +223,17 @@ type category struct{ id, title, summary string }
 
 // The categories of the library, in the order of the menu.
 var categories = []category{
+	{"layout", "Layout", "Where things go: rows, columns, grids and the boxes around them."},
 	{"actions", "Actions", "What the user presses to make something happen."},
-	{"display", "Display", "Content shown, not edited: cards, badges, messages and progress."},
 	{"forms", "Forms", "Controls that hold a value of a form, and what groups them."},
+	{"selection", "Selection", "One choice among several, or several of them."},
 	{"dates", "Dates and times", "A day, a period, a month, a year and a time of day."},
-	{"navigation", "Navigation", "Ways from one part of a screen, or of an application, to another."},
 	{"data", "Data", "Rows: a few in a table, thousands in a list, or pages kept by a server."},
+	{"display", "Display", "Content shown, not edited: cards, badges and what opens and closes."},
+	{"navigation", "Navigation", "Ways from one part of a screen, or of an application, to another."},
 	{"feedback", "Feedback", "Telling the user what happened, and asking before what cannot be undone."},
 	{"overlays", "Overlays", "What opens over the page: dialogs, drawers, popovers and windows."},
+	{"typography", "Typography", "Text and headings, fixed or following a value."},
 	{"administration", "Administration", "The shell of an administrative application."},
 }
 
@@ -204,6 +268,25 @@ func loadCatalog() {
 	}
 	for i := range parts {
 		p := &parts[i]
+		if p.id == "library" {
+			// The components are read in the order of the menu: the page
+			// that lists them, then each category, by name.
+			rank := func(e entry) int {
+				for n, c := range categories {
+					if c.id == e.category {
+						return n
+					}
+				}
+				return -1
+			}
+			sort.SliceStable(p.entries, func(a, b int) bool {
+				x, y := p.entries[a], p.entries[b]
+				if rank(x) != rank(y) {
+					return rank(x) < rank(y)
+				}
+				return strings.ToLower(x.title) < strings.ToLower(y.title)
+			})
+		}
 		for _, e := range p.entries {
 			claim("id ", e.id, e.title)
 			claim("address ", e.path, e.title)
@@ -304,8 +387,8 @@ func menu(in area, query string) core.Component {
 	group := func(id, title string, entries []entry) {
 		var items []core.Component
 		for _, e := range entries {
-			if ui.ContainsFold(tr(e.title), query) {
-				items = append(items, admin.NavItem(tr(e.title), e.path))
+			if ui.ContainsFold(e.name(), query) {
+				items = append(items, admin.NavItem(e.name(), e.path))
 			}
 		}
 		if len(items) == 0 {
@@ -327,7 +410,7 @@ func menu(in area, query string) core.Component {
 		}
 		// The components: the page that lists them all, then a group for
 		// each category.
-		groups = append(groups, admin.NavItem(tr(p.entries[0].title), p.entries[0].path).Icon(icons.Grid()))
+		groups = append(groups, admin.NavItem(p.entries[0].name(), p.entries[0].path).Icon(icons.Grid()))
 		for _, c := range categories {
 			var of []entry
 			for _, e := range p.entries {
@@ -380,8 +463,31 @@ func partIcon(id string) core.Component {
 	case "recipes":
 		return icons.Pencil()
 	}
-	if strings.HasPrefix(id, "category-") {
+	switch strings.TrimPrefix(id, "category-") {
+	case "layout":
 		return icons.Grid()
+	case "actions":
+		return icons.Plus()
+	case "forms":
+		return icons.Pencil()
+	case "selection":
+		return icons.Check()
+	case "dates":
+		return icons.Calendar()
+	case "data":
+		return icons.Chart()
+	case "display":
+		return icons.File()
+	case "navigation":
+		return icons.Menu()
+	case "feedback":
+		return icons.Bell()
+	case "overlays":
+		return icons.Copy()
+	case "typography":
+		return icons.Book()
+	case "administration":
+		return icons.Users()
 	}
 	return icons.Search()
 }
@@ -427,7 +533,7 @@ func crumbs(e entry) ui.Component {
 	default:
 		trail = append(trail, admin.Crumb(tr(p.title), "/library"), admin.Crumb(tr(categoryOf(e.category).title), ""))
 	}
-	trail = append(trail, admin.Crumb(tr(e.title), e.path))
+	trail = append(trail, admin.Crumb(e.name(), e.path))
 	return ui.Box(admin.Breadcrumb(trail...).Label(tr("Where this page is")).OnNavigate(navigate)).
 		Attr("data-testid", "crumbs")
 }
@@ -451,13 +557,13 @@ func pager(e entry) ui.Component {
 		}
 		if i > 0 {
 			prev := pages[i-1]
-			links = append(links, ui.Button(tr("Previous:")+" "+tr(prev.title)).Icon(icons.ChevronLeft()).
+			links = append(links, ui.Button(tr("Previous:")+" "+prev.name()).Icon(icons.ChevronLeft()).
 				OnClick(func() { navigate(prev.path) }))
 		}
 		links = append(links, ui.Spacer())
 		if i < len(pages)-1 {
 			next := pages[i+1]
-			links = append(links, ui.Button(tr("Next:")+" "+tr(next.title)).Variant(ui.Primary).Attr("data-testid", "next").
+			links = append(links, ui.Button(tr("Next:")+" "+next.name()).Variant(ui.Primary).Attr("data-testid", "next").
 				OnClick(func() { navigate(next.path) }))
 		}
 	}
@@ -468,10 +574,20 @@ func pager(e entry) ui.Component {
 func cards(entries []entry) *html.Element {
 	grid := html.Div().Class("doc-cards")
 	for _, e := range entries {
-		grid.Add(pageLink(e.path,
-			html.Span(said(e.title)).Class("doc-card-title"),
+		title := said(e.title)
+		if e.category != "" {
+			title = html.Code(html.Text(e.title))
+		}
+		card := pageLink(e.path).Class("doc-card")
+		if e.preview != nil {
+			// What is in the preview is looked at, not used: a control in
+			// it would be a control inside a link.
+			card.Add(html.Span(e.preview()).Class("doc-card-preview").Attr("aria-hidden", "true").Attr("inert", ""))
+		}
+		grid.Add(card.Add(
+			html.Span(title).Class("doc-card-title"),
 			html.Span(said(e.summary)).Class("doc-card-text"),
-		).Class("doc-card"))
+		))
 	}
 	return grid
 }
@@ -495,7 +611,7 @@ func libraryPage() ui.Component {
 				for _, c := range categories {
 					var in []entry
 					for _, e := range pages {
-						if e.category == c.id && (ui.ContainsFold(e.title, q) || ui.ContainsFold(tr(e.title), q)) {
+						if e.category == c.id && ui.ContainsFold(e.title, q) {
 							in = append(in, e)
 						}
 					}

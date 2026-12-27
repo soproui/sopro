@@ -34,8 +34,20 @@ func main() {
 	dir := flag.String("dir", "docs/site", "the directory of the tutor")
 	check := flag.Bool("check", false, "do not write: fail when a file is out of date or a text is not translated")
 	missing := flag.String("missing", "", "print the texts this language lacks, as JSON")
+	uncovered := flag.Bool("uncovered", false, "print the functions and types of the components that no page documents")
 	merge := flag.String("merge", "", "add to this language the translations of the file given after the flags")
 	flag.Parse()
+	if *uncovered {
+		src, err := read(*dir)
+		if err == nil {
+			for _, line := range src.lib.uncovered(apiCalls(src)) {
+				fmt.Println(line)
+			}
+			return
+		}
+		fmt.Fprintln(os.Stderr, "indexer:", err)
+		os.Exit(1)
+	}
 	if err := run(*dir, *check, *missing, *merge, flag.Arg(0)); err != nil {
 		fmt.Fprintln(os.Stderr, "indexer:", err)
 		os.Exit(1)
@@ -99,6 +111,11 @@ func run(dir string, check bool, missing, merge, file string) error {
 
 	var problems []string
 	files := map[string][]byte{filepath.Join(dir, "static", "search", "en.json"): encode(items, func(s string) string { return s })}
+	gen, err := src.lib.generated(apiCalls(src))
+	if err != nil {
+		return err
+	}
+	files[filepath.Join(dir, "api_gen.go")] = gen
 	for _, lang := range translated {
 		have, err := readCatalog(catalogFile(dir, lang))
 		if err != nil {
