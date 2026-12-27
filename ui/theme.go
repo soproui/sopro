@@ -46,7 +46,14 @@ func (t *Theme) FontWeights(medium, bold int) *Theme {
 }
 
 // Primary sets the brand color used by primary actions and active states.
+// Its other shades follow it in the stylesheet: the one under the pointer,
+// the pressed one, the tints of a selection and their border, and the color
+// it has where it is text or a line. PrimaryText sets that last one apart.
 func (t *Theme) Primary(color string) *Theme { return t.Set("primary", color) }
+
+// PrimaryText sets the brand color where it is text or a line: links, the
+// focus ring, the mark of the active item. Call it after Primary.
+func (t *Theme) PrimaryText(color string) *Theme { return t.Set("primary-text", color) }
 
 // PrimaryForeground sets the text color used on top of the primary color.
 func (t *Theme) PrimaryForeground(color string) *Theme {
@@ -68,7 +75,8 @@ func (t *Theme) Muted(color string) *Theme { return t.Set("muted", color) }
 // Border sets the color of borders and dividers.
 func (t *Theme) Border(color string) *Theme { return t.Set("border", color) }
 
-// Danger sets the color of destructive actions and errors.
+// Danger sets the color of destructive actions and errors, as text and as
+// the background of a destructive button.
 func (t *Theme) Danger(color string) *Theme { return t.Set("danger", color) }
 
 // Success sets the color of positive states.
@@ -90,18 +98,36 @@ func (t *Theme) BorderRadius(px int) *Theme { return t.Set("radius-md", strconv.
 // BorderWidth sets the width of borders, in pixels.
 func (t *Theme) BorderWidth(px int) *Theme { return t.Set("border-width", strconv.Itoa(px)+"px") }
 
-// Density scales the height and padding of controls.
+// Density is how tightly controls are packed: the height of a control, its
+// padding, the height of a row of data and the rhythm of a form follow it.
+// The size of the text does not change.
 type Density string
 
-// Densities.
+// Densities, by the height of a control of one line.
 const (
-	Compact     Density = "0.85"
-	Comfortable Density = "1"
-	Spacious    Density = "1.15"
+	// AutoDensity leaves the choice to the device: controls of 36px where
+	// the pointer is a mouse and of 44px where it is a finger, with the
+	// same space between things. It is what an application gets when it
+	// chooses nothing.
+	AutoDensity Density = ""
+	// Compact is 32px: screens of intensive work and auxiliary tools.
+	Compact Density = "0.8889"
+	// Standard is 36px: a desktop.
+	Standard Density = "1"
+	// Comfortable is 44px: touch.
+	Comfortable Density = "1.2223"
+	// Spacious is the name Comfortable had before v0.4.
+	Spacious = Comfortable
 )
 
-// Density sets how tightly controls are packed.
-func (t *Theme) Density(d Density) *Theme { return t.Set("density", string(d)) }
+// Density sets how tightly controls are packed, whatever the device. With
+// AutoDensity the device decides again.
+func (t *Theme) Density(d Density) *Theme {
+	if d == AutoDensity {
+		return t
+	}
+	return t.Set("density", string(d)).Set("control-base", "36px")
+}
 
 var applied *Theme
 
@@ -140,7 +166,9 @@ func SetScheme(s Scheme) { dom.Root().SetAttr("data-sopro-scheme", string(s)) }
 func (l *Layout) Theme(t *Theme) *Layout {
 	l.el.Class("sopro-theme")
 	for _, v := range t.vars {
-		l.el.Style(v.name, v.value)
+		if v.value != "" {
+			l.el.Style(v.name, v.value)
+		}
 	}
 	return l
 }

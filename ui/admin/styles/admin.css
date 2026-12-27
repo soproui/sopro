@@ -5,8 +5,8 @@
 /* ---- Sidebar ---- */
 /* @when sopro-sidebar */
 .sopro-sidebar {
-  --w: var(--sopro-sidebar-width, 240px);
-  --pad: calc(8px * var(--sopro-density));
+  --w: var(--sopro-sidebar-width, 210px);
+  --pad: calc(12px * var(--sopro-density));
   position: sticky;
   top: 0;
   display: flex;
@@ -19,10 +19,12 @@
   padding: var(--pad);
   overflow-x: hidden;
   overflow-y: auto;
-  background: var(--sopro-surface);
+  background: var(--sopro-background);
   border-inline-end: var(--sopro-border-width) solid var(--sopro-border);
   transition: width var(--sopro-duration);
 }
+/* The sidebar scrolls: what is in it keeps its height. */
+.sopro-sidebar > * { flex-shrink: 0; }
 .sopro-sidebar--right {
   border-inline-end: 0;
   border-inline-start: var(--sopro-border-width) solid var(--sopro-border);
@@ -86,10 +88,10 @@
   height: auto;
   clip-path: none;
 }
-.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav-sub .sopro-nav-item { justify-content: flex-start; gap: 10px; padding: 0 10px; }
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav-sub .sopro-nav-item { justify-content: flex-start; gap: 8px; padding: 0 12px; }
 .sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav-sub .sopro-nav-sub { padding-inline-start: calc(14px * var(--sopro-density)); }
 /* The group that holds the current page says so in the rail. */
-.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li:has(.is-active) > .sopro-nav-group { color: var(--sopro-primary); }
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li:has(.is-active) > .sopro-nav-group { color: var(--sopro-primary-text); }
 .sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li > a.sopro-nav-item { position: relative; }
 .sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li > a.sopro-nav-item:is(:hover, :focus-visible) > .sopro-nav-label {
   inset-inline-start: calc(100% + var(--pad));
@@ -159,10 +161,10 @@
     height: auto;
     clip-path: none;
   }
-  .sopro-sidebar--drawer.is-collapsed .sopro-nav-sub .sopro-nav-item { justify-content: flex-start; gap: 10px; padding: 0 10px; }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav-sub .sopro-nav-item { justify-content: flex-start; gap: 8px; padding: 0 12px; }
   .sopro-sidebar--drawer.is-collapsed .sopro-nav-sub .sopro-nav-sub { padding-inline-start: calc(14px * var(--sopro-density)); }
   /* The group that holds the current page says so in the rail. */
-  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li:has(.is-active) > .sopro-nav-group { color: var(--sopro-primary); }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li:has(.is-active) > .sopro-nav-group { color: var(--sopro-primary-text); }
   .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li > a.sopro-nav-item { position: relative; }
   .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li > a.sopro-nav-item:is(:hover, :focus-visible) > .sopro-nav-label {
     inset-inline-start: calc(100% + var(--pad));
@@ -228,14 +230,21 @@
   --gd: 8px;
   align-items: center;
   flex: none;
-  min-height: calc(56px * var(--sopro-density));
+  min-height: 60px;
   background: var(--sopro-surface);
-  border-block-end: var(--sopro-border-width) solid var(--sopro-border);
+  border-block-end: var(--sopro-border-width) solid var(--sopro-border-muted);
+}
+@media (max-width: 767.98px) {
+  .sopro-appbar { min-height: 56px; }
 }
 .sopro-appbar--sticky { position: sticky; top: 0; z-index: var(--sopro-z-appbar); }
 .sopro-content {
   --pd: calc(24px * var(--sopro-density));
   flex: 1 1 auto;
+  background: var(--sopro-surface);
+}
+@media (max-width: 767.98px) {
+  .sopro-content { --pd: calc(16px * var(--sopro-density)); }
 }
 
 /* ---- Navigation ---- */
@@ -243,7 +252,7 @@
 .sopro-nav-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -252,9 +261,10 @@
    its names under the name of the group. An item with no icon of its own has
    no letter in its place there: the line already says where it belongs. */
 .sopro-nav-sub {
-  margin-top: 2px;
-  margin-inline-start: calc(10px + 0.7em);
-  padding-inline-start: calc(0.7em - var(--sopro-border-width));
+  gap: 4px;
+  margin-top: 4px;
+  margin-inline-start: 22px;
+  padding-inline-start: calc(10px - var(--sopro-border-width));
   border-inline-start: var(--sopro-border-width) solid var(--sopro-border);
 }
 .sopro-nav-sub .sopro-nav-icon--letter { display: none; }
@@ -262,37 +272,50 @@
 .sopro-nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  position: relative;
+  gap: 8px;
   box-sizing: border-box;
   width: 100%;
   height: var(--sopro-control-height);
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--sopro-radius-md);
   background: none;
-  color: var(--sopro-foreground);
+  color: var(--sopro-muted);
   font: inherit;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--sopro-duration);
 }
-.sopro-nav-item:hover { background: var(--sopro-subtle); }
+.sopro-nav-item:hover { background: var(--sopro-surface-hover); color: var(--sopro-foreground); }
 .sopro-nav-item:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+/* Where the user is: a tint, and the short line of the brand beside it. */
 .sopro-nav-item.is-active {
-  background: color-mix(in srgb, var(--sopro-primary) 14%, transparent);
-  color: var(--sopro-primary);
+  background: var(--sopro-primary-subtle);
+  color: var(--sopro-primary-text);
   font-weight: var(--sopro-font-weight-bold);
 }
+.sopro-nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 1px;
+  background: var(--sopro-primary);
+}
+.sopro-nav--horizontal .sopro-nav-item.is-active::before { inset-block: auto 0; inset-inline: 12px; width: auto; height: 3px; }
 .sopro-nav-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 1.4em;
+  width: 20px;
   font-weight: var(--sopro-font-weight-bold);
   text-transform: uppercase;
 }
+.sopro-nav-icon > .sopro-icon { width: 20px; height: 20px; }
 .sopro-nav-label { flex: 1 1 auto; overflow: hidden; text-align: start; text-overflow: ellipsis; }
 .sopro-nav-chevron { display: inline-flex; transition: transform var(--sopro-duration); }
 .sopro-nav-group[aria-expanded="false"] .sopro-nav-chevron { transform: rotate(-90deg); }
@@ -324,10 +347,11 @@
   position: absolute;
   top: 2px;
   inset-inline-end: 2px;
-  min-width: 1.5em;
-  height: 1.5em;
-  padding: 0 0.35em;
-  font-size: 0.7em;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 0;
+  font-size: 11px;
 }
 
 /* ---- Page header and footer ---- */
@@ -340,7 +364,7 @@
   gap: 12px 16px;
 }
 .sopro-page-heading { min-width: 0; }
-.sopro-page-title { margin: 0; font-size: 1.6em; font-weight: var(--sopro-font-weight-bold); line-height: 1.25; }
+.sopro-page-title { margin: 0; font-size: var(--sopro-font-size-title); font-weight: var(--sopro-font-weight-bold); line-height: 1.34; }
 .sopro-page-description { margin: 4px 0 0; color: var(--sopro-muted); }
 .sopro-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sopro-footer {
@@ -350,7 +374,7 @@
   flex-wrap: wrap;
   align-items: center;
   color: var(--sopro-muted);
-  font-size: 0.9em;
+  font-size: var(--sopro-font-size-sm);
   border-block-start: var(--sopro-border-width) solid var(--sopro-border);
 }
 

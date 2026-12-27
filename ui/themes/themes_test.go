@@ -60,7 +60,7 @@ func TestShapeThemesOnlySetTheirTokens(t *testing.T) {
 	if _, set := Square().Get("primary"); set {
 		t.Error("Square must not set colors")
 	}
-	if v, _ := Dense().Get("density"); v != "0.85" {
+	if v, _ := Dense().Get("density"); v != string(ui.Compact) {
 		t.Errorf("Dense density = %q", v)
 	}
 }

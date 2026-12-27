@@ -69,7 +69,7 @@ scenario(async () => {
       for (const pre of document.querySelectorAll("pre.doc-code")) {
         assert(pre.textContent.trim().length > 20 && !pre.textContent.startsWith("\n"), "code block has content");
         assert(["go", "shell", "css", "html", "json", "sql", "js", "text"].includes(pre.dataset.lang), `a block of code says its language at ${location.pathname}: ${pre.dataset.lang}`);
-        if (!pre.closest("[hidden]")) equal(getComputedStyle(pre).backgroundColor, "rgb(18, 26, 35)", `code is on a dark background at ${location.pathname}`);
+        if (!pre.closest("[hidden]")) equal(getComputedStyle(pre).backgroundColor, "rgb(13, 17, 23)", `code is on a dark background at ${location.pathname}`);
         if (pre.dataset.lang !== "text") assert(pre.querySelector("span[class^=tk-]"), `code is colored at ${location.pathname}: ${pre.textContent.slice(0, 30)}`);
       }
       if (location.pathname !== "/" && location.pathname !== "/library") {
@@ -828,7 +828,7 @@ scenario(async () => {
     d = f.contentDocument;
     assert(d.documentElement.scrollWidth <= 380, "code does not make the page wider than a phone: " + d.documentElement.scrollWidth);
     assert([...d.querySelectorAll("pre.doc-code")].some((p) => p.scrollWidth > p.clientWidth + 20), "a long line scrolls inside its block");
-    assert(d.querySelector(".doc-inline") && f.contentWindow.getComputedStyle(d.querySelector(".doc-inline")).backgroundColor !== "rgb(18, 26, 35)", "code inside a sentence stays as it was");
+    assert(d.querySelector(".doc-inline") && f.contentWindow.getComputedStyle(d.querySelector(".doc-inline")).backgroundColor !== "rgb(13, 17, 23)", "code inside a sentence stays as it was");
     f.remove();
   }
 
@@ -1633,7 +1633,7 @@ scenario(async () => {
       const [a, b] = row.lastElementChild.children;
       return box(b).left - box(a).right;
     });
-    assert(near(gaps[0], 16, 0.1) && near(gaps[1], 13.6, 0.1) && near(gaps[2], 32, 0.1), "SpaceLG is 16px, 13.6px when compact and 32px with a unit of 8: " + gaps);
+    assert(near(gaps[0], 16, 0.1) && near(gaps[1], 14.22, 0.1) && near(gaps[2], 32, 0.1), "SpaceLG is 16px, 14.2px when compact (32/36 of it) and 32px with a unit of 8: " + gaps);
 
     // Stack: a row from the breakpoint on, with lines between children.
     const kids = () => [...q("stack-demo", d).children];
@@ -2986,7 +2986,7 @@ scenario(async () => {
     equal(getComputedStyle(list()).borderBottomWidth, "0px", "and the row has no line");
     await a11ySettled("tabs as pills", d);
     await set("Look", "Enclosed", "ui.TabsEnclosed");
-    assert(parseFloat(getComputedStyle(tab("Details")).borderTopWidth) > 0 && getComputedStyle(tab("Details")).borderTopColor !== getComputedStyle(tab("Orders")).borderTopColor, "enclosed: the selected tab has a border");
+    assert(parseFloat(getComputedStyle(tab("Details")).borderTopWidth) > 0 && getComputedStyle(tab("Details")).backgroundColor !== getComputedStyle(tab("Orders")).backgroundColor, "enclosed: every tab is a box, and the selected one has the surface of its panel");
     assert(Math.abs(box(list()).bottom - box(panel()).top) <= 1 && parseFloat(getComputedStyle(panel()).borderLeftWidth) > 0, "that opens onto a panel with a border");
     await a11ySettled("tabs enclosed", d);
     await set("Look", "Line", `.Label("Customer")`);

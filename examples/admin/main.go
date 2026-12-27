@@ -186,7 +186,7 @@ func customer(name, city string) ui.Component {
 var (
 	primary = ""
 	radius  = -1
-	density = ui.Comfortable
+	density = ui.Standard
 )
 
 func applyTheme() {
@@ -249,8 +249,8 @@ func appearance() ui.Component {
 		),
 		row("Density",
 			option("density-compact", "Compact", setDensity(ui.Compact)),
+			option("density-standard", "Standard", setDensity(ui.Standard)),
 			option("density-comfortable", "Comfortable", setDensity(ui.Comfortable)),
-			option("density-spacious", "Spacious", setDensity(ui.Spacious)),
 		),
 		ui.Divider(),
 		ui.HBox(

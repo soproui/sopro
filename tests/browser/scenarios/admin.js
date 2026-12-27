@@ -27,7 +27,7 @@ scenario(async () => {
   assert(rect(aside).right <= rect(main).left, "layout 1: sidebar is left of the content");
   assert(aside.contains(one(".sopro-user-menu")), "layout 1: user menu is in the sidebar");
   assert(header.contains(one(".sopro-bell")), "layout 1: bell is in the app bar");
-  assert(close(rect(aside).width, 240), "sidebar is 240px wide");
+  assert(close(rect(aside).width, 210), "sidebar is 210px wide");
   assert(close(rect(aside).height, innerHeight), "sidebar fills the viewport height");
 
   // ---- Navigation: local, no request, no reload ----
@@ -51,7 +51,7 @@ scenario(async () => {
   assert(rect(label).width <= 1 && label.textContent === "Customers", "label is visually hidden, not removed");
   equal(navLink("/customers").title, "Customers", "collapsed item has a tooltip");
   q("menu-button").click();
-  await eventually(() => assert(close(rect(aside).width, 240), "sidebar expanded again"));
+  await eventually(() => assert(close(rect(aside).width, 210), "sidebar expanded again"));
 
   // ---- User menu: keyboard and focus ----
   const trigger = one(".sopro-user-menu .sopro-dropdown-trigger");
@@ -86,26 +86,27 @@ scenario(async () => {
 
   // ---- Theme at runtime: only CSS custom properties change ----
   const primaryButton = q("open-dialog"), card = q("appearance");
-  equal(style(html).backgroundColor, "rgb(242, 244, 247)", "light background");
+  equal(style(html).backgroundColor, "rgb(246, 248, 250)", "light background");
   q("scheme-dark").click();
-  equal(style(html).backgroundColor, "rgb(14, 17, 22)", "dark background");
-  equal(style(card).backgroundColor, "rgb(23, 27, 34)", "dark surface");
+  equal(style(html).backgroundColor, "rgb(13, 17, 23)", "dark background");
+  equal(style(card).backgroundColor, "rgb(22, 27, 34)", "dark surface");
   await a11ySettled("layout 1, dark scheme");
   q("scheme-system").click();
   equal(style(html).backgroundColor,
-    matchMedia("(prefers-color-scheme: dark)").matches ? "rgb(14, 17, 22)" : "rgb(242, 244, 247)",
+    matchMedia("(prefers-color-scheme: dark)").matches ? "rgb(13, 17, 23)" : "rgb(246, 248, 250)",
     "system scheme follows the OS");
   q("scheme-light").click();
   // Colors have a transition: they are checked when it has ended.
-  await eventually(() => equal(style(primaryButton).backgroundColor, "rgb(15, 118, 110)", "default primary"));
+  await eventually(() => equal(style(primaryButton).backgroundColor, "rgb(0, 114, 110)", "default primary"));
   q("primary-indigo").click();
   await eventually(() => {
     equal(style(primaryButton).backgroundColor, "rgb(79, 70, 229)", "primary changed");
-    equal(style(navLink("/")).color, "rgb(79, 70, 229)", "active nav item follows the primary");
+    equal(getComputedStyle(navLink("/"), "::before").backgroundColor, "rgb(79, 70, 229)", "the mark of the active nav item follows the primary");
+    assert(style(navLink("/")).color !== "rgb(0, 106, 102)", "and so does its text, in the shade that is read");
   });
   await a11ySettled("indigo primary");
   q("primary-default").click();
-  await eventually(() => equal(style(primaryButton).backgroundColor, "rgb(15, 118, 110)", "primary restored"));
+  await eventually(() => equal(style(primaryButton).backgroundColor, "rgb(0, 114, 110)", "primary restored"));
   q("radius-0").click();
   equal(style(card).borderTopLeftRadius, "0px", "square corners");
   q("radius-16").click();
@@ -113,9 +114,11 @@ scenario(async () => {
   q("radius-default").click();
   equal(style(card).borderTopLeftRadius, "6px", "default corners");
   q("density-compact").click();
-  assert(close(rect(primaryButton).height, 36 * 0.85, 0.1), "compact control height");
+  assert(close(rect(primaryButton).height, 32, 0.1), "compact control height");
   q("density-comfortable").click();
-  assert(close(rect(primaryButton).height, 36, 0.1), "comfortable control height");
+  assert(close(rect(primaryButton).height, 44, 0.1), "comfortable control height");
+  q("density-standard").click();
+  assert(close(rect(primaryButton).height, 36, 0.1), "standard control height");
   equal(window.__marker, 1, "page was never reloaded");
 
   // ---- Dialog: modal, labelled, focus in and back ----
@@ -148,8 +151,8 @@ scenario(async () => {
   equal(title(), "Dashboard", "content survived the layout change");
   one(".sopro-user-menu .sopro-dropdown-trigger").click();
   menu = one('[role="menu"]');
-  assert(rect(menu).right <= innerWidth && rect(menu).top >= rect(header).bottom - 8,
-    "layout 2: menu opens below the bar, inside the viewport");
+  assert(rect(menu).right <= innerWidth && rect(menu).top >= rect(one(".sopro-user-menu .sopro-dropdown-trigger")).bottom - 1,
+    "layout 2: menu opens below its button in the bar, inside the viewport");
   key(document.activeElement, "Escape");
 
   // ---- Layout 3: sidebar on the right ----

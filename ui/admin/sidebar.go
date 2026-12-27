@@ -59,7 +59,7 @@ func (s *SidebarEl) DrawerOnly() *SidebarEl { s.onlyDrawer = true; return s }
 // is still decided by its position among its siblings.
 func (s *SidebarEl) Right() *SidebarEl { s.right = true; return s }
 
-// Width sets the expanded width (default 240px).
+// Width sets the expanded width (default 210px).
 func (s *SidebarEl) Width(l ui.Length) *SidebarEl { s.width = l; return s }
 
 // Label sets the accessible name of the region (default "Sidebar").

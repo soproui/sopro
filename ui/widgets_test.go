@@ -13,7 +13,7 @@ import (
 func TestThemeWritesOnlyTokens(t *testing.T) {
 	dom.Reset()
 	ui.SetTheme(ui.NewTheme().Primary("#111").BorderRadius(6).Density(ui.Compact).FontSize(15))
-	want := `style="--sopro-primary: #111; --sopro-radius-md: 6px; --sopro-density: 0.85; --sopro-font-size: 15px"`
+	want := `style="--sopro-primary: #111; --sopro-radius-md: 6px; --sopro-density: 0.8889; --sopro-control-base: 36px; --sopro-font-size: 15px"`
 	if got := dom.Root().HTML(); !strings.Contains(got, want) {
 		t.Fatalf("root = %s\nwant it to contain %s", got, want)
 	}
