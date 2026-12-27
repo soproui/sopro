@@ -6,7 +6,7 @@ updated: 2026-12-27
 
 # Current state
 
-As of 2026-12-27, the commit tagged `v0.4.4`. Taken from the changelog, the documents and the closing notes of earlier sessions; the features were not tested again for this note.
+As of 2026-12-27, the commit tagged `v0.4.5`. Taken from the changelog, the documents and the closing notes of earlier sessions; the features were not tested again for this note.
 
 ## Published
 
@@ -20,16 +20,17 @@ As of 2026-12-27, the commit tagged `v0.4.4`. Taken from the changelog, the docu
 | v0.4.2 | 2026-12-27 | `Chip`, dots, outlined buttons, dialog header |
 | v0.4.3 | 2026-12-27 | [[domains/charts]], `ui.Every` |
 | v0.4.4 | 2026-12-27 | [[plans/v0-4-4-tree-menu-and-query]] |
+| v0.4.5 | 2026-12-27 | [[plans/v0-4-5-log-viewer-and-example]] |
 
-`main` and the tag `v0.4.4` hold this version; its hash is in [[meta/commits]].
+`main` and the tag `v0.4.5` hold this version; its hash is in [[meta/commits]].
 
 ## In progress
 
-No code is in progress; v0.4.4 ([[plans/v0-4-4-tree-menu-and-query]]) was published. On 2026-12-27 the owner decided that `wiki/` and `docs/design-system/` go to the public repository.
+No code is in progress; v0.4.5 ([[plans/v0-4-5-log-viewer-and-example]]) was published, which ends the v0.4.x gaps.
 
 ## Planned
 
-[[plans/v0-4-4-tree-menu-and-query]], [[plans/v0-4-5-log-viewer-and-example]], [[plans/v0-5-candidates]].
+[[plans/v0-5-candidates]].
 
 ## Not verified
 

@@ -8,7 +8,7 @@
 //
 //	SOPRO_BROWSERS     comma-separated: chrome (headless, default), safari
 //	SOPRO_COMPILERS    comma-separated: tinygo,go (default both)
-//	SOPRO_EXAMPLES     comma-separated: counter,hello,layout,admin,crud,site,reference (default all)
+//	SOPRO_EXAMPLES     comma-separated: counter,hello,layout,admin,crud,site,reference,console (default all)
 //	SOPRO_BUILD_FLAGS  extra compiler flags, to try size-reducing variants
 //	SOPRO_RESULTS_DIR  when set, each run is written there as JSON
 //
@@ -54,7 +54,7 @@ type result struct {
 var packages = map[string]string{
 	"counter": "./examples/counter", "hello": "./examples/hello", "layout": "./examples/layout",
 	"admin": "./examples/admin", "crud": "./examples/crud", "site": "./docs/site",
-	"reference": "./examples/reference",
+	"reference": "./examples/reference", "console": "./examples/console",
 	// Scenarios that are not the walk through an example: the findings of
 	// the audit of the identity, and the two that need a coarse pointer.
 	"homolog": "./docs/site", "touchsite": "./docs/site", "touchadmin": "./examples/admin",
@@ -69,7 +69,7 @@ func list(env, def string) []string {
 }
 
 func TestExamples(t *testing.T) {
-	runExamples(t, list("SOPRO_EXAMPLES", "counter,hello,layout,admin,crud,site,reference"),
+	runExamples(t, list("SOPRO_EXAMPLES", "counter,hello,layout,admin,crud,site,reference,console"),
 		list("SOPRO_COMPILERS", "tinygo,go"), os.Getenv("SOPRO_BUILD_FLAGS"))
 }
 
@@ -81,7 +81,7 @@ func TestSmallStack(t *testing.T) {
 	if !slices.Contains(list("SOPRO_COMPILERS", "tinygo,go"), "tinygo") {
 		t.Skip("only TinyGo has fixed stacks")
 	}
-	runExamples(t, []string{"site", "reference"}, []string{"tinygo"}, "-stack-size=64kb")
+	runExamples(t, []string{"site", "reference"}, []string{"tinygo"}, "-stack-size=80kb")
 }
 
 // TestHomologation keeps the findings of the audit of the visual identity

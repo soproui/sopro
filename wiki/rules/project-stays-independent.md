@@ -8,6 +8,9 @@ aliases:
 code_paths:
   - examples
 updated: 2026-12-27
+reviewed_sources:
+  - "examples@e72412f4578f"
+verified_at: 2026-12-27
 ---
 
 # The project stays independent

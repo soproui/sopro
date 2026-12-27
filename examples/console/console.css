@@ -1,0 +1,6 @@
+/* The column of folders takes the whole width once it sits above the list. */
+.console-folders { width: 260px; }
+@media (max-width: 900px) { .console-folders { width: 100%; } }
+
+/* The name of an object starts where its description does. */
+.console-name.sopro-btn { padding-inline: 0; }

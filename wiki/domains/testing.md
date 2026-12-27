@@ -13,7 +13,7 @@ code_paths:
   - .github/workflows/ci.yml
 updated: 2026-12-27
 reviewed_sources:
-  - "tests/browser@c81875d844b1"
+  - "tests/browser@ec5c1e36aa52"
 verified_at: 2026-12-27
 ---
 
@@ -36,7 +36,9 @@ The full matrix in three browsers took about 13 minutes on 2026-12-27.
 
 ## Tests with a purpose of their own
 
-- `TestSmallStack`: 64 KB of stack. `TestHomologation`: every tutor page at 320px. `TestTouch`: a coarse pointer in Chrome.
+- `TestSmallStack`: 80 KB of stack, a quarter of the build. `TestHomologation`: every tutor page at 320px. `TestTouch`: a coarse pointer in Chrome.
+- The `console` example has its own scenario and a budget of 500 KB in `scripts/check-budgets.sh`.
+- The dispatch frame grows with each component type the tutor links, so `TestSmallStack` can fail after a new component: [[troubleshooting]].
 - `hardening_test.go` in several packages: the defects of the audit of v0.4.0.
 
 ## Traps

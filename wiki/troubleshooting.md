@@ -39,3 +39,27 @@ Failures met in earlier sessions, with the cause and what worked.
 | The published tutor looks old | The service worker keeps the version until it is accepted. Close every tab or press "Update now"; compare `sopro-revision` in the page |
 | `git push` asks for a user name | No HTTPS credentials: push over SSH, [[flows/release]] |
 | `git status` says "ahead" after a push | The push went to the address and not to `origin`; check `git ls-remote origin main` |
+
+## TestSmallStack fails for the tutor after a new component
+
+Measured on 2026-12-27 in Chrome, TinyGo, on the tutor (the `reference` application passes):
+
+| Code | 60 KB | 64 KB | 68 KB | 80 KB |
+|---|---|---|---|---|
+| v0.4.4 | fails | passes | | |
+| v0.4.5 | | fails | passes | passes |
+| v0.4.5 without the live demo of `LogView` | | passes | | |
+
+- The deepest load seen is `/ui/workspace`. The dispatch function `Component.Mount$invoke` is on the stack once per level of nesting and holds one call site for each linked component type: its frame was 1088 bytes in `docs/adr/0007`, 1952 bytes in v0.4.4 and 1984 with `LogView` linked (`wasm-dis`, functions subtracting from `__stack_pointer`).
+- Nothing was found inlined into it. Line mapping of a debug build suggested `ui/overlay.go` was; reading its instructions showed only calls.
+- Mounting the log rows after the component is on the page did not help and was taken out.
+- The owner chose on 2026-12-27 a stack of 320 KB tested with 80 KB (`docs/adr/0008`).
+- An application pays only for the types it links; the tutor links all of them.
+
+## The admin scenario failed once in Safari
+
+On 2026-12-27, in a full matrix, `TestExamples` for `admin` timed out on the drawer in Safari, with TinyGo and with Go. Run three more times alone, it passed every time. The cause is not known.
+
+## Safari runs of the browser tests fail now and then
+
+On 2026-12-27, `TestExamples` for the tutor built with Go failed in Safari three times, each at a different step (the drawer filling the edge, the order of the menu, the splash fading), and one run did not end. Of the other runs of the same code, four passed, as did two of v0.4.4 alternated with them. The cause is not known; Safari is the one installed on the machine, shared with whoever is using it.

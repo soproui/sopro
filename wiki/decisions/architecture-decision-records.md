@@ -7,6 +7,9 @@ aliases:
 code_paths:
   - docs/adr
 updated: 2026-12-27
+reviewed_sources:
+  - "docs/adr@798766dc7854"
+verified_at: 2026-12-27
 ---
 
 # Architecture decision records
@@ -22,6 +25,7 @@ The repository keeps its own records. They are the authority; this note says wha
 | `docs/adr/0005-tooling-css-selection-and-accessibility.md` | Styles chosen by the binary, audit, structural accessibility checks |
 | `docs/adr/0006-reference-application-session-and-callback-stack.md` | HttpOnly cookie, preferences through the bridge, 256 KB stack |
 | `docs/adr/0007-mount-methods-are-not-inlined.md` | `//go:noinline` on every `Mount` |
+| `docs/adr/0008-the-callback-stack-is-320-kb.md` | 320 KB stack, tested with 80 KB (owner, 2026-12-27) |
 
 ## Superseded in part
 

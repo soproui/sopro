@@ -47,36 +47,36 @@ Nothing is waiting for review.
 ## Recently reviewed
 
 <!-- opm:reviewed:start -->
-- 2026-12-27 `ui/tree_test.go` `1987551e04a5` · notes updated
-- 2026-12-27 `ui/tree_load.go` `18e0eaf64e22` · notes updated · [[domains/component-library]]
-- 2026-12-27 `ui/tree.go` `fccf659c70b3` · notes updated · [[domains/component-library]]
-- 2026-12-27 `ui/styles/ui.css` `4e6beb97c0ec` · reviewed, behavior unchanged · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
-- 2026-12-27 `ui/menu_test.go` `bc28c9eb2da3` · notes updated
-- 2026-12-27 `ui/menu.go` `03ad7afbe5db` · notes updated · [[domains/component-library]]
-- 2026-12-27 `ui/locale.go` `9f187a48c146` · notes updated · [[domains/component-library]]
-- 2026-12-27 `tests/browser/scenarios/site.js` `0a81676c442d` · reviewed, behavior unchanged · [[domains/testing]]
-- 2026-12-27 `sopro.go` `6cf30f0bd2ec` · reviewed, behavior unchanged · [[flows/release]]
-- 2026-12-27 `router/query_test.go` `31f592b1afca` · notes updated · [[domains/application-layer]]
-- 2026-12-27 `router/query.go` `eb6135994b1c` · notes updated · [[domains/application-layer]]
-- 2026-12-27 `locale/ptbr/ptbr.go` `475d4a3646db` · reviewed, behavior unchanged · [[domains/application-layer]]
-- 2026-12-27 `locale/es/es.go` `1ad25a84aa60` · reviewed, behavior unchanged · [[domains/application-layer]]
-- 2026-12-27 `docs/site/static/search/pt-BR.json` `9e679d99a21b` · reviewed, behavior unchanged · [[domains/tutor]], [[rules/tutor-texts-are-translated]]
-- 2026-12-27 `docs/site/static/search/es.json` `64865b8039f1` · reviewed, behavior unchanged · [[domains/tutor]], [[rules/tutor-texts-are-translated]]
-- 2026-12-27 `docs/site/static/search/en.json` `65083754f1f5` · reviewed, behavior unchanged · [[domains/tutor]], [[rules/tutor-texts-are-translated]]
-- 2026-12-27 `docs/site/static/i18n/pt-BR.json` `388da8e63ca8` · reviewed, behavior unchanged · [[domains/tutor]], [[flows/changing-the-tutor]], [[rules/tutor-texts-are-translated]]
-- 2026-12-27 `docs/site/static/i18n/es.json` `d1ccfba826e4` · reviewed, behavior unchanged · [[domains/tutor]], [[flows/changing-the-tutor]], [[rules/tutor-texts-are-translated]]
-- 2026-12-27 `docs/site/pages_tutorial.go` `da6f542ad4c1` · reviewed, behavior unchanged · [[domains/tutor]], [[flows/release]]
-- 2026-12-27 `docs/site/pages_learn.go` `dd86f9f9dc8c` · reviewed, behavior unchanged · [[domains/tutor]], [[flows/release]]
-- 2026-12-27 `docs/site/pages_concepts.go` `31dc9015e0bb` · reviewed, behavior unchanged · [[domains/tutor]]
-- 2026-12-27 `docs/site/comp_navigation.go` `2ad46cbdeed8` · reviewed, behavior unchanged · [[domains/tutor]]
-- 2026-12-27 `docs/site/comp_data.go` `9bd99a828d8e` · reviewed, behavior unchanged · [[domains/tutor]]
-- 2026-12-27 `docs/site/api_gen.go` `8579171c7614` · reviewed, behavior unchanged · [[domains/tutor]]
-- 2026-12-27 `docs/limitations.md` `7ee4d5e32e46` · notes updated · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/open-api-decisions]], [[design/design-system]], [[design/geometry-and-density]], [[domains/component-library]], [[domains/data-grid]], [[flows/release]], [[rules/report-what-did-not-run]], [[rules/visual-work-starts-at-the-design-system]]
-- 2026-12-27 `docs/benchmarks/v0.4.md` `0c0c63e5bcca` · reviewed, behavior unchanged · [[flows/release]]
-- 2026-12-27 `SOPRO-SPEC.md` `b41f723e610c` · reviewed, behavior unchanged · [[rules/defaults-look-like-a-management-system]]
-- 2026-12-27 `README.md` `3b56041d2a7b` · reviewed, behavior unchanged
-- 2026-12-27 `CHANGELOG.md` `4225f9603a36` · notes updated · [[decisions/gaps-are-filled-in-v0-4-x]]
-- 2026-12-27 `docs/design-system/prompt-claude-qa-04.md` `412a9aadbcb4` · needs no note · [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]] · Kept local, not deleted.
+- 2026-12-27 `ui/styles/ui.css` `b83ccf19eb62` · reviewed, behavior unchanged · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
+- 2026-12-27 `ui/log_test.go` `de1dd58dbb9d` · notes updated
+- 2026-12-27 `ui/log.go` `20ee35253c80` · notes updated · [[domains/component-library]], [[plans/v0-4-5-log-viewer-and-example]]
+- 2026-12-27 `tests/browser/scenarios/console.js` `f53957593115` · notes updated · [[domains/testing]]
+- 2026-12-27 `examples/console/server.go` `20f21c58400c` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
+- 2026-12-27 `examples/console/main.go` `f424ec59b726` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
+- 2026-12-27 `examples/console/files.go` `391a8d04cad6` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
+- 2026-12-27 `examples/console/directory.go` `bd5e465af1b1` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
+- 2026-12-27 `examples/console/data.go` `e26962957096` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
+- 2026-12-27 `examples/console/dashboard.go` `55c9afd6153f` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
+- 2026-12-27 `examples/console/console.css` `f4f57e857116` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
+- 2026-12-27 `docs/limitations.md` `3b96a6aceaaf` · notes updated · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/open-api-decisions]], [[design/design-system]], [[design/geometry-and-density]], [[domains/component-library]], [[domains/data-grid]], [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]], [[rules/report-what-did-not-run]], [[rules/visual-work-starts-at-the-design-system]]
+- 2026-12-27 `docs/adr/0008-the-callback-stack-is-320-kb.md` `0e1e7aa2dc78` · notes updated · [[decisions/architecture-decision-records]]
+- 2026-12-27 `CHANGELOG.md` `d2e698406468` · reviewed, behavior unchanged · [[decisions/gaps-are-filled-in-v0-4-x]]
+- 2026-12-27 `tests/browser/browser_test.go` `7fdb4b6cbec3` · notes updated · [[domains/testing]]
+- 2026-12-27 `docs/limitations.md` `883003722285` · notes updated · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/open-api-decisions]], [[design/design-system]], [[design/geometry-and-density]], [[domains/component-library]], [[domains/data-grid]], [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]], [[rules/report-what-did-not-run]], [[rules/visual-work-starts-at-the-design-system]]
+- 2026-12-27 `docs/execution-model.md` `d485b9f49807` · notes updated · [[domains/reactive-engine]], [[flows/a-change-reaches-the-page]]
+- 2026-12-27 `docs/adr/0008-the-callback-stack-is-320-kb.md` `d1c6114e4cf8` · notes updated · [[decisions/architecture-decision-records]]
+- 2026-12-27 `cmd/sopro/build.go` `dfe94a0f1114` · notes updated · [[domains/build-and-cli]], [[flows/building-an-application]], [[rules/never-undo-with-git]]
+- 2026-12-27 `CHANGELOG.md` `08f8c243557b` · reviewed, behavior unchanged · [[decisions/gaps-are-filled-in-v0-4-x]]
+- 2026-12-27 `ui/styles/ui.css` `6c38b9c7387b` · reviewed, behavior unchanged · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
+- 2026-12-27 `ui/log_test.go` `460368a8b347` · notes updated
+- 2026-12-27 `ui/log.go` `9a87147678db` · notes updated · [[domains/component-library]], [[plans/v0-4-5-log-viewer-and-example]]
+- 2026-12-27 `ui/locale.go` `5906cac4bbed` · notes updated · [[domains/component-library]]
+- 2026-12-27 `tests/browser/scenarios/console.js` `35599cb67582` · notes updated · [[domains/testing]]
+- 2026-12-27 `tests/browser/browser_test.go` `9f0eff51f9f8` · notes updated · [[domains/testing]]
+- 2026-12-27 `sopro.go` `d043c0f899f2` · reviewed, behavior unchanged · [[flows/release]]
+- 2026-12-27 `scripts/check-budgets.sh` `0b7b8dd437df` · notes updated · [[domains/build-and-cli]], [[domains/testing]], [[rules/applications-pay-only-for-what-they-use]]
+- 2026-12-27 `locale/ptbr/ptbr.go` `8a3f47ea6138` · reviewed, behavior unchanged · [[domains/application-layer]]
+- 2026-12-27 `locale/es/es.go` `8dd6a1563886` · reviewed, behavior unchanged · [[domains/application-layer]]
 <!-- opm:reviewed:end -->
 
 ## Notes

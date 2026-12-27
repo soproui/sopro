@@ -6,6 +6,26 @@ updated: 2026-12-27
 
 # Memory history
 
+## 2026-12-27 — v0.4.5 published
+
+The owner authorized commit, push, tag and release of v0.4.5.
+
+
+## 2026-12-27 — Fixes from the outside audit of v0.4.5
+
+Fixed the findings in LogView and in the console example; see the plan note. go vet, go test, race on ui, indexer check and budgets passed; console 234,287 bytes, tutor 1,084,143. Full matrix: TestSmallStack passed; TestHomologation and TestPWA fail in Safari as before; one tutor run failed in Safari with Go and repeats were intermittent (see troubleshooting). Not committed.
+
+
+## 2026-12-27 — Callback stack at 320 KB and final matrix of v0.4.5
+
+Owner chose 320 KB with TestSmallStack at 80 KB (docs/adr/0008). go vet, go test and budgets passed. Full matrix in Chrome, Firefox and Safari: TestSmallStack passed; TestHomologation fails in Safari as before; TestPWA gets no result in Safari, as on v0.4.4; the admin example failed once on the drawer in Safari and passed in three reruns. Not committed.
+
+
+## 2026-12-27 — v0.4.5 built: LogView and the console example
+
+Added ui.LogView with ui.Log and examples/console (five screens, invented data) with a browser scenario and a 500 KB budget. Validation on 2026-12-27: go test ./..., go vet ./..., race on ui and budgets passed; browser matrix in Chrome, Firefox and Safari: TestExamples, TestTouch, TestBasePath, TestHashRoutes and TestBoot passed; TestSmallStack failed for the tutor in the three (see troubleshooting); TestHomologation failed in Safari as before; TestPWA got no result in Safari, also on v0.4.4. After the matrix only the dates of the example changed, and its scenario passed again in the three browsers. Not committed: waiting for the owner.
+
+
 ## 2026-12-27 — v0.4.4 built: tree, context menu and query
 
 Tree has Load, Opened and Menu; ContextMenu has Items; the router has Query and QueryList; Locale has Retry. Tutor examples and translations added: [[plans/v0-4-4-tree-menu-and-query]]. Validation: unit tests, vet, gofmt, race on ui and router, budgets, and the browser matrix on Chrome, Firefox and Safari with TinyGo and Go: everything passed except TestHomologation in Safari at 'a table at 768px', which failed the same way before this work. Looked at the lazy tree in Chrome, light and dark. Not run: a real phone or tablet, a screen reader, speed and memory. Not committed.

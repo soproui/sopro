@@ -31,9 +31,10 @@ An application pays for what it uses. What the browser downloads for each exampl
 | Example | What it has | Transfer |
 |---|---|---|
 | [hello](examples/hello/main.go) | The counter above | 35.3 KB |
-| [admin](examples/admin/main.go) | Three administrative layouts, a dialog, menus and themes changed at run time | 79.2 KB |
-| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 134.2 KB |
-| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 265.4 KB |
+| [admin](examples/admin/main.go) | Three administrative layouts, a dialog, menus and themes changed at run time | 79.4 KB |
+| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 134.3 KB |
+| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 265.3 KB |
+| [console](examples/console/main.go) | An administrative application: live charts, a lazy tree kept in the address, data grids, a properties drawer and a log | 228.8 KB |
 
 `./scripts/check-budgets.sh` builds them and fails when one grows past its budget.
 
@@ -77,7 +78,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 | `bridge` | The bootstrap script shipped with every app, without the parts the app does not use (vanilla JS) |
 | `cmd/sopro` | `new`, `dev`, `build`, `serve`, `size`, `audit`, `generate`, `test`, `bench` and `version` commands |
 | `docs/site` | The tutor |
-| `examples` | `counter` (low-level baseline), `hello`, `layout`, `admin`, `crud`, `reference` (the reference application) and `api` (the backend the last two talk to) |
+| `examples` | `counter` (low-level baseline), `hello`, `layout`, `admin`, `crud`, `reference` (the reference application), `console` (an administrative application with data in memory) and `api` (the backend the last two talk to) |
 | `benchmarks`, `tests/browser` | Engine benchmark and size probes; tests in real browsers (Chrome, Firefox, Safari) |
 
 ## Documentation
@@ -98,7 +99,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 Requires Go 1.27 and [TinyGo 0.45.0](https://tinygo.org/getting-started/install/) on `PATH` (or its path in `SOPRO_TINYGO`). Node.js is not needed.
 
 ```sh
-go install github.com/soproui/sopro/cmd/sopro@v0.4.4
+go install github.com/soproui/sopro/cmd/sopro@v0.4.5
 sopro new myapp && cd myapp
 sopro dev                             # rebuilds and reloads on save, http://127.0.0.1:8080
 sopro build && sopro size             # production build into dist/, and what the browser downloads

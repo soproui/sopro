@@ -26,5 +26,5 @@ TinyGo inlines the implementations into the one dispatch function that is on the
 ## Evidence
 
 - `tests/conventions/conventions_test.go`, `TestMountMethodsAreNotInlined`.
-- `TestSmallStack` mounts the tutor and the reference application with a 64 KB stack.
+- `TestSmallStack` mounts the tutor and the reference application with an 80 KB stack (`docs/adr/0008`).
 - Decision: `docs/adr/0007-mount-methods-are-not-inlined.md`.

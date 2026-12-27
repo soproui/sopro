@@ -14,6 +14,10 @@ code_paths:
   - splash
   - scripts
 updated: 2026-12-27
+reviewed_sources:
+  - "cmd/sopro@2f199129284c"
+  - "scripts@4ccf5c97226d"
+verified_at: 2026-12-27
 ---
 
 # Build and command line
@@ -23,7 +27,7 @@ updated: 2026-12-27
 ## Facts
 
 - Pinned: TinyGo 0.45.0 and Binaryen 133 in `.tools/`, by `scripts/install-toolchain.sh`. Go is the one of the machine (`go.mod` asks for 1.27).
-- TinyGo runs with `-target wasm -opt z -no-debug -stack-size=256kb`. `-scheduler none` cannot be used.
+- TinyGo runs with `-target wasm -opt z -no-debug -stack-size=320kb`. `-scheduler none` cannot be used.
 - The support script must come from the compiler that made the binary.
 - `splash.json` and `pwa.json` beside the main package turn on the splash screen and the installed application.
 - A Content Security Policy is written by default; `-policy none` leaves it out, as `-splash none` and `-pwa none` do for theirs.

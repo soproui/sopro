@@ -38,6 +38,13 @@ type Locale struct {
 	ColorShade, ColorHue, ColorCode string
 	// Loading names a spinner.
 	Loading string
+	// LogView: the levels, in the order information, warning, error and
+	// debug; the button that leads back to the end, without and with new
+	// lines; and the button that copies the lines, before and after.
+	LogLevels    [4]string
+	LogToEnd     string
+	LogNewLines  func(n int) string
+	Copy, Copied string
 	// Retry is the button that asks again for what could not be loaded.
 	Retry string
 	// TimePicker and DateTimePicker: the button that opens the times, and
@@ -99,8 +106,17 @@ var English = Locale{
 	Close: "Close", Dismiss: "Dismiss", Confirm: "Confirm", Cancel: "Cancel", Clear: "Clear",
 	Resize:     "Resize",
 	ColorShade: "Saturation and brightness", ColorHue: "Hue", ColorCode: "Color code",
-	Loading:    "Loading",
-	Retry:      "Try again",
+	Loading:   "Loading",
+	Retry:     "Try again",
+	LogLevels: [4]string{"Info", "Warning", "Error", "Debug"},
+	LogToEnd:  "To the end",
+	LogNewLines: func(n int) string {
+		if n == 1 {
+			return "1 new line"
+		}
+		return strconv.Itoa(n) + " new lines"
+	},
+	Copy: "Copy", Copied: "Copied",
 	ChooseTime: "Choose time", DatePart: "Date", TimePart: "Time",
 	NoResults:  "No results",
 	Remove:     func(label string) string { return "Remove " + label },

@@ -11,6 +11,9 @@ code_paths:
   - reactive
   - docs/execution-model.md
 updated: 2026-12-27
+reviewed_sources:
+  - "docs/execution-model.md@d485b9f49807"
+verified_at: 2026-12-27
 ---
 
 # Reactive engine

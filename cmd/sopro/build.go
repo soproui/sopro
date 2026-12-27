@@ -106,7 +106,8 @@ func cmdBuild(args []string) error {
 		// TinyGo runs every event callback on a goroutine whose stack has a
 		// fixed size, 64 KB by default for this target. Mounting a page is
 		// recursive, one level per nested component, and a real screen
-		// overflows that (docs/adr/0006). -flags can still override it.
+		// overflows that (docs/adr/0006, docs/adr/0008). -flags can still
+		// override it.
 		a := []string{"build", "-target", "wasm", "-opt", "z", "-no-debug", "-stack-size=" + tinygoStackSize}
 		a = append(a, strings.Fields(*extra)...)
 		cmd = exec.Command(bin, append(a, "-o", tmp, pkg)...)
@@ -344,7 +345,7 @@ func precompressDir(dir string) error {
 // uses from the stylesheets of the Sopro packages it imports, followed by
 // the .css files of the application itself.
 // tinygoStackSize is the goroutine stack size of TinyGo builds.
-const tinygoStackSize = "256kb"
+const tinygoStackSize = "320kb"
 
 func selectStyles(pkg string, wasm []byte) ([]byte, error) {
 	cmd := exec.Command("go", "list", "-deps", pkg)

@@ -487,6 +487,22 @@ var apiOf = map[string]apiEntry{
 	"Line": {function: true, members: []member{
 		{"Line", "Line(series ...Series) *El", "Line returns a chart with one line for each series.", false},
 	}},
+	"Log": {members: []member{
+		{"Add", "Add(lines ...LogLine)", "Add appends lines, dropping the oldest ones beyond what is kept.", false},
+		{"Clear", "Clear()", "Clear removes every line.", false},
+	}},
+	"LogLine": {members: []member{}},
+	"LogView": {function: true, members: []member{
+		{"LogView", "LogView(log *Log) *LogViewEl", "LogView shows the lines of a log in a box that scrolls, creating only the ones in view, so that thousands cost what a screenful does.", false},
+	}},
+	"LogViewEl": {members: []member{
+		{"Height", "Height(l Length) *LogViewEl", "Height sets the height of the box of the lines, 320 pixels by default.", false},
+		{"Label", "Label(text string) *LogViewEl", "Label names the log for assistive technology.", false},
+		{"Search", "Search(text reactive.Value[string]) *LogViewEl", "Search shows only the lines that contain text, whatever the case of its letters, and marks what was found.", false},
+		{"Levels", "Levels(levels reactive.Value[[]LogLevel]) *LogViewEl", "Levels shows only the lines of these levels.", false},
+		{"Follow", "Follow(s *reactive.Signal[bool]) *LogViewEl", "Follow binds whether the view follows the end to s: it turns false when the reader scrolls up and true at the end, and setting it true goes there.", false},
+		{"Class", "Class(names ...string) *LogViewEl", "Class adds CSS classes.", false},
+	}},
 	"Mask": {members: []member{
 		{"Upper", "Upper() Mask", "", false},
 		{"Format", "Format(raw string) string", "", false},
@@ -554,6 +570,9 @@ var apiOf = map[string]apiEntry{
 	}},
 	"NewFiles": {function: true, members: []member{
 		{"NewFiles", "NewFiles() *Files", "NewFiles returns an empty list of files.", false},
+	}},
+	"NewLog": {function: true, members: []member{
+		{"NewLog", "NewLog(keep int) *Log", "NewLog returns an empty log that keeps the last keep lines.", false},
 	}},
 	"NewMask": {function: true, members: []member{
 		{"NewMask", "NewMask(patterns ...string) Mask", "", false},

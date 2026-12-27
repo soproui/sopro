@@ -9,6 +9,9 @@ aliases:
 code_paths:
   - scripts/check-budgets.sh
 updated: 2026-12-27
+reviewed_sources:
+  - "scripts/check-budgets.sh@0b7b8dd437df"
+verified_at: 2026-12-27
 ---
 
 # Applications pay only for what they use

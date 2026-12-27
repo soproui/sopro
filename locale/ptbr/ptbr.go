@@ -34,8 +34,17 @@ var Locale = ui.Locale{
 	Close: "Fechar", Dismiss: "Dispensar", Confirm: "Confirmar", Cancel: "Cancelar", Clear: "Limpar",
 	Resize:     "Redimensionar",
 	ColorShade: "Saturação e brilho", ColorHue: "Matiz", ColorCode: "Código da cor",
-	Loading:    "Carregando",
-	Retry:      "Tentar de novo",
+	Loading:   "Carregando",
+	Retry:     "Tentar de novo",
+	LogLevels: [4]string{"Informação", "Aviso", "Erro", "Depuração"},
+	LogToEnd:  "Ir para o fim",
+	LogNewLines: func(n int) string {
+		if n == 1 {
+			return "1 linha nova"
+		}
+		return strconv.Itoa(n) + " linhas novas"
+	},
+	Copy: "Copiar", Copied: "Copiado",
 	ChooseTime: "Escolher horário", DatePart: "Data", TimePart: "Hora",
 	NoResults:  "Nenhum resultado",
 	Remove:     func(label string) string { return "Remover " + label },

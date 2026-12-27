@@ -2,6 +2,20 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
+## v0.4.5 — 2026-12-27
+
+The log of a server, and an example of an administrative application as a whole.
+
+### Added
+
+- `ui.LogView` shows the last lines of a `ui.Log`, creating only the ones in view. It follows the lines that arrive while the reader is at the end, stays where it is when they scroll up and counts the new ones, searches, filters by level and copies the lines shown.
+- `examples/console`: an administrative application for an invented directory and file server, with a dashboard, a directory, files and permissions, shares and the server. It runs with data in memory and is part of the browser tests.
+- `Locale.LogLevels`, `LogToEnd`, `LogNewLines`, `Copy` and `Copied`, in English, Brazilian Portuguese and Spanish. A locale written by an application that does not have them shows them in English.
+
+### Changed
+
+- `sopro build` gives TinyGo goroutines a stack of 320 KB instead of 256 KB, because mounting a page of the tutor came to need more than a quarter of the old size ([ADR 0008](docs/adr/0008-the-callback-stack-is-320-kb.md)). Build again to get it.
+
 ## v0.4.4 — 2026-12-27
 
 A tree that is filled as it is opened, and an address that keeps what a page has open.

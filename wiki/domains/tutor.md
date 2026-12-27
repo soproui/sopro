@@ -14,6 +14,9 @@ code_paths:
   - docs/site/pocket.go
   - docs/site/indexer
 updated: 2026-12-27
+reviewed_sources:
+  - "docs/site/catalog.go@062e0862a57c"
+verified_at: 2026-12-27
 ---
 
 # Tutor

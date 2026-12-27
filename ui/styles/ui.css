@@ -1884,6 +1884,27 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-tree-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 4px; padding-inline: calc(8px + var(--sopro-tree-level, 0) * 20px + 1em + 8px) 12px; cursor: default; }
 .sopro-tree-error { color: var(--sopro-danger); min-width: 0; overflow-wrap: anywhere; }
 
+/* ---- Log ---- */
+/* @when sopro-log */
+.sopro-log { display: flex; flex-direction: column; min-width: 0; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-lg); background: var(--sopro-surface); overflow: hidden; }
+.sopro-log-bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: var(--sopro-border-width) solid var(--sopro-border-muted); background: var(--sopro-subtle); }
+.sopro-log-copied { color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); }
+.sopro-log-frame { position: relative; min-width: 0; }
+.sopro-log-lines { overflow: auto; overflow-anchor: none; font-family: var(--sopro-font-mono); font-size: var(--sopro-font-size-sm); direction: ltr; }
+.sopro-log-lines:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+.sopro-log-line { display: flex; align-items: center; gap: 12px; width: max-content; min-width: 100%; box-sizing: border-box; padding-inline: 12px; white-space: pre; }
+.sopro-log-line:hover { background: var(--sopro-surface-hover); }
+.sopro-log-time { flex: none; color: var(--sopro-muted); }
+.sopro-log-level { flex: none; min-width: 8ch; color: var(--sopro-muted); }
+.sopro-log-line--1 > .sopro-log-level { color: var(--sopro-warning); font-weight: var(--sopro-font-weight-bold); }
+.sopro-log-line--2 > :is(.sopro-log-level, .sopro-log-text) { color: var(--sopro-danger); }
+.sopro-log-line--2 > .sopro-log-level { font-weight: var(--sopro-font-weight-bold); }
+.sopro-log-line--3 > .sopro-log-text { color: var(--sopro-muted); }
+.sopro-log-text mark { background: var(--sopro-warning-subtle); color: inherit; outline: 1px solid var(--sopro-warning-border); border-radius: 2px; }
+.sopro-log-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--sopro-muted); pointer-events: none; }
+@media (max-width: 480px) { .sopro-log-line { gap: 8px; padding-inline: 8px; } .sopro-log-level { min-width: 7ch; } }
+.sopro-log-end { position: absolute; inset-block-end: 12px; inset-inline-end: 16px; box-shadow: var(--sopro-shadow-md); }
+
 /* ---- Data grid ---- */
 /* @when sopro-datagrid */
 /* A grid is a piece of a system: it has a frame, and its titles are a solid

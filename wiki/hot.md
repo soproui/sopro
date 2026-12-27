@@ -8,7 +8,7 @@ updated: 2026-12-27
 
 Sopro UI is a public, MIT, declarative Go framework for WebAssembly, TinyGo first, for **management systems**, not websites. No virtual DOM, no JavaScript libraries. Module `github.com/soproui/sopro`; tutor at `https://soproui.github.io/sopro/`.
 
-**Now:** v0.4.4 is published (tag `v0.4.4`, 2026-12-27). Next in the approved order: [[plans/v0-4-5-log-viewer-and-example|v0.4.5]]. v0.5 is kept for a large change.
+**Now:** v0.4.5 is published (tag `v0.4.5`, 2026-12-27), which ends the v0.4.x gaps. v0.5 is kept for a large change; the owner is preparing the next work.
 
 ## Must not break
 
@@ -31,3 +31,4 @@ Sopro UI is a public, MIT, declarative Go framework for WebAssembly, TinyGo firs
 
 - [ ] Safari: `TestHomologation` fails at "a table at 768px" in every run; the cause is not proven.
 - [ ] Waiting for the owner: [[decisions/open-api-decisions]].
+- [ ] In the run of 2026-12-27, `TestPWA` got no result in Safari, on v0.4.4 as well; the cause is not known.

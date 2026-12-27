@@ -11,6 +11,9 @@ code_paths:
   - reactive/effect.go
   - docs/execution-model.md
 updated: 2026-12-27
+reviewed_sources:
+  - "docs/execution-model.md@d485b9f49807"
+verified_at: 2026-12-27
 ---
 
 # A change reaches the page

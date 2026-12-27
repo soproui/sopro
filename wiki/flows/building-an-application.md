@@ -11,6 +11,9 @@ code_paths:
   - cmd/sopro/pwa.go
   - internal/cssbundle/cssbundle.go
 updated: 2026-12-27
+reviewed_sources:
+  - "cmd/sopro/build.go@dfe94a0f1114"
+verified_at: 2026-12-27
 ---
 
 # Building an application
@@ -22,7 +25,7 @@ From `sopro build` to a folder that any static host can serve.
 ```mermaid
 flowchart TD
     A([sopro build]) --> B{Which compiler?}
-    B -->|TinyGo, the default| C[Compile with a 256 KB stack]
+    B -->|TinyGo, the default| C[Compile with a 320 KB stack]
     B -->|Go| D[Compile for js and wasm]
     C --> E[Take the support script of that compiler]
     D --> E

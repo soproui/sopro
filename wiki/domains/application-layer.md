@@ -19,7 +19,7 @@ code_paths:
   - pwa
 updated: 2026-12-27
 reviewed_sources:
-  - "locale@66acd089d6f6"
+  - "locale@09769578dcad"
   - "router@03d8aaf85bb4"
 verified_at: 2026-12-27
 ---

@@ -11,7 +11,7 @@ code_paths:
   - ui/admin/styles/admin.css
 updated: 2026-12-27
 reviewed_sources:
-  - "ui/styles/ui.css@4e6beb97c0ec"
+  - "ui/styles/ui.css@b83ccf19eb62"
 verified_at: 2026-12-27
 ---
 

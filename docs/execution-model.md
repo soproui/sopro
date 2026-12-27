@@ -42,7 +42,7 @@ What is created outside a scope (a signal in a package variable, an effect creat
 
 ## Goroutines and the stack
 
-Under TinyGo the handler of an event runs on a goroutine with a stack of fixed size, 256 KB in `sopro build` ([ADR 0006](adr/0006-reference-application-session-and-callback-stack.md), [ADR 0007](adr/0007-mount-methods-are-not-inlined.md)). Mounting is recursive, and a recursion without limit overflows that stack without a message.
+Under TinyGo the handler of an event runs on a goroutine with a stack of fixed size, 320 KB in `sopro build` ([ADR 0006](adr/0006-reference-application-session-and-callback-stack.md), [ADR 0007](adr/0007-mount-methods-are-not-inlined.md), [ADR 0008](adr/0008-the-callback-stack-is-320-kb.md)). Mounting is recursive, and a recursion without limit overflows that stack without a message.
 
 A goroutine the application starts shares the one thread: it runs when the current one waits. It may read and set signals, and what it does between two waits is as indivisible as a handler.
 

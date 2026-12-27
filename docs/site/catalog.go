@@ -149,6 +149,7 @@ var catalog = []part{
 		{id: "table", path: "/ui/table", title: "Table", summary: "Rows and columns with sorting and paging.", render: tableComponent, category: "data"},
 		{id: "grid", path: "/ui/grid", title: "DataGrid", summary: "Pinned columns, selection, expandable rows and cards.", render: gridComponent, category: "data"},
 		{id: "chart", path: "/ui/chart", title: "Chart", summary: "Lines, areas, bars, pies and radar webs that follow their values, drawn as SVG.", render: chartPage, category: "data", pkg: "ui/chart"},
+		{id: "log", path: "/ui/log", title: "LogView", summary: "The last lines of a log, followed, searched and copied.", render: logPage, category: "data"},
 		{id: "tree", path: "/ui/tree", title: "Tree", summary: "A hierarchy that expands, with keyboard navigation.", render: treeComponent, category: "data"},
 		{id: "virtual", path: "/ui/virtual", title: "VirtualList", summary: "Thousands of rows, only the ones in view built.", render: virtualPage, category: "data"},
 		{id: "dataview", path: "/ui/dataview", title: "DataView", summary: "Column filters, several orders, pages and totals over rows in memory.", render: dataViewPage, category: "data"},
