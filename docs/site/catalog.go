@@ -622,7 +622,7 @@ func pager(e entry) ui.Component {
 				OnClick(func() { navigate(next.path) }))
 		}
 	}
-	return ui.HBox(links...).Gap(8).Wrap()
+	return ui.HBox(links...).Gap(8).Wrap().Class("doc-turn")
 }
 
 // cards links to pages, each with its summary.

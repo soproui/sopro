@@ -370,6 +370,7 @@ scenario(async () => {
     equal(firstName(), "Duna Foods", "sorting by name, descending");
     knob("With rows").click();
     assert(wrap().querySelector(".sopro-table-empty").textContent.includes("No customers"), "the empty state");
+    assert(source().includes("customers.Set(nil)"), "and the code says that the rows were taken away");
     a11y("playground, empty grid", d);
 
     d.querySelector(".doc-copy").click();

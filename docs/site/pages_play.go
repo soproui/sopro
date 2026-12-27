@@ -69,9 +69,13 @@ func layoutPlayground() ui.Component {
 	kind := k.pick("Container", "HBox", "VBox", "Grid")
 	gap := k.pick("Gap", "12", "0", "4", "24")
 	align := k.pick("Align", "Stretch", "Start", "Center", "End")
+	k.only(kind, "HBox", "VBox")
 	justify := k.pick("Justify", "Start", "Center", "End", "Between")
+	k.only(kind, "HBox", "VBox")
 	columns := k.pick("Grid columns", "3", "2", "4")
+	k.only(kind, "Grid")
 	wrap := k.flag("Wrap", false)
+	k.only(kind, "HBox", "VBox")
 	aligns := map[string]ui.Align{"Stretch": ui.AlignStretch, "Start": ui.AlignStart, "Center": ui.AlignCenter, "End": ui.AlignEnd}
 	justifies := map[string]ui.Justify{"Start": ui.JustifyStart, "Center": ui.JustifyCenter, "End": ui.JustifyEnd, "Between": ui.JustifyBetween}
 	return section("Playground",
@@ -241,7 +245,9 @@ func adminPlayground() ui.Component {
 	k := newKnobs()
 	nav := k.pick("Navigation", "Sidebar", "App bar")
 	side := k.pick("Sidebar side", "Start", "End")
+	k.only(nav, "Sidebar")
 	collapsed := k.flag("Collapsed to icons", false)
+	k.only(nav, "Sidebar")
 	items := func() *admin.NavMenuEl {
 		return admin.NavMenu(
 			admin.NavItem("Dashboard", "/").Icon(icons.Home()),

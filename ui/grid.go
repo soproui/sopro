@@ -597,7 +597,13 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 		}
 		switch {
 		case col.utility == utilSelect:
-			head.Add(th.Add(g.selectAllBox(sc)))
+			if g.cards && g.body == nil {
+				// As cards there is no column under the box to say what
+				// it selects: the stylesheet writes its name beside it there.
+				head.Add(th.Add(html.Label(g.selectAllBox(sc)).Class("sopro-select-all").Attr("data-label", g.selectAll)))
+			} else {
+				head.Add(th.Add(g.selectAllBox(sc)))
+			}
 		case col.utility == utilExpand:
 			head.Add(th.Add(html.Span(html.Text(g.expand)).Class("sopro-sr-only")))
 		case col.utility == utilEdit:

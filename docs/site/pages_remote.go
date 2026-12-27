@@ -79,7 +79,7 @@ func remotePage() ui.Component {
 						ui.Table(basic.Rows(), key,
 							ui.Column[ledgerEntry]{Title: "Account", Cell: func(e ledgerEntry) ui.Component { return ui.Text(e.Account) }},
 							ui.Column[ledgerEntry]{Title: "City", Cell: func(e ledgerEntry) ui.Component { return ui.Text(e.City) }},
-						).Caption("Ledger, a page at a time").Busy(basic.Loading()),
+						).Caption("Ledger, a page at a time").Busy(basic.Loading()).Class("doc-rows-5"),
 						ui.HBox(ui.Spacer(), ui.Pagination(basic.Page(), basic.Pages())),
 					).Gap(12).Attr("data-testid", "remote-basic"),
 					`
@@ -117,7 +117,7 @@ func Ledger(api *client.Client) ui.Component {
 			section("Pages",
 				example(
 					ui.VBox(
-						ui.DataGrid(paged.Rows(), key, columns()...).Caption("Ledger, by pages").
+						ui.DataGrid(paged.Rows(), key, columns()...).Caption("Ledger, by pages").Class("doc-rows-8").
 							Sort(paged.Sort()).Busy(paged.Loading()).Empty(ui.Text("Nothing found.")).Striped().
 							Toolbar(
 								ui.Box(ui.FilterText(paged.Search(), "Search accounts")).Width(ui.Px(220)),
@@ -164,7 +164,7 @@ ui.DataGrid(list.Rows(), key, columns...).Sort(list.Sort()).Busy(list.Loading())
 							requests(askedEndless),
 						).Align(ui.AlignCenter),
 						ui.EndlessRows(
-							ui.DataGrid(feed.Rows(), key, columns()...).Caption("Ledger, endless").Sort(feed.Sort()).Busy(feed.Loading()),
+							ui.DataGrid(feed.Rows(), key, columns()...).Caption("Ledger, endless").Sort(feed.Sort()).Busy(feed.Loading()).Class("doc-rows-fill"),
 							feed, ui.Px(320)),
 					).Gap(12).Attr("data-testid", "remote-endless"),
 					`

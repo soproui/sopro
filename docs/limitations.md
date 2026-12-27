@@ -39,7 +39,15 @@ The identity of `docs/design-system` is in the default theme. What differs from 
 - **A stylesheet that changes `--sopro-primary` keeps the shades of the default color.** Only a theme written on an element (`ui.SetTheme`, `Layout.Theme`) has its shades computed. See the migration guide.
 - **The shades of a custom color need `color-mix`**, which the browsers of 2023 on have. The default theme does not use it for its colors.
 - **Inter is not shipped.** The boards are drawn in Inter; an application shows the system font unless Inter is installed, and widths differ by a few pixels.
-- **Looked at in one browser.** The pages of the tutor were looked at in Chrome, light and dark, at desktop width and in frames of 320 and 390px. Firefox and Safari ran the automated scenarios, which measure sizes, contrast and overflow, and nobody looked at them. The widths of 768 to 1920px were not each looked at.
+- **Measured everywhere, looked at in one browser.** Every page of the tutor was measured in Chrome at 320, 390, 768, 1024, 1280, 1440 and 1920px, in English, Spanish and Portuguese, and again in the dark scheme, right to left, at 200% of zoom and under a coarse pointer: none is wider than its window. A sample of pages was looked at, in Chrome, light and dark. Firefox and Safari ran the automated scenarios, which measure sizes, contrast and overflow, and nobody looked at them.
+- **Areas of touch that do not reach 44px.** Measured in Chrome with a coarse pointer, at 390px, as the area that answers and not as the box that is drawn. Each has another way to the same action:
+  - A day of a calendar is 44px tall and as wide as a seventh of the room: 44px in a popover or a page of 390px, 39px inside a padded frame of that width, 31px on a phone of 320px. The arrow keys move between days.
+  - The filter and the menu of a title of a `DataGrid`, in a table: 33 by 33px each, since a title has no room for two of 44px. The titles of a grid as cards have room and the tools are 44px there; a title sorts by a touch on its name.
+  - The box of a row of a `DataGrid`: 32 by 39px, inside a column of 44px with a pinned neighbour. The row can also be selected from the box of all rows.
+  - The handle that resizes a column: 9 by 44px, between two titles. The arrow keys resize a focused handle.
+  - The buttons that remove a group or close a tab: 41 to 44px, cut by the edge of the band they are in.
+  - The text field inside a `MultiSelect` is 34px tall inside a control of 44px.
+- **Touch was emulated.** The sizes above and the tests of `TestTouch` are from Chrome started with a coarse pointer and from touch events sent by the tools of the browser. Nobody used a phone or a tablet, a virtual keyboard or a screen reader.
 - **The compositions are not examples.** The orders screen, the customer form and the other compositions of the boards show how screens are assembled; no example reproduces them. The Kanban, the calendar of events, the carousel, the sign-in screens and the lock of a screen without connection are proposals and were not built.
 
 ## Components

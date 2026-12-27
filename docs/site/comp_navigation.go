@@ -607,7 +607,7 @@ func shortcutPage() ui.Component {
 			example(
 				ui.VBox(
 					ui.TextValue[string](heard).Attr("data-testid", "shortcut-heard"),
-					ui.Box(ui.Input(ui.NewField(ui.NewForm(), "note", "")).Label("A field, to try typing the same keys")).Width(ui.Px(360)),
+					ui.Box(ui.Input(ui.NewField(ui.NewForm(), "note", "")).Label("A field, to try typing the same keys")).MaxWidth(ui.Px(360)),
 					ui.Shortcut("alt+c", func() { heard.Set("Heard " + ui.ShortcutLabel("alt+c")) }),
 					ui.Shortcut("g", func() { heard.Set("Heard G") }),
 					ui.Shortcut("?", func() { heard.Set("Heard ?") }),

@@ -29,6 +29,18 @@ func (t *Theme) Set(token, value string) *Theme {
 	return t
 }
 
+// Unset takes a token out of the theme: its default is used again.
+func (t *Theme) Unset(token string) *Theme {
+	name := "--sopro-" + token
+	for i := range t.vars {
+		if t.vars[i].name == name {
+			t.vars = append(t.vars[:i], t.vars[i+1:]...)
+			break
+		}
+	}
+	return t
+}
+
 // Get returns the value the theme sets for a token, if it sets one.
 func (t *Theme) Get(token string) (string, bool) {
 	for _, v := range t.vars {
@@ -121,29 +133,33 @@ const (
 )
 
 // Density sets how tightly controls are packed, whatever the device. With
-// AutoDensity the device decides again.
+// AutoDensity the device decides again: a density the theme had is taken
+// out of it, and its other tokens stay.
 func (t *Theme) Density(d Density) *Theme {
 	if d == AutoDensity {
-		return t
+		return t.Unset("density").Unset("control-base")
 	}
 	return t.Set("density", string(d)).Set("control-base", "36px")
 }
 
-var applied *Theme
+// The names of the tokens SetTheme wrote. The names and not the theme: a
+// theme may be changed and applied again, and what it no longer sets has
+// to leave the document.
+var applied []string
 
 // SetTheme applies the theme to the whole document, replacing the one
-// applied before. A nil theme restores every default.
+// applied before. A nil theme restores every default. A theme that was
+// changed is applied again by another call.
 func SetTheme(t *Theme) {
 	root := dom.Root()
-	if applied != nil {
-		for _, v := range applied.vars {
-			root.SetStyle(v.name, "")
-		}
+	for _, name := range applied {
+		root.SetStyle(name, "")
 	}
-	applied = t
+	applied = applied[:0]
 	if t != nil {
 		for _, v := range t.vars {
 			root.SetStyle(v.name, v.value)
+			applied = append(applied, v.name)
 		}
 	}
 }

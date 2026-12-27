@@ -232,6 +232,11 @@ body { margin: 0; }
   --sopro-control-height: calc(var(--sopro-control-base) * var(--sopro-density));
   --sopro-control-padding: calc(12px * var(--sopro-density));
   --sopro-row-height: clamp(36px, calc(var(--sopro-control-height) * 3 - 60px), 44px);
+  /* The side of what a finger can hit: 44px where controls have that
+     height (a screen that is touched, or the Comfortable density), and
+     nothing where they are smaller. What is drawn smaller than a control
+     is never smaller than this. */
+  --sopro-target: clamp(0px, calc((var(--sopro-control-height) - 43.9px) * 999), 44px);
   --sopro-focus: var(--sopro-primary-text);
   /* A field is the surface in the light, and sinks into the background in the dark. */
   --sopro-input-background: color-mix(in srgb, var(--sopro-background) var(--sopro-input-mix), var(--sopro-surface));
@@ -400,6 +405,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   font-weight: var(--sopro-font-weight-bold);
   white-space: nowrap;
   cursor: pointer;
+  min-width: var(--sopro-target);
 }
 /* The colors of a button move under the pointer only: a button that becomes
    usable is usable at once, with its text read over its background. */
@@ -440,7 +446,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-btn--ghost:disabled { background: transparent; border-color: transparent; }
 /* A size is a step of the scale of controls: 4px less, 8px more. */
 .sopro-btn--sm {
-  height: calc(var(--sopro-control-height) - 4px);
+  height: max(calc(var(--sopro-control-height) - 4px), var(--sopro-target));
   padding: 0 calc(var(--sopro-control-padding) * 0.6667);
 }
 .sopro-btn--lg {
@@ -612,7 +618,8 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-menubar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); }
 .sopro-menubar-menu { position: relative; display: inline-flex; }
 .sopro-menubar-item {
-  height: calc(var(--sopro-control-height) - 4px);
+  height: max(calc(var(--sopro-control-height) - 4px), var(--sopro-target));
+  min-width: var(--sopro-target);
   padding: 0 calc(var(--sopro-control-padding) * 0.7);
   border: 0;
   border-radius: var(--sopro-radius-sm);
@@ -643,6 +650,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   align-items: center;
   gap: 10px;
   min-width: 0;
+  min-height: var(--sopro-target);
   padding: 4px 6px;
   border: 0;
   border-radius: var(--sopro-radius-md);
@@ -865,7 +873,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 /* ---- Popover ---- */
 /* @when sopro-popover */
 .sopro-popover-host { position: relative; display: inline-flex; }
-.sopro-popover-trigger { padding: 0 calc(var(--sopro-control-padding) * 0.6); }
+.sopro-popover-trigger { min-width: var(--sopro-target); padding: 0 calc(var(--sopro-control-padding) * 0.6); }
 .sopro-popover {
   position: fixed;
   inset: auto;
@@ -1045,7 +1053,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   outline: 2px solid var(--sopro-focus);
   outline-offset: -2px;
 }
-.sopro-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; width: fit-content; }
+.sopro-check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--sopro-target); cursor: pointer; width: fit-content; }
 .sopro-checkbox, .sopro-radio {
   appearance: none;
   box-sizing: border-box;
@@ -1185,7 +1193,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   vertical-align: middle;
 }
 .sopro-table th {
-  height: 36px;
+  height: max(36px, var(--sopro-target));
   color: var(--sopro-muted);
   font-size: var(--sopro-font-size-sm);
   font-weight: var(--sopro-font-weight-bold);
@@ -1211,6 +1219,8 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   cursor: pointer;
 }
 .sopro-sort:hover { color: var(--sopro-foreground); }
+.sopro-table th:has(> .sopro-sort) { padding-block: 0; }
+.sopro-table th > .sopro-sort { min-height: var(--sopro-target); }
 .sopro-sort-mark { width: 0; height: 0; border: 4px solid transparent; opacity: 0; }
 /* A title that sorts says so before it is used: two faint marks. */
 .sopro-sort-mark { position: relative; }
@@ -1234,11 +1244,22 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 [aria-sort="descending"] .sopro-sort-mark { border-top-color: currentColor; border-bottom-width: 0; opacity: 1; }
 [aria-sort="ascending"] .sopro-sort, [aria-sort="descending"] .sopro-sort { color: var(--sopro-foreground); }
 
+/* ---- The area that answers a touch ----
+ * What is drawn small stays small, and where controls have the size of a
+ * finger it answers on 44px around its center. */
+/* @when sopro-checkbox sopro-radio sopro-sort sopro-chip-remove sopro-group-chip-remove sopro-input-clear sopro-tab-close */
+:is(.sopro-checkbox, .sopro-radio, .sopro-sort, .sopro-chip-remove, .sopro-group-chip-remove, .sopro-input-clear, .sopro-tab-close)::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - var(--sopro-target)) / 2));
+}
+:is(.sopro-radio, .sopro-sort, .sopro-chip-remove, .sopro-group-chip-remove, .sopro-input-clear) { position: relative; }
+
 /* ---- Filters of a column and the order by several columns ---- */
 /* @when sopro-filter */
 .sopro-filter {
   min-width: 72px;
-  height: calc(var(--sopro-control-height) - 8px);
+  height: max(calc(var(--sopro-control-height) - 8px), var(--sopro-target));
   padding-inline: 8px;
   font-size: var(--sopro-font-size-sm);
   font-weight: var(--sopro-font-weight-regular, 400);
@@ -1254,7 +1275,7 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-editcell-value, .sopro-editcell-input { width: calc(100% + 14px); margin: 0 -7px; }
 .sopro-editcell-value {
   display: block;
-  min-height: calc(var(--sopro-control-height) - 8px);
+  min-height: max(calc(var(--sopro-control-height) - 8px), var(--sopro-target));
   padding: 2px 6px;
   border: var(--sopro-border-width) dashed transparent;
   border-radius: var(--sopro-radius-sm, 4px);
@@ -1558,7 +1579,9 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-date .sopro-popover-host { flex: none; }
 .sopro-date .sopro-popover-trigger { height: var(--sopro-control-height); }
 .sopro-calendar-title { font-weight: var(--sopro-font-weight-bold); }
-.sopro-calendar-grid { border-collapse: collapse; }
+/* Seven days across: 32px each, or the size of a finger where the month is
+   touched, and less than that only where the screen has no room for it. */
+.sopro-calendar-grid { border-collapse: collapse; table-layout: fixed; width: max(238px, calc(7 * (var(--sopro-target) + 2px))); max-width: 100%; }
 .sopro-calendar-grid th {
   padding: 4px 0;
   color: var(--sopro-muted);
@@ -1568,8 +1591,8 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 }
 .sopro-calendar-grid td { padding: 1px; }
 .sopro-day {
-  width: 32px;
-  height: 32px;
+  width: 100%;
+  height: max(32px, var(--sopro-target));
   padding: 0;
   border: var(--sopro-border-width) solid transparent;
   border-radius: var(--sopro-radius-md);
@@ -1587,6 +1610,7 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-day:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 1px; }
 .sopro-day.is-in-range { background: var(--sopro-primary-subtle); border-radius: 0; color: var(--sopro-primary-text); font-weight: var(--sopro-font-weight-bold); }
 .sopro-calendar-up {
+  min-height: var(--sopro-target);
   padding: 4px 8px;
   border: 0;
   border-radius: var(--sopro-radius-sm);
@@ -1605,6 +1629,8 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-calendar--range { max-width: min(480px, calc(100vw - 16px)); }
 .sopro-calendar-inline {
   display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
   padding: 12px;
   border: var(--sopro-border-width) solid var(--sopro-border);
   border-radius: var(--sopro-radius-lg);
@@ -1631,7 +1657,7 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: calc(var(--sopro-control-height) - 4px);
+  min-height: max(calc(var(--sopro-control-height) - 4px), var(--sopro-target));
   padding-inline: calc(8px + var(--sopro-tree-level, 0) * 20px) 12px;
   border-radius: var(--sopro-radius-md);
   cursor: pointer;
@@ -1806,13 +1832,40 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   border: var(--sopro-border-width) solid var(--sopro-border);
   border-radius: var(--sopro-radius-md);
 }
-.sopro-datagrid--cards.is-cards thead > tr:first-child {
+/* The titles head nothing here, but what they hold still acts on the
+   rows: the order, the selection of every row, the filter and the menu of
+   a column. Those form a bar above the cards, in sight and in the order of
+   Tab; a title that holds no control stays for a screen reader only. */
+.sopro-datagrid--cards.is-cards thead > tr:first-child { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.sopro-datagrid--cards.is-cards thead > tr:first-child > th {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: auto !important;
+  height: auto;
+  min-height: max(32px, var(--sopro-target));
+  padding: 0 8px;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-md);
+  background: var(--sopro-surface);
+}
+.sopro-datagrid--cards.is-cards thead > tr:first-child > th:not(:has(.sopro-sort, .sopro-checkbox, .sopro-head-tool)) {
   position: absolute;
-  width: 1px;
+  width: 1px !important;
+  min-height: 0;
   height: 1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip-path: inset(50%);
 }
+.sopro-datagrid--cards.is-cards thead .sopro-sort { min-height: max(30px, calc(var(--sopro-target) - 2px)); }
+.sopro-datagrid--cards.is-cards thead .sopro-head-tool { float: none; }
+.sopro-datagrid--cards.is-cards thead .sopro-head-tool :is(.sopro-popover-trigger, .sopro-dropdown-trigger) { width: max(22px, var(--sopro-target)); height: max(20px, var(--sopro-target)); }
+.sopro-datagrid--cards.is-cards thead > tr:first-child:not(:has(.sopro-sort, .sopro-checkbox, .sopro-head-tool)) { margin: 0; }
+.sopro-datagrid--cards.is-cards .sopro-select-all { display: inline-flex; align-items: center; gap: 8px; min-height: inherit; cursor: pointer; }
+.sopro-datagrid--cards.is-cards .sopro-select-all::after { content: attr(data-label); }
 .sopro-datagrid--cards.is-cards tbody {
   display: block;
   margin-bottom: 12px;
@@ -1851,7 +1904,7 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 /* @when sopro-pagination sopro-empty */
 .sopro-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sopro-pagination-status { color: var(--sopro-muted); font-variant-numeric: tabular-nums; }
-.sopro-pagination-pages { display: flex; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.sopro-pagination-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .sopro-pagination-page {
   box-sizing: border-box;
   min-width: calc(var(--sopro-control-height) - 8px);
@@ -1864,8 +1917,8 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   font: inherit;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  min-width: 24px;
-  height: calc(var(--sopro-control-height) - 4px);
+  min-width: max(24px, var(--sopro-target));
+  height: max(calc(var(--sopro-control-height) - 4px), var(--sopro-target));
   padding: 0 8px;
   font-size: var(--sopro-font-size-sm);
 }
@@ -1881,7 +1934,7 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-pagination-size { display: inline-flex; align-items: center; gap: 8px; color: var(--sopro-muted); }
 .sopro-pagination-size > select {
   box-sizing: border-box;
-  height: calc(var(--sopro-control-height) - 8px);
+  height: max(calc(var(--sopro-control-height) - 8px), var(--sopro-target));
   padding: 0 6px;
   border: var(--sopro-border-width) solid var(--sopro-border);
   border-radius: var(--sopro-radius-md);
@@ -1919,8 +1972,8 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-head-tool { float: inline-end; display: inline-flex; margin-inline-start: 2px; font-weight: normal; text-align: start; }
 .sopro-head-tool :is(.sopro-popover-trigger, .sopro-dropdown-trigger) {
   min-width: 0;
-  width: 22px;
-  height: 20px;
+  width: max(22px, calc(var(--sopro-target) * 0.75));
+  height: max(20px, calc(var(--sopro-target) * 0.75));
   padding: 0;
   border-radius: var(--sopro-radius-sm);
   color: var(--sopro-muted);
@@ -1990,6 +2043,7 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: var(--sopro-target);
   padding: 4px 6px;
   border: 0;
   border-radius: var(--sopro-radius-sm);
@@ -2228,6 +2282,7 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 }
 .sopro-tab {
   flex: none;
+  min-width: var(--sopro-target);
   height: var(--sopro-control-height);
   padding: 0 var(--sopro-control-padding);
   border: 0;
@@ -2375,7 +2430,7 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   background: var(--sopro-subtle);
 }
 .sopro-tabs--enclosed .sopro-tab {
-  height: calc(var(--sopro-control-height) - 4px);
+  height: max(calc(var(--sopro-control-height) - 4px), var(--sopro-target));
   border: var(--sopro-border-width) solid var(--sopro-border);
   border-block-end-width: 0;
   border-start-start-radius: var(--sopro-radius-md);
@@ -2476,6 +2531,10 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
   direction: ltr;
   cursor: pointer;
+  /* The bar keeps its 12px; around it, what answers a finger. */
+  box-sizing: content-box;
+  padding-block: calc((var(--sopro-target) - 12px) / 2);
+  background-clip: content-box;
 }
 .sopro-color-hue:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
 .sopro-color-hue::-webkit-slider-thumb {
@@ -2508,8 +2567,8 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-color-code { flex: 1; min-width: 0; font-family: var(--sopro-font-mono); }
 .sopro-color-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .sopro-color-swatch {
-  width: 22px;
-  height: 22px;
+  width: max(22px, var(--sopro-target));
+  height: max(22px, var(--sopro-target));
   padding: 0;
   border: var(--sopro-border-width) solid color-mix(in srgb, var(--sopro-foreground) 22%, transparent);
   border-radius: var(--sopro-radius-md);

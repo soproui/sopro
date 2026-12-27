@@ -29,6 +29,64 @@ func TestThemeWritesOnlyTokens(t *testing.T) {
 	}
 }
 
+// Going back to the density of the device takes the density out of the
+// theme, of the document and of a container, and leaves the other tokens.
+func TestAutoDensityGivesTheChoiceBackToTheDevice(t *testing.T) {
+	for _, d := range []ui.Density{ui.Compact, ui.Standard, ui.Comfortable} {
+		th := ui.NewTheme().Primary("#111").Density(d).FontSize(15).Density(ui.AutoDensity)
+		for _, token := range []string{"density", "control-base"} {
+			if v, ok := th.Get(token); ok {
+				t.Fatalf("after %q and AutoDensity the theme still sets %s = %q", d, token, v)
+			}
+		}
+		if v, _ := th.Get("primary"); v != "#111" {
+			t.Fatalf("primary = %q, want it kept", v)
+		}
+		if v, _ := th.Get("font-size"); v != "15px" {
+			t.Fatalf("font-size = %q, want it kept", v)
+		}
+	}
+
+	// The same theme, changed and applied again: what it no longer sets
+	// leaves the document.
+	dom.Reset()
+	th := ui.NewTheme().Primary("#111")
+	style := func() string {
+		html := dom.Root().HTML()
+		return html[:strings.Index(html, ">")+1]
+	}
+	for _, step := range []struct {
+		density ui.Density
+		want    string
+	}{
+		{ui.Compact, `<html style="--sopro-primary: #111; --sopro-density: 0.8889; --sopro-control-base: 36px">`},
+		{ui.AutoDensity, `<html style="--sopro-primary: #111">`},
+		{ui.Standard, `<html style="--sopro-primary: #111; --sopro-density: 1; --sopro-control-base: 36px">`},
+		{ui.AutoDensity, `<html style="--sopro-primary: #111">`},
+		{ui.Comfortable, `<html style="--sopro-primary: #111; --sopro-density: 1.2223; --sopro-control-base: 36px">`},
+		{ui.AutoDensity, `<html style="--sopro-primary: #111">`},
+	} {
+		ui.SetTheme(th.Density(step.density))
+		if got := style(); got != step.want {
+			t.Fatalf("after Density(%q): root = %s\nwant %s", step.density, got, step.want)
+		}
+	}
+	// A token taken out by hand leaves too, and nil clears what is left.
+	ui.SetTheme(th.Set("radius-md", "8px"))
+	ui.SetTheme(th.Unset("primary"))
+	if got := style(); got != `<html style="--sopro-radius-md: 8px">` {
+		t.Fatalf("after Unset: root = %s", got)
+	}
+	ui.SetTheme(nil)
+	if got := style(); got != `<html>` {
+		t.Fatalf("after nil: root = %s", got)
+	}
+
+	// A container: no density is written on it.
+	n := render(t, ui.Box().Theme(ui.NewTheme().Primary("#abc").Density(ui.Compact).Density(ui.AutoDensity)))
+	wantHTML(t, n, `<div class="sopro-box sopro-theme" style="--sopro-primary: #abc"></div>`)
+}
+
 func TestScopedThemeAndScheme(t *testing.T) {
 	n := render(t, ui.Box().Theme(ui.NewTheme().Primary("#abc")).Scheme(ui.Dark))
 	wantHTML(t, n, `<div class="sopro-box sopro-theme" data-sopro-scheme="dark" style="--sopro-primary: #abc"></div>`)

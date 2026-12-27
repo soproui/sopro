@@ -55,6 +55,9 @@ var packages = map[string]string{
 	"counter": "./examples/counter", "hello": "./examples/hello", "layout": "./examples/layout",
 	"admin": "./examples/admin", "crud": "./examples/crud", "site": "./docs/site",
 	"reference": "./examples/reference",
+	// Scenarios that are not the walk through an example: the findings of
+	// the audit of the identity, and the two that need a coarse pointer.
+	"homolog": "./docs/site", "touchsite": "./docs/site", "touchadmin": "./examples/admin",
 }
 
 func list(env, def string) []string {
@@ -79,6 +82,27 @@ func TestSmallStack(t *testing.T) {
 		t.Skip("only TinyGo has fixed stacks")
 	}
 	runExamples(t, []string{"site", "reference"}, []string{"tinygo"}, "-stack-size=64kb")
+}
+
+// TestHomologation keeps the findings of the audit of the visual identity
+// of v0.4 from coming back: see scenarios/homolog.js.
+func TestHomologation(t *testing.T) {
+	runExamples(t, []string{"homolog"}, list("SOPRO_COMPILERS", "tinygo,go"), os.Getenv("SOPRO_BUILD_FLAGS"))
+}
+
+// TestTouch runs the tutor and the admin example with a coarse pointer, as
+// on a phone: controls of 44px with no density chosen, areas of touch of
+// that size around what is drawn small, and a density chosen by the
+// application winning. Only Chrome can be started with a pointer that is
+// not the one of the machine.
+func TestTouch(t *testing.T) {
+	if !slices.Contains(list("SOPRO_BROWSERS", "chrome"), "chrome") {
+		t.Skip("only Chrome can be started with a coarse pointer")
+	}
+	t.Setenv("SOPRO_BROWSERS", "chrome")
+	t.Setenv("SOPRO_CHROME_FLAGS", strings.TrimSpace(os.Getenv("SOPRO_CHROME_FLAGS")+
+		" --blink-settings=primaryPointerType=2,availablePointerTypes=2,primaryHoverType=1,availableHoverTypes=1"))
+	runExamples(t, []string{"touchsite", "touchadmin"}, []string{"tinygo"}, os.Getenv("SOPRO_BUILD_FLAGS"))
 }
 
 func runExamples(t *testing.T, examples, compilers []string, flags string) {

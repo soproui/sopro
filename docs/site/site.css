@@ -19,7 +19,10 @@
 /* The heading of a section, with the link to it. */
 .doc-heading { display: flex; align-items: baseline; gap: 8px; }
 .doc-heading > :first-child { scroll-margin-top: 72px; }
-.doc-anchor { color: var(--sopro-muted); text-decoration: none; opacity: 0; }
+.doc-anchor { position: relative; color: var(--sopro-muted); text-decoration: none; opacity: 0; }
+/* Where nothing hovers the link is in sight, and answers a finger. */
+.doc-anchor::before { content: ""; position: absolute; inset-block: min(0px, calc((100% - var(--sopro-target)) / 2)); inset-inline: min(0px, calc(100% - var(--sopro-target))) 0; }
+@media (hover: none) { .doc-anchor { opacity: 1; } }
 .doc-heading:hover .doc-anchor, .doc-anchor:focus-visible { opacity: 1; }
 .doc-anchor:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
 
@@ -28,12 +31,19 @@
 .doc-search { display: inline-flex; align-items: center; gap: 8px; height: var(--sopro-control-height); padding: 0 12px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-input-background); color: var(--sopro-placeholder); font: inherit; cursor: pointer; }
 .doc-search:hover { color: var(--sopro-foreground); border-color: var(--sopro-border-strong); }
 .doc-search:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
-.doc-search-text { min-width: 9em; text-align: start; }
+.doc-search { flex: 0 1 auto; min-width: var(--sopro-control-height); overflow: hidden; }
+.doc-search-text { flex: 0 1 9em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
 .doc-search-keys { padding: 0 6px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-neutral-subtle); color: var(--sopro-neutral); font: inherit; font-size: var(--sopro-font-size-sm); font-weight: var(--sopro-font-weight-bold); line-height: 20px; }
 @media (max-width: 639px) { .doc-search-text, .doc-search-keys { display: none; } .doc-search { border-color: transparent; background: none; } }
 .doc-muted { margin: 0; color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); line-height: 16px; }
 .doc-language { flex: none; width: auto; }
 @media (max-width: 639px) { .doc-bar-title { display: none; } }
+/* On the narrowest phones the bar holds five controls the size of a finger:
+   it gives up space between them and some of the width of the language. */
+@media (max-width: 359px) {
+  .sopro-appbar { gap: 4px; padding-inline: 8px; }
+  .doc-language { width: 96px; }
+}
 .doc-out { color: var(--sopro-primary-text); }
 .doc-out:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
 .doc-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -105,7 +115,12 @@
   background: var(--sopro-neutral-subtle);
   font-family: var(--sopro-font-mono);
   font-size: 13px;
+  /* A long call breaks where the line ends, and does not widen the page. */
+  overflow-wrap: anywhere;
 }
+/* The links to the page before and the page after: a long title takes a
+   second line inside its button. */
+.doc-turn > .sopro-btn { max-width: 100%; height: auto; min-height: var(--sopro-control-height); padding-block: 6px; white-space: normal; text-align: start; }
 .doc-demo {
   padding: 20px;
   border: var(--sopro-border-width) dashed var(--sopro-border);
@@ -168,9 +183,20 @@
 .doc-task { padding: 6px 10px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); }
 .doc-done { text-decoration: line-through; }
 
+/* A list that waits for its rows keeps their place: what is under it does
+   not move when they arrive, nor does what the reader was about to press. */
+.doc-rows-5, .doc-rows-8 { min-height: calc(max(36px, var(--sopro-target)) + var(--doc-rows) * var(--sopro-row-height)); }
+.doc-rows-5 { --doc-rows: 5; }
+.doc-rows-8 { --doc-rows: 8; }
+.doc-rows-fill { min-height: 320px; }
+
 /* The miniature shell of the admin kit playground. */
-.doc-shell { height: 260px; overflow: hidden; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); }
+.doc-shell { height: 260px; overflow: auto hidden; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); }
 .doc-shell .sopro-sidebar { position: static; height: auto; min-height: 0; }
+/* On a phone the miniature keeps its proportions and scrolls sideways
+   inside its frame: nothing of it is cut. */
+.doc-shell > :not(.sopro-sidebar) { min-width: 240px !important; }
+.doc-shell.sopro-v > * { min-width: 440px !important; }
 
 .doc-logo { display: block; width: 150px; height: auto; }
 .doc-version { margin: 4px 0 0; font-size: var(--sopro-font-size-sm); color: var(--sopro-muted); font-variant-numeric: tabular-nums; }

@@ -2,7 +2,9 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
-## Unreleased
+## v0.4.0 — 2026-12-27
+
+A tutor that teaches, in three languages, installed and read without a network, and a look of its own. The documentation was organized into four areas with a search of everything in it, a path of lessons and a page for every component; `i18n` gives an application its texts in several languages; the build writes a splash screen with the real progress of the start and, when asked, a manifest and a service worker that never mix two builds; `network` and `storage` are the platform an application that works offline stands on. The data grid became the grid of a management system: a frame, filters and a menu in its titles, groups with totals, rows edited in place, a pager. And Sopro has a visual identity: Sopro Teal, cool neutrals, corners of 4 and 6px, three densities named by the height of a control and one that follows the device, areas of touch of 44px, and a line of 3px beside where the user is. [What changes for an application written for v0.3](docs/migrating-to-v0.4.md).
 
 ### Added
 
@@ -121,6 +123,9 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 - The specification says what Sopro is for, management systems, and holds
   the contract of this version (section 18) and the roadmap (section 19).
 
+- `Theme.Unset(token)` takes a token out of a theme, and `--sopro-target`, the side of what a finger can hit: 44px where controls have that height (a screen that is touched with no density chosen, or `ui.Comfortable`) and nothing elsewhere. There, what was drawn smaller than a control is as tall as one (small buttons, filters, the pages of a pager, tabs, the items of a tree, days), and what stays small answers on 44px around its center (checkboxes, radios, switches, the buttons that remove a chip or a group, clear a field or close a tab). The symbols keep their size.
+- Browser tests of the identity: `TestHomologation` (the focus in a grid as cards, every page at 320px, the properties of the playgrounds, lists that load) and `TestTouch`, which runs Chrome with a coarse pointer.
+
 ### Changed
 
 - Sopro has a visual identity of its own, and every component, the admin
@@ -171,6 +176,11 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ### Fixed
 
+- A `DataGrid` shown as cards (`Cards`, below 768px) clipped the row of its titles to a pixel and left its buttons in the order of Tab: the focus went through each title that sorts, and through the box that selects every row, where nobody could see it. The titles that hold a control are now a bar above the cards, in sight and in the same order: the order of the rows can be changed from a phone, the box that selects every row has its name beside it, and the filter and the menu of a title are there too. A title that holds no control stays for a screen reader only.
+- `Theme.Density(ui.AutoDensity)` did nothing, so a theme that had a density kept it. It now takes the density out of the theme, and `ui.SetTheme` takes out of the document what a theme it applied before no longer sets, including when it is the same theme, changed and applied again.
+- Under a finger several controls were smaller than the 44px of the identity: small buttons 40px, filters 36px, days 32px, the pages of a pager 26px wide, the tools of a title 22 by 20px, the button of a chip 20px. See `--sopro-target` above; what geometry does not let reach 44px is in the limitations, with its measures.
+- A pager wider than a narrow phone wraps.
+- The tutor: five pages were wider than a phone of 320px (a field of a fixed width, a long call in the text, the miniature of a shell, the buttons that turn the page) and the bar at the top was wider than it under a finger; none is now, at any width, in the three languages. The playground of the grid shows in its code the empty list its preview shows; a property that depends on another cannot be changed while it would change nothing; the examples of the page of remote lists no longer move while their rows arrive.
 - A collapsed sidebar showed the items of an open `admin.NavGroup` as a column of letters among the groups, and nothing of a closed one. It now shows only the top of the menu, and the items of a group in a panel beside it while the pointer or the focus is on the group, open or not; an item of the top shows its name the same way, and the group of the current page is marked. The items of a group are always in the page, not displayed while it is closed.
 - The browser tests waited a fixed time for a transition or an answer and failed on a busy machine, which is what failed in CI once during v0.3. They now wait for what they check (`until` takes a check that throws as not true yet, and `eventually` repeats a group of checks), and a search is typed without pauses.
 - The browser tests left every tab they opened in Safari open, each with its application alive; after a few hundred, Safari was slow enough for a run to get no answer. A run now closes its tab, where the system lets it control Safari.

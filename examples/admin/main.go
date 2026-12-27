@@ -183,21 +183,14 @@ func customer(name, city string) ui.Component {
 
 // ---- Appearance controls: everything below only writes CSS tokens ----
 
-var (
-	primary = ""
-	radius  = -1
-	density = ui.Standard
-)
+// One theme, changed and applied again by every choice below.
+var theme = ui.NewTheme()
 
-func applyTheme() {
-	t := ui.NewTheme().Density(density)
-	if primary != "" {
-		t.Primary(primary)
+func applyTheme(change func(*ui.Theme)) func() {
+	return func() {
+		change(theme)
+		ui.SetTheme(theme)
 	}
-	if radius >= 0 {
-		t.BorderRadius(radius)
-	}
-	ui.SetTheme(t)
 }
 
 func option(id, label string, fn func()) ui.Component {
@@ -220,9 +213,25 @@ func appearance() ui.Component {
 			})
 		}
 	}
-	setPrimary := func(c string) func() { return func() { primary = c; applyTheme() } }
-	setRadius := func(r int) func() { return func() { radius = r; applyTheme() } }
-	setDensity := func(d ui.Density) func() { return func() { density = d; applyTheme() } }
+	setPrimary := func(c string) func() {
+		return applyTheme(func(t *ui.Theme) {
+			if c == "" {
+				t.Unset("primary")
+			} else {
+				t.Primary(c)
+			}
+		})
+	}
+	setRadius := func(r int) func() {
+		return applyTheme(func(t *ui.Theme) {
+			if r < 0 {
+				t.Unset("radius-md")
+			} else {
+				t.BorderRadius(r)
+			}
+		})
+	}
+	setDensity := func(d ui.Density) func() { return applyTheme(func(t *ui.Theme) { t.Density(d) }) }
 	setScheme := func(s ui.Scheme) func() { return func() { ui.SetScheme(s) } }
 
 	return ui.Card(
@@ -248,6 +257,7 @@ func appearance() ui.Component {
 			option("radius-16", "Round", setRadius(16)),
 		),
 		row("Density",
+			option("density-auto", "Automatic", setDensity(ui.AutoDensity)),
 			option("density-compact", "Compact", setDensity(ui.Compact)),
 			option("density-standard", "Standard", setDensity(ui.Standard)),
 			option("density-comfortable", "Comfortable", setDensity(ui.Comfortable)),

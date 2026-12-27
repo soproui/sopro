@@ -462,6 +462,8 @@ func gridComponent() ui.Component {
 			"    ui.Spacer(),",
 			`    grid.ColumnChooser("Columns"),`,
 			")",
+			when(!s.rows, " "),
+			when(!s.rows, "customers.Set(nil)        // no rows: the grid shows what Empty holds"),
 		)
 	}
 	three := reactive.NewSignalFunc(all[:3], func(a, b []account) bool { return false })

@@ -22,7 +22,9 @@ func fieldsetPage() ui.Component {
 	container := k.pick("Container", "Fieldset", "FormSection")
 	columns := k.pick("Columns", "1", "2")
 	disabled := k.flag("Disabled (Fieldset)", false)
+	k.only(container, "Fieldset")
 	aside := k.flag("Aside (FormSection)", false)
+	k.only(container, "FormSection")
 	inline := k.flag("Options in a row", true)
 	return component("Fieldset",
 		"A set of controls under one caption, which is read with each of them.",

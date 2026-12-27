@@ -122,6 +122,24 @@ scenario(async () => {
   assert(close(rect(primaryButton).height, 44, 0.1), "comfortable control height");
   q("density-standard").click();
   assert(close(rect(primaryButton).height, 36, 0.1), "standard control height");
+  // Back to the density of the device, from each of the three: the same
+  // theme is changed and applied again, and nothing of the density it had
+  // stays in the document. The other tokens of the theme stay.
+  const fromDevice = matchMedia("(pointer: coarse)").matches ? 44 : 36;
+  const rootStyle = () => document.documentElement.getAttribute("style") || "";
+  q("primary-indigo").click();
+  for (const [name, height] of [["compact", 32], ["standard", 36], ["comfortable", 44]]) {
+    q("density-" + name).click();
+    assert(close(rect(primaryButton).height, height, 0.1), `${name} control height, before going back`);
+    assert(/--sopro-density/.test(rootStyle()), `${name} is written on the document`);
+    q("density-auto").click();
+    assert(close(rect(primaryButton).height, fromDevice, 0.1), `after ${name}, the automatic density is the one of the device: ${rect(primaryButton).height}`);
+    assert(!/--sopro-density|--sopro-control-base/.test(rootStyle()), `after ${name}, no density is left on the document: ${rootStyle()}`);
+    assert(/--sopro-primary:\s*#4f46e5/.test(rootStyle()), `and the color of the theme stays: ${rootStyle()}`);
+  }
+  q("primary-default").click();
+  await eventually(() => equal(style(primaryButton).backgroundColor, "rgb(0, 114, 110)", "primary restored after the densities"));
+  assert(!/--sopro-(density|control-base|primary|radius)/.test(rootStyle()), "a theme with nothing left writes nothing: " + rootStyle());
   equal(window.__marker, 1, "page was never reloaded");
 
   // ---- Dialog: modal, labelled, focus in and back ----

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/soproui/sopro/core"
@@ -25,7 +26,31 @@ type knobs struct {
 	form     *ui.Form
 	sources  []reactive.Source
 	controls []ui.Component
+	// What the property added last takes: when it cannot be used, and a
+	// line under it.
+	disable func(reactive.Value[bool])
+	help    func(string)
+	needs   []need
 }
+
+// need is a property that acts only while another has one of some values.
+type need struct {
+	disable func(reactive.Value[bool])
+	other   *ui.Field[string]
+	values  []string
+}
+
+// only says that the property added last acts only while other has one of
+// the values. Outside them it cannot be changed: a property that would
+// change nothing does not look like one that would.
+func (k *knobs) only(other *ui.Field[string], values ...string) {
+	k.needs = append(k.needs, need{k.disable, other, values})
+}
+
+// note puts a line under the property added last: what it stands for when
+// it is not a property of the component, such as the language of the
+// reader.
+func (k *knobs) note(text string) { k.help(text) }
 
 func newKnobs() *knobs { return &knobs{form: ui.NewForm()} }
 
@@ -33,7 +58,9 @@ func newKnobs() *knobs { return &knobs{form: ui.NewForm()} }
 func (k *knobs) flag(label string, on bool) *ui.Field[bool] {
 	f := ui.NewField(k.form, label, on)
 	k.sources = append(k.sources, f)
-	k.controls = append(k.controls, ui.Switch(f).Label(label))
+	c := ui.Switch(f).Label(label)
+	k.disable, k.help = func(v reactive.Value[bool]) { c.Disabled(v) }, func(t string) { c.Help(t) }
+	k.controls = append(k.controls, c)
 	return f
 }
 
@@ -45,7 +72,9 @@ func (k *knobs) pick(label string, values ...string) *ui.Field[string] {
 		options[i] = ui.Option{Value: v, Label: v}
 	}
 	k.sources = append(k.sources, f)
-	k.controls = append(k.controls, ui.Select(f, options...).Label(label))
+	c := ui.Select(f, options...).Label(label)
+	k.disable, k.help = func(v reactive.Value[bool]) { c.Disabled(v) }, func(t string) { c.Help(t) }
+	k.controls = append(k.controls, c)
 	return f
 }
 
@@ -53,7 +82,9 @@ func (k *knobs) pick(label string, values ...string) *ui.Field[string] {
 func (k *knobs) text(label, initial string) *ui.Field[string] {
 	f := ui.NewField(k.form, label, initial)
 	k.sources = append(k.sources, f)
-	k.controls = append(k.controls, ui.Input(f).Label(label))
+	c := ui.Input(f).Label(label)
+	k.disable, k.help = func(v reactive.Value[bool]) { c.Disabled(v) }, func(t string) { c.Help(t) }
+	k.controls = append(k.controls, c)
 	return f
 }
 
@@ -67,6 +98,9 @@ func playground[T comparable](id string, k *knobs, read func() T, render func(T)
 		state := reactive.NewComputed(sc, read, k.sources...)
 		src := reactive.NewComputed(sc, func() string { return strings.Trim(source(state.Get()), "\n") }, state)
 		panel := html.El("fieldset", html.El("legend", said("Properties"))).Class("doc-knobs")
+		for _, n := range k.needs {
+			n.disable(reactive.NewComputed(sc, func() bool { return !slices.Contains(n.values, n.other.Get()) }, n.other))
+		}
 		for _, c := range k.controls {
 			panel.Add(c)
 		}
