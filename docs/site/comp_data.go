@@ -518,6 +518,35 @@ func Customers() ui.Component {
 					return gridState{layout.Get(), actions.Get(), pinName.Get(), selection.Get(), detail.Get(), sortable.Get(), busy.Get(), rows.Get(), striped.Get(), ruled.Get()}
 				}, render, source),
 		),
+		section("A row with an icon, a title and a line under it",
+			example(
+				ui.Box(ui.DataGrid(three, func(a account) int { return a.ID },
+					ui.GridColumn[account]{ID: "name", Title: "Customer", Cell: func(a account) ui.Component {
+						return ui.HBox(
+							ui.Avatar(a.Name).Size(ui.Small),
+							ui.VBox(ui.Text(a.Name).Bold(), ui.Text(a.Contact).Muted()),
+						).Gap(10).Align(ui.AlignCenter)
+					}},
+					ui.GridColumn[account]{ID: "plan", Title: "Plan", Cell: func(a account) ui.Component {
+						if a.Plan == "Free" {
+							return ui.Badge(a.Plan).Dot()
+						}
+						return ui.Badge(a.Plan).Variant(ui.Success).Dot()
+					}},
+					ui.GridColumn[account]{ID: "city", Title: "City", Cell: text(func(a account) string { return a.City })},
+				).Caption("Customers")).Attr("data-testid", "grid-rich"),
+				`
+ui.GridColumn[Customer]{ID: "name", Title: "Customer", Cell: func(c Customer) ui.Component {
+    return ui.HBox(
+        ui.Avatar(c.Name).Size(ui.Small), // or an icon of ui/icons
+        ui.VBox(ui.Text(c.Name).Bold(), ui.Text(c.Contact).Muted()),
+    ).Gap(10).Align(ui.AlignCenter)
+}},
+ui.GridColumn[Customer]{ID: "plan", Title: "Plan", Cell: func(c Customer) ui.Component {
+    return ui.Badge(c.Plan).Variant(ui.Success).Dot()
+}},`),
+			prose("A cell is any component, so the first column of an administrative list is usually a picture or an icon, the name, and a quieter line under it. The grid sorts, filters and exports by what `Value` returns, not by what the cell draws."),
+		),
 		columnsSection(),
 		section("Properties and methods",
 			api("DataGrid GridEl",

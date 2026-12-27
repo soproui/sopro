@@ -194,6 +194,7 @@ type DialogEl struct {
 	open       *reactive.Signal[bool]
 	title      string
 	body       []Component
+	header     []Component
 	footer     []Component
 	closeLabel string
 	classes    []string  // of the <dialog>, set by Drawer and BottomSheet
@@ -213,7 +214,14 @@ func Dialog(open *reactive.Signal[bool], title string, body ...Component) *Dialo
 	return &DialogEl{open: open, title: title, body: body, closeLabel: locale.Close}
 }
 
-// Footer sets the content of the footer, usually the action buttons.
+// Header sets what the band at the top shows in the place of the title:
+// who a record is, with a picture, a name and a status, for example. The
+// title is then not drawn, and still names the dialog for assistive
+// technology. The close button stays where it is.
+func (d *DialogEl) Header(children ...Component) *DialogEl { d.header = children; return d }
+
+// Footer sets the content of the footer, usually the action buttons. It is
+// a band at the bottom that stays in place while the body scrolls.
 func (d *DialogEl) Footer(children ...Component) *DialogEl { d.footer = children; return d }
 
 // CloseLabel sets the accessible name of the close button (default "Close").
@@ -224,17 +232,20 @@ func (d *DialogEl) CloseLabel(text string) *DialogEl { d.closeLabel = text; retu
 //go:noinline
 func (d *DialogEl) Mount(ctx *core.Context) dom.Node {
 	titleID := NewID("sopro-dialog-title")
-	content := VBox(
-		HBox(
-			html.H2(html.Text(d.title)).ID(titleID).Class("sopro-dialog-title"),
-			Spacer(),
+	var lead Component = html.H2(html.Text(d.title)).ID(titleID).Class("sopro-dialog-title")
+	if len(d.header) > 0 {
+		lead = html.Div(d.header...).Class("sopro-dialog-lead")
+	}
+	content := html.Div(
+		html.Div(
+			lead,
 			IconButton(icons.Close()).Label(d.closeLabel).Variant(Ghost).Size(Small).
 				OnClick(func() { d.open.Set(false) }),
-		).Align(AlignCenter).Gap(8),
-		Box(d.body...).Class("sopro-dialog-body"),
-	).Gap(16).Padding(20)
+		).Class("sopro-dialog-head"),
+		html.Div(d.body...).Class("sopro-dialog-body"),
+	).Class("sopro-dialog-panel")
 	if len(d.footer) > 0 {
-		content.Element().Add(HBox(d.footer...).Gap(8).Justify(JustifyEnd))
+		content.Add(html.Div(d.footer...).Class("sopro-dialog-foot"))
 	}
 
 	var n dom.Node
@@ -245,8 +256,12 @@ func (d *DialogEl) Mount(ctx *core.Context) dom.Node {
 	if d.height != "" {
 		el.Style("--sopro-panel-height", string(d.height))
 	}
+	if len(d.header) > 0 {
+		el.Attr("aria-label", d.title)
+	} else {
+		el.BindAttrWhen("aria-labelledby", titleID, d.open) // the title exists only while open
+	}
 	n = el.
-		BindAttrWhen("aria-labelledby", titleID, d.open). // the title exists only while open
 		On("close", func(dom.Event) {
 			// Escape, or CloseDialog below. The browser tells of a close
 			// later, when the dialog may have been opened again.
@@ -324,6 +339,10 @@ func (d *DrawerEl) Width(l Length) *DrawerEl { d.dialog.width = l; return d }
 // Height sets the height of a drawer on the top or the bottom edge (default
 // 320px). It never exceeds the viewport.
 func (d *DrawerEl) Height(l Length) *DrawerEl { d.dialog.height = l; return d }
+
+// Header sets what the band at the top shows in the place of the title,
+// which still names the drawer for assistive technology.
+func (d *DrawerEl) Header(children ...Component) *DrawerEl { d.dialog.Header(children...); return d }
 
 // Footer sets the content of the footer, usually the action buttons.
 func (d *DrawerEl) Footer(children ...Component) *DrawerEl { d.dialog.Footer(children...); return d }

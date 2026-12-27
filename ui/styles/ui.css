@@ -428,6 +428,13 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   background: color-mix(in srgb, var(--sopro-danger-solid) 84%, #000);
   border-color: transparent;
 }
+/* An outlined button says its intent with a line and a text, and leaves the
+   filled shape to the action that weighs more beside it. */
+.sopro-btn--outlined.sopro-btn--primary { background: var(--sopro-surface); border-color: var(--sopro-primary-border); color: var(--sopro-primary-text); }
+.sopro-btn--outlined.sopro-btn--primary:hover, .sopro-btn--outlined.sopro-btn--primary:active { background: var(--sopro-primary-subtle); border-color: var(--sopro-primary-text); }
+.sopro-btn--outlined.sopro-btn--danger { background: var(--sopro-surface); border-color: var(--sopro-danger-border); color: var(--sopro-danger); }
+.sopro-btn--outlined.sopro-btn--danger:hover, .sopro-btn--outlined.sopro-btn--danger:active { background: var(--sopro-danger-subtle); border-color: var(--sopro-danger); }
+.sopro-btn--outlined:focus-visible { outline-offset: -2px; }
 .sopro-btn--ghost { background: transparent; border-color: transparent; color: var(--sopro-muted); }
 .sopro-btn--ghost:hover { border-color: transparent; color: var(--sopro-foreground); }
 /* The ring of a control is drawn inside its edge, where its border is. Over
@@ -443,6 +450,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   cursor: not-allowed;
 }
 .sopro-btn--primary:disabled { background: var(--sopro-subtle); }
+.sopro-btn--outlined:disabled { background: var(--sopro-disabled-background); border-color: var(--sopro-border); color: var(--sopro-disabled); }
 .sopro-btn--ghost:disabled { background: transparent; border-color: transparent; }
 /* A size is a step of the scale of controls: 4px less, 8px more. */
 .sopro-btn--sm {
@@ -462,6 +470,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   box-sizing: border-box;
   min-width: 24px;
   height: 24px;
@@ -483,6 +492,84 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-badge--success { border-color: var(--sopro-success-border); background: var(--sopro-success-subtle); color: var(--sopro-success); }
 .sopro-badge--warning { border-color: var(--sopro-warning-border); background: var(--sopro-warning-subtle); color: var(--sopro-warning); }
 .sopro-badge--info { border-color: var(--sopro-info-border); background: var(--sopro-info-subtle); color: var(--sopro-info); }
+
+/* ---- Dot ---- */
+/* @when sopro-dot */
+/* A point takes the color of the text it is in, or that of its variant. */
+.sopro-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; color: var(--sopro-neutral); }
+.sopro-badge > .sopro-dot { color: inherit; }
+.sopro-dot--primary { color: var(--sopro-primary-text); }
+.sopro-dot--danger { color: var(--sopro-danger); }
+.sopro-dot--success { color: var(--sopro-success); }
+.sopro-dot--warning { color: var(--sopro-warning); }
+.sopro-dot--info { color: var(--sopro-info); }
+
+/* ---- Chip ---- */
+/* @when sopro-chip */
+.sopro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 24px;
+  padding-inline: 8px;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-md);
+  background: var(--sopro-subtle);
+  font-size: var(--sopro-font-size-sm);
+  font-weight: var(--sopro-font-weight-bold);
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.sopro-chip:has(> .sopro-chip-remove) { padding-inline-end: 2px; }
+.sopro-chip .sopro-icon { width: 14px; height: 14px; }
+.sopro-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sopro-chip-count { color: var(--sopro-muted); font-variant-numeric: tabular-nums; }
+.sopro-chip-count::before { content: "\00b7"; margin-inline-end: 4px; }
+.sopro-chip--primary { border-color: var(--sopro-primary-border); background: var(--sopro-primary-subtle); color: var(--sopro-primary-text); }
+.sopro-chip--danger { border-color: var(--sopro-danger-border); background: var(--sopro-danger-subtle); color: var(--sopro-danger); }
+.sopro-chip--success { border-color: var(--sopro-success-border); background: var(--sopro-success-subtle); color: var(--sopro-success); }
+.sopro-chip--warning { border-color: var(--sopro-warning-border); background: var(--sopro-warning-subtle); color: var(--sopro-warning); }
+.sopro-chip--info { border-color: var(--sopro-info-border); background: var(--sopro-info-subtle); color: var(--sopro-info); }
+:is(.sopro-chip--primary, .sopro-chip--danger, .sopro-chip--success, .sopro-chip--warning, .sopro-chip--info) .sopro-chip-count { color: inherit; }
+/* A chip that is pressed is a button as large as the chip, inside its line. */
+.sopro-chip-face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+  margin-inline: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sopro-chip:has(> .sopro-chip-remove) > .sopro-chip-face { margin-inline-end: 0; padding-inline-end: 2px; }
+.sopro-chip:has(> .sopro-chip-face:hover:enabled) { border-color: var(--sopro-border-strong); background: var(--sopro-surface-hover); }
+.sopro-chip-face:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 1px; }
+.sopro-chip-face:disabled { cursor: not-allowed; }
+.sopro-chip:has(> .sopro-chip-face:disabled) { color: var(--sopro-disabled); opacity: 0.65; }
+.sopro-chip.is-selected, .sopro-chip.is-selected:has(> .sopro-chip-face:hover:enabled) { border-color: var(--sopro-primary-text); background: var(--sopro-primary-subtle); color: var(--sopro-primary-text); }
+.sopro-chip.is-selected .sopro-chip-count { color: inherit; }
+.sopro-chip-remove {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--sopro-radius-sm);
+  background: none;
+  color: var(--sopro-muted);
+  font-size: 0.8em;
+  cursor: pointer;
+}
+.sopro-chip-remove:hover { color: var(--sopro-foreground); }
+.sopro-chip-remove:focus-visible { outline: 2px solid var(--sopro-focus); }
 
 /* ---- Divider ---- */
 /* @when sopro-divider */
@@ -742,7 +829,17 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   box-shadow: var(--sopro-shadow-lg);
 }
 .sopro-dialog::backdrop { background: var(--sopro-overlay, rgb(0 0 0 / 0.45)); }
-.sopro-dialog-title { margin: 0; font-size: var(--sopro-font-size-lg); line-height: 1.5; }
+.sopro-dialog-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--sopro-font-size-lg); line-height: 1.5; }
+/* The title and the actions are bands that stay in place; what is between
+   them scrolls. */
+.sopro-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.sopro-dialog-panel { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.sopro-dialog-head, .sopro-dialog-foot { display: flex; flex: none; align-items: center; gap: 8px; background: var(--sopro-subtle); }
+.sopro-dialog-head { padding-block: 10px; padding-inline: 20px 12px; border-bottom: var(--sopro-border-width) solid var(--sopro-border); }
+.sopro-dialog-head > .sopro-btn { margin-inline-start: auto; }
+.sopro-dialog-lead { display: flex; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; }
+.sopro-dialog-body { flex: 1 1 auto; min-height: 0; padding: 20px; overflow: auto; }
+.sopro-dialog-foot { flex-wrap: wrap; justify-content: flex-end; padding: 12px 20px; border-top: var(--sopro-border-width) solid var(--sopro-border); }
 :root:has(.sopro-dialog[open]) { overflow: hidden; }
 
 /* ---- Drawer ---- */
@@ -763,8 +860,6 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   border-inline: 0 var(--sopro-border-width) solid var(--sopro-border);
   animation-name: sopro-drawer-in-start;
 }
-.sopro-drawer > .sopro-v { box-sizing: border-box; height: 100%; }
-.sopro-drawer .sopro-dialog-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
 @keyframes sopro-drawer-in { from { transform: translateX(100%); } }
 @keyframes sopro-drawer-in-start { from { transform: translateX(-100%); } }
 .sopro-drawer:dir(rtl) { animation-name: sopro-drawer-in-start; }
@@ -802,15 +897,14 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   border-radius: var(--sopro-radius-lg) var(--sopro-radius-lg) 0 0;
   transition: transform var(--sopro-duration);
 }
-.sopro-sheet[open] { display: flex; flex-direction: column; }
-.sopro-sheet > .sopro-v { flex: 0 1 auto; height: auto; min-height: 0; }
+.sopro-sheet > .sopro-dialog-panel { flex: 0 1 auto; }
 .sopro-sheet.is-dragging { transition: none; }
 .sopro-sheet-grip {
   display: flex;
   flex: none;
   justify-content: center;
-  margin-bottom: -12px;
-  padding: 8px 0;
+  padding: 8px 0 0;
+  background: var(--sopro-subtle);
   cursor: grab;
   touch-action: none;
 }
@@ -1247,8 +1341,8 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 /* ---- The area that answers a touch ----
  * What is drawn small stays small, and where controls have the size of a
  * finger it answers on 44px around its center. */
-/* @when sopro-checkbox sopro-radio sopro-sort sopro-chip-remove sopro-group-chip-remove sopro-input-clear sopro-tab-close */
-:is(.sopro-checkbox, .sopro-radio, .sopro-sort, .sopro-chip-remove, .sopro-group-chip-remove, .sopro-input-clear, .sopro-tab-close)::before {
+/* @when sopro-checkbox sopro-radio sopro-sort sopro-chip-remove sopro-chip-face sopro-group-chip-remove sopro-input-clear sopro-tab-close */
+:is(.sopro-checkbox, .sopro-radio, .sopro-sort, .sopro-chip-remove, .sopro-chip-face, .sopro-group-chip-remove, .sopro-input-clear, .sopro-tab-close)::before {
   content: "";
   position: absolute;
   inset: min(0px, calc((100% - var(--sopro-target)) / 2));
@@ -1546,32 +1640,6 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-combo-option.is-active, .sopro-combo-option:hover { background: var(--sopro-surface-hover); }
 .sopro-combo-option[aria-selected="true"] { background: var(--sopro-primary-subtle); color: var(--sopro-primary-text); font-weight: var(--sopro-font-weight-bold); }
 .sopro-combo-empty { color: var(--sopro-muted); }
-.sopro-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  max-width: 100%;
-  box-sizing: border-box;
-  height: 24px;
-  padding-inline: 8px 2px;
-  border: var(--sopro-border-width) solid var(--sopro-border);
-  border-radius: var(--sopro-radius-md);
-  background: var(--sopro-subtle);
-  font-size: var(--sopro-font-size-sm);
-  font-weight: var(--sopro-font-weight-bold);
-}
-.sopro-chip-remove {
-  display: inline-flex;
-  padding: 2px;
-  border: 0;
-  border-radius: var(--sopro-radius-sm);
-  background: none;
-  color: var(--sopro-muted);
-  font-size: 0.8em;
-  cursor: pointer;
-}
-.sopro-chip-remove:hover { color: var(--sopro-foreground); }
-.sopro-chip-remove:focus-visible { outline: 2px solid var(--sopro-focus); }
 
 /* ---- Date picker ---- */
 /* @when sopro-date */

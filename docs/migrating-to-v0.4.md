@@ -54,3 +54,10 @@ v0.4.1 is corrections, and most applications change nothing. What behaves differ
 - **`Calendar` and `DatePicker`:** the arrows skip the days that cannot be picked.
 - **`EditRows`:** `save` receives the values of the columns that are hidden too, and the row as the list has it now.
 - **A build with `pwa.json`** made by v0.4.1 is a different build from the same files built by v0.4.0: a page open during the update is told there is a new version, once.
+
+## From v0.4.1 to v0.4.2
+
+v0.4.2 adds `Chip`, a point of state, outlined buttons and a header of its own in a dialog. Two things an application may have to change:
+
+- **The elements inside a dialog changed.** `Dialog`, `Drawer` and `BottomSheet` now hold `.sopro-dialog-panel`, with `.sopro-dialog-head`, `.sopro-dialog-body` and `.sopro-dialog-foot` in it, and the title and the footer are bands of the subtle color. CSS that reached into a dialog through `.sopro-v` or `.sopro-h`, or that counted on the padding being on the element around everything, must name the new classes. The body has the padding of 20px, and scrolls on its own in a `Dialog` too.
+- **`Badge` returns `*BadgeEl`**, where it returned `*Widget`. Only a variable or a function that named the type changes.

@@ -2,6 +2,24 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
+## v0.4.2 — 2026-12-27
+
+The first of the releases that fill what an administrative product asked of Sopro and did not find: small pieces that many screens use.
+
+### Added
+
+- `Chip`: a short label in a box of its own, with `Variant`, `Icon`, `Count` and `CountOf`. `Selected` makes it a button that turns on and off, `Choice` one of a set of which one is picked, as the filters over a list are, and `OnRemove` gives it a button that takes it away. The chips of `MultiSelect` are drawn by the same styles.
+- `Badge(...).Dot()`: a point of the color of the badge before its text. `Dot(variant)` is the point alone, to mark a state beside the words that say it.
+- `Button(...).Outlined()`: a variant as a line and a text over the surface, for `Primary` and `Danger`. It is how an action that destroys is drawn beside a safer one.
+- `Dialog`, `Drawer` and `BottomSheet` have `Header`: what the band at the top shows in the place of the title, such as a picture, a name and a status. The title then names the dialog for assistive technology and is not drawn.
+- The tutor: a page for `Chip`; in the page of `DataGrid`, a row with a picture, a title and a line under it; and a component is found by its name as written in code, so `/ui/datagrid` and `/library/tree` lead to its page.
+
+### Changed
+
+- A dialog is drawn as the boards of the design draw it: the title and the footer are bands of the subtle color at its edges, and only the body between them scrolls, in a `Dialog` as it already did in a `Drawer`. The elements changed with it: a `<dialog>` holds `.sopro-dialog-panel`, and that holds `.sopro-dialog-head`, `.sopro-dialog-body` and, with a footer, `.sopro-dialog-foot`, in the place of the `VBox` and the `HBox` there were. The padding of 20px is now of the body and comes from the style sheet. CSS of an application that reached into a dialog through `.sopro-v` or `.sopro-h` must name the new classes.
+- `Badge` returns `*BadgeEl`, where it returned `*Widget`. The methods it had are the same; only code that named the type changes.
+- The budget of the tutor is 1500 KB, where it was 1000 KB: the catalog reached it. The budgets of the applications are as they were.
+
 ## v0.4.1 — 2026-12-27
 
 Corrections only: no new component and no new API. An audit of v0.4.0 from outside reproduced 31 defects, with 37 tests. They are fixed here, and each test stays as a regression test (`hardening_test.go` in each package).

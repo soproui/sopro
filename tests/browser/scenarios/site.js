@@ -124,6 +124,76 @@ scenario(async () => {
   drawer.querySelector("button").click();
   assert(!document.querySelector("dialog.sopro-drawer[open]"), "drawer closes");
 
+  // A header of its own: the title is not drawn and still names the drawer;
+  // the head and the foot are bands at its edges, the body between them.
+  q("open-record").click();
+  const record = document.querySelector("dialog.sopro-drawer[open]");
+  assert(record, "the drawer of a record opens");
+  await until(() => Math.abs(record.getBoundingClientRect().right - document.documentElement.clientWidth) < 2, "the slide-in of the record")
+    .catch(() => {});
+  equal(record.getAttribute("aria-label"), "Ana Lima", "a drawer with a header is named by its title");
+  assert(!record.querySelector(".sopro-dialog-title"), "which is not drawn");
+  const band = (cls) => record.querySelector(cls);
+  const head = band(".sopro-dialog-head"), body = band(".sopro-dialog-body"), foot = band(".sopro-dialog-foot");
+  assert(head.querySelector(".sopro-avatar") && head.querySelector(".sopro-badge .sopro-dot") && head.querySelector("button[aria-label]"),
+    "the head holds the header and the close button");
+  const hb = head.getBoundingClientRect(), bb = body.getBoundingClientRect(), fb = foot.getBoundingClientRect();
+  assert(hb.top < 1 && Math.abs(fb.bottom - innerHeight) < 2 && Math.abs(bb.top - hb.bottom) < 1 && Math.abs(bb.bottom - fb.top) < 1,
+    `head, body and foot fill the drawer (${hb.top},${hb.bottom},${bb.bottom},${fb.bottom})`);
+  const ground = (el) => getComputedStyle(el).backgroundColor;
+  assert(ground(head) === ground(foot) && ground(head) !== ground(record), "the head and the foot are bands of another color");
+  const outlined = body.querySelector(".sopro-btn--outlined.sopro-btn--danger");
+  assert(outlined && ground(outlined) === ground(record) && getComputedStyle(outlined).color !== getComputedStyle(body.querySelector(".sopro-btn")).color,
+    "an outlined destructive button is a line and a text over the surface");
+  a11y("drawer with a header");
+  head.querySelector("button[aria-label]").click();
+  assert(!document.querySelector("dialog.sopro-drawer[open]"), "the drawer of a record closes");
+
+  // Chip: one of a set, one that turns on and off, and one that is taken away.
+  navLinkTo("/ui/chip").click();
+  const chips = (id) => [...q(id).querySelectorAll(".sopro-chip")];
+  const pressed = (id) => chips(id).map((c) => c.querySelector("button").getAttribute("aria-pressed")).join();
+  equal(pressed("chip-filters"), "true,false,false,false,false", "the first filter is the one picked");
+  chips("chip-filters")[1].querySelector("button").click();
+  chips("chip-filters")[4].querySelector("button").click();
+  equal(pressed("chip-filters"), "false,true,false,false,true", "a press moves the choice, and turns on the chip that stands alone");
+  assert(q("chip-filters").textContent.includes("Showing: users"), "the value follows the chip");
+  chips("chip-filters")[1].querySelector("button").click();
+  equal(pressed("chip-filters"), "false,true,false,false,true", "the chip picked stays picked");
+  equal(chips("chip-filters")[1].querySelector(".sopro-chip-count").textContent, "14", "a chip shows its count");
+  for (const c of [...chips("chip-basic"), ...chips("chip-filters"), ...chips("chip-remove")]) {
+    equal(Math.round(c.getBoundingClientRect().height), 24, "a chip is 24px tall: " + c.textContent);
+  }
+  const face = chips("chip-filters")[0].querySelector("button").getBoundingClientRect(), whole = chips("chip-filters")[0].getBoundingClientRect();
+  assert(face.width >= whole.width - 3 && face.height >= whole.height - 3, "the button of a chip is as large as the chip");
+  assert(chips("chip-basic")[0].querySelector("svg") && ground(chips("chip-basic")[0]) !== ground(chips("chip-basic")[3]), "a chip takes an icon and the tone of a variant");
+  equal(chips("chip-remove").length, 3, "three chips to take away");
+  const away = chips("chip-remove")[1].querySelector("button");
+  equal(away.getAttribute("aria-label"), "Remove Rui Costa", "the button that removes is named after the chip");
+  away.click();
+  equal(chips("chip-remove").map((c) => c.textContent).join(), "Ana Lima,Lia Prado", "the chip removed is gone");
+  a11y("chips");
+
+  // Badge: a point of its color before the text, and the point alone.
+  navLinkTo("/ui/badge").click();
+  const dots = [...q("badge-dots").querySelectorAll(".sopro-dot")];
+  equal(dots.length, 4, "three badges with a point and a point alone");
+  for (const d of dots) {
+    const r = d.getBoundingClientRect();
+    assert(Math.round(r.width) === 8 && Math.round(r.height) === 8 && d.getAttribute("aria-hidden") === "true", "a point is 8px and is not announced");
+  }
+  equal(ground(dots[0]), getComputedStyle(dots[0].parentElement).color, "the point of a badge has the color of its text");
+  assert(ground(dots[0]) !== ground(dots[1]) && ground(dots[3]) === ground(dots[0]), "and a variant gives it its color");
+  a11y("badges with a point");
+
+  // A component is found by its name as written in code.
+  for (const [named, at] of [["/ui/datagrid", "/ui/grid"], ["/library/tree", "/ui/tree"], ["/ui/commandpalette", "/ui/palette"], ["/library/datagrid", "/ui/grid"]]) {
+    history.pushState(null, "", named);
+    dispatchEvent(new PopStateEvent("popstate"));
+    equal(location.pathname, at, "the address " + named);
+  }
+  assert(q("grid-rich").querySelector(".sopro-avatar") && q("grid-rich").querySelector(".sopro-badge .sopro-dot"), "a cell of a grid is any component");
+
   // Popover: floats next to its button, inside the viewport, and closes on Escape.
   navLinkTo("/ui/popover").click();
   const popButton = document.querySelector("[data-testid=demo] .sopro-popover-trigger");

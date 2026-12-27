@@ -45,7 +45,8 @@ ui.Dialog(open, "Share report",
 		),
 		section("Properties and methods",
 			api("Dialog DialogEl",
-				prop{"Footer(children...)", "A row of actions that stays visible while the body scrolls."},
+				prop{"Header(children...)", "What the band at the top shows in the place of the title, which still names the dialog for assistive technology."},
+				prop{"Footer(children...)", "A band of actions that stays visible while the body scrolls."},
 				prop{"CloseLabel(text)", "The accessible name of the close button, for a language other than English."},
 			),
 		),
@@ -57,7 +58,7 @@ ui.Dialog(open, "Share report",
 }
 
 func drawerPage() ui.Component {
-	drawer := reactive.NewSignal(false)
+	drawer, record := reactive.NewSignal(false), reactive.NewSignal(false)
 	top, bottom := reactive.NewSignal(false), reactive.NewSignal(false)
 	return component("Drawer",
 		"A panel that slides in from an edge of the viewport, for a form or the details of a record.",
@@ -96,6 +97,36 @@ ui.Drawer(open, "Edit customer", form.View(save, fields...)).
 ui.Drawer(open, "Filters", filters).Start() // from the start edge`),
 		),
 		drawerPlayground(),
+		section("A header of its own",
+			example(
+				ui.Box(
+					ui.Button("Open properties").Attr("data-testid", "open-record").OnClick(func() { record.Set(true) }),
+					ui.Drawer(record, "Ana Lima",
+						ui.VBox(
+							ui.HBox(
+								ui.Button("Reset password").Size(ui.Small),
+								ui.Button("Disable").Variant(ui.Danger).Outlined().Size(ui.Small),
+							).Gap(8).Wrap(),
+							ui.Text("The details of the record go here, in tabs or in a form."),
+						).Gap(16),
+					).Header(
+						ui.Avatar("Ana Lima"),
+						ui.VBox(ui.Text("Ana Lima").Bold(), ui.Text("ana.lima").Muted()),
+						ui.Badge("Active").Variant(ui.Success).Dot(),
+					).Footer(
+						ui.Button("Close").OnClick(func() { record.Set(false) }),
+					),
+				),
+				`
+ui.Drawer(open, "Ana Lima", details).
+    Header(
+        ui.Avatar("Ana Lima"),
+        ui.VBox(ui.Text("Ana Lima").Bold(), ui.Text("ana.lima").Muted()),
+        ui.Badge("Active").Variant(ui.Success).Dot(),
+    ).
+    Footer(ui.Button("Close").OnClick(func() { open.Set(false) }))`),
+			prose("`Header` takes the place of the title in the band at the top, beside the close button. The title is not drawn then, and is still what a screen reader says when the drawer opens. The header and the footer stay in place while the body scrolls."),
+		),
 		section("A drawer on any edge",
 			example(
 				ui.HBox(
@@ -122,7 +153,8 @@ ui.Drawer(open, "Edit customer", form).Width(ui.Px(480))`),
 				prop{"Top() / Bottom()", "From the top or the bottom edge, as wide as the viewport."},
 				prop{"Width(length)", "The width on a side edge (default 420px)."},
 				prop{"Height(length)", "The height on the top or the bottom edge (default 320px)."},
-				prop{"Footer(children...)", "A row of actions that stays visible while the body scrolls."},
+				prop{"Header(children...)", "What the band at the top shows in the place of the title, which still names the drawer for assistive technology."},
+				prop{"Footer(children...)", "A band of actions that stays visible while the body scrolls."},
 				prop{"CloseLabel(text)", "The accessible name of the close button, for a language other than English."},
 			),
 		),
@@ -361,7 +393,8 @@ ui.BottomSheet(open, "Share report",
 			api("BottomSheet SheetEl",
 				prop{"BottomSheet(open, title, body...)", "A sheet shown while `open` is true."},
 				prop{"Height(length)", "The height (default: that of the content, up to most of the viewport)."},
-				prop{"Footer(children...)", "A row of actions that stays visible while the body scrolls."},
+				prop{"Header(children...)", "What the band at the top shows in the place of the title, which still names the sheet for assistive technology."},
+				prop{"Footer(children...)", "A band of actions that stays visible while the body scrolls."},
 				prop{"CloseLabel(text)", "The name of the close button for assistive technology."},
 			),
 		),

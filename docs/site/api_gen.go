@@ -37,7 +37,15 @@ var apiOf = map[string]apiEntry{
 		{"Class", "Class(names ...string) *AvatarEl", "Class adds CSS classes.", false},
 	}},
 	"Badge": {function: true, members: []member{
-		{"Badge", "Badge(text string) *Widget", "", false},
+		{"Badge", "Badge(text string) *BadgeEl", "", false},
+	}},
+	"BadgeEl": {members: []member{
+		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
+		{"Variant", "Variant(v Variant) *BadgeEl", "Variant sets the visual intent.", false},
+		{"Size", "Size(s Size) *BadgeEl", "Size sets the scale.", false},
+		{"Dot", "Dot() *BadgeEl", "", false},
+		{"Class", "Class(names ...string) *BadgeEl", "Class adds CSS classes.", false},
+		{"Attr", "Attr(name, value string) *BadgeEl", "Attr sets an attribute.", false},
 	}},
 	"BellEl": {members: []member{
 		{"OnClick", "OnClick(handler func()) *BellEl", "OnClick sets the function called when the bell is activated.", true},
@@ -68,6 +76,7 @@ var apiOf = map[string]apiEntry{
 		{"Disabled", "Disabled(v reactive.Value[bool]) *ButtonEl", "Disabled disables the button while v is true.", false},
 		{"Variant", "Variant(v Variant) *ButtonEl", "Variant sets the visual intent.", false},
 		{"Size", "Size(s Size) *ButtonEl", "Size sets the scale.", false},
+		{"Outlined", "Outlined() *ButtonEl", "Outlined draws the button of a variant as a line and a text of its color over the surface, instead of a filled shape.", false},
 		{"Icon", "Icon(icon Component) *ButtonEl", "Icon shows an icon before the label.", false},
 		{"Label", "Label(text string) *ButtonEl", "Label sets the accessible name, also shown as a tooltip.", false},
 		{"BorderRadius", "BorderRadius(px int) *ButtonEl", "BorderRadius overrides the corner radius of this button, in pixels.", false},
@@ -104,6 +113,21 @@ var apiOf = map[string]apiEntry{
 	}},
 	"CheckboxGroup": {function: true, members: []member{
 		{"CheckboxGroup", "CheckboxGroup(f *Field[[]string], options ...Option) *CheckGroupEl", "CheckboxGroup returns a set of checkboxes bound to a list: the field holds the Values of the checked options, in the order of the options.", false},
+	}},
+	"Chip": {function: true, members: []member{
+		{"Chip", "Chip(label string) *ChipEl", "Chip returns a short label in a box of its own: a kind, a permission, a filter, something picked.", false},
+	}},
+	"ChipEl": {members: []member{
+		{"Variant", "Variant(v Variant) *ChipEl", "Variant sets the color of the chip: the tone of a status over a background that is almost the surface.", false},
+		{"Icon", "Icon(icon Component) *ChipEl", "Icon shows an icon before the label.", false},
+		{"Count", "Count(n int) *ChipEl", "Count shows a number after the label, such as how many rows a filter leaves.", false},
+		{"CountOf", "CountOf(n reactive.Value[int]) *ChipEl", "CountOf is Count with a number that changes.", false},
+		{"Selected", "Selected(on *reactive.Signal[bool]) *ChipEl", "Selected makes the chip a button that turns on and off: a press inverts on, and the chip is drawn selected while on is true.", false},
+		{"Choice", "Choice(value *reactive.Signal[string], id string) *ChipEl", "Choice makes the chip one of a few among which one is picked: a press sets value to id, and the chip is drawn selected while value is id.", false},
+		{"OnClick", "OnClick(fn func()) *ChipEl", "OnClick makes the chip a button and sets the function called when it is pressed.", true},
+		{"OnRemove", "OnRemove(fn func()) *ChipEl", "OnRemove gives the chip a button that takes it away, and sets the function it calls.", true},
+		{"Disabled", "Disabled(v reactive.Value[bool]) *ChipEl", "Disabled makes a chip that is a button refuse a press while v is true.", false},
+		{"Class", "Class(names ...string) *ChipEl", "Class adds CSS classes.", false},
 	}},
 	"CloseTab": {function: true, members: []member{
 		{"CloseTab", "CloseTab(tabs *reactive.Signal[[]Tab], selected *reactive.Signal[string], id string)", "CloseTab removes the tab from the list.", false},
@@ -232,11 +256,15 @@ var apiOf = map[string]apiEntry{
 		{"Dialog", "Dialog(open *reactive.Signal[bool], title string, body ...Component) *DialogEl", "Dialog returns a modal dialog shown while open is true.", false},
 	}},
 	"DialogEl": {members: []member{
+		{"Header", "Header(children ...Component) *DialogEl", "", false},
 		{"Footer", "Footer(children ...Component) *DialogEl", "", false},
 		{"CloseLabel", "CloseLabel(text string) *DialogEl", "", false},
 	}},
 	"Divider": {function: true, members: []member{
 		{"Divider", "Divider() *Widget", "Divider returns a horizontal rule between sections.", false},
+	}},
+	"Dot": {function: true, members: []member{
+		{"Dot", "Dot(v Variant) *Widget", "", false},
 	}},
 	"DownloadCSV": {function: true, members: []member{
 		{"DownloadCSV", "DownloadCSV(name, csv string)", "", false},
@@ -250,6 +278,7 @@ var apiOf = map[string]apiEntry{
 		{"Bottom", "Bottom() *DrawerEl", "Bottom makes the drawer come up from the bottom edge, as wide as the viewport.", false},
 		{"Width", "Width(l Length) *DrawerEl", "", false},
 		{"Height", "Height(l Length) *DrawerEl", "", false},
+		{"Header", "Header(children ...Component) *DrawerEl", "", false},
 		{"Footer", "Footer(children ...Component) *DrawerEl", "", false},
 		{"CloseLabel", "CloseLabel(text string) *DrawerEl", "", false},
 	}},
@@ -640,6 +669,7 @@ var apiOf = map[string]apiEntry{
 	}},
 	"SheetEl": {members: []member{
 		{"Height", "Height(l Length) *SheetEl", "", false},
+		{"Header", "Header(children ...Component) *SheetEl", "", false},
 		{"Footer", "Footer(children ...Component) *SheetEl", "", false},
 		{"CloseLabel", "CloseLabel(text string) *SheetEl", "", false},
 	}},

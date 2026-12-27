@@ -32,8 +32,8 @@ This is the list to read before deciding to build something with Sopro. The mile
 
 The identity of `docs/design-system` is in the default theme. What differs from its boards, and what was not checked:
 
-- **A dialog has no bands.** The master draws the title of a dialog and its actions on bands of the subtle color. `Dialog` has a title and a body and no element for a header or a footer, so the bands are not drawn.
-- **A badge has no dot, and there is no outlined destructive button.** The boards draw both; neither is a component or a variant yet.
+- **`Outlined` is of two variants.** A button is outlined as `Primary` or as `Danger`, which are the two the boards draw; with another variant, or with none, `Outlined` changes nothing.
+- **A chip is 24px tall on every screen.** Where controls have the size of a finger, a chip that is pressed answers on 44px around its center and is still drawn at 24px, so two rows of chips one right under the other share part of that area.
 - **The label of a field is 14px.** The masters of the library draw it at 12px; the text of the specification says the Action style (14/20, 600), and the text wins.
 - **The focus ring of the primary button is outside it.** It is drawn inside, in a color that cannot be told from the button; it stands 1px outside instead. Every other ring is inside the edge, as drawn.
 - **A stylesheet that changes `--sopro-primary` keeps the shades of the default color.** Only a theme written on an element (`ui.SetTheme`, `Layout.Theme`) has its shades computed. See the migration guide.

@@ -3,9 +3,11 @@
 package main
 
 import (
+	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/internal/num"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
+	"github.com/soproui/sopro/ui/icons"
 )
 
 // The pages of what shows status and identity.
@@ -50,12 +52,119 @@ func badgePage() ui.Component {
 ui.Badge("active").Variant(ui.Success)
 ui.Badge("pro")`, "ui")),
 		),
+		section("A point of state",
+			example(
+				ui.VBox(
+					ui.HBox(ui.Badge("Running").Variant(ui.Success).Dot(), ui.Badge("Stopped").Variant(ui.Danger).Dot(), ui.Badge("Unknown").Dot()).Gap(8).Wrap(),
+					ui.HBox(ui.Dot(ui.Success), ui.Text("File service").Bold(), ui.Text("running").Muted()).Gap(8).Align(ui.AlignCenter),
+				).Gap(12).Attr("data-testid", "badge-dots"),
+				imported(`
+ui.Badge("Running").Variant(ui.Success).Dot()
+ui.Badge("Stopped").Variant(ui.Danger).Dot()
+ui.Badge("Unknown").Dot()
+
+// The point alone, beside the words that say the state.
+ui.HBox(ui.Dot(ui.Success), ui.Text("File service").Bold(), ui.Text("running").Muted()).
+    Gap(8).Align(ui.AlignCenter)`, "ui")),
+			prose("A point is not announced to a screen reader, and a color alone says nothing to who does not tell colors apart: write the state beside it."),
+		),
 		section("Properties and methods",
-			api("Badge Widget",
+			api("Badge BadgeEl Dot",
 				prop{"Badge(text).Variant(v)", "A short status. Without a variant it is neutral."},
+				prop{"Dot()", "A point of the color of the badge before its text."},
+				prop{"Dot(v)", "The point alone, of the color of a variant; `\"\"` gives a neutral one."},
 			),
 		),
-		section("Related components", related("alert", "avatar", "card")),
+		section("Related components", related("chip", "alert", "avatar", "card")),
+	)
+}
+
+func chipPage() ui.Component {
+	kind := reactive.NewSignal("all")
+	system := reactive.NewSignal(false)
+	people := reactive.NewSignalFunc([]string{"Ana Lima", "Rui Costa", "Lia Prado"}, func(a, b []string) bool { return false })
+	counts := map[string]int{"all": 27, "users": 14, "groups": 13, "computers": 0}
+	return component("Chip",
+		"A short label in a box of its own, which may carry an icon and a count, be pressed as a filter and be taken away.",
+		section("Basic usage",
+			example(
+				ui.HBox(
+					ui.Chip("Read and write").Variant(ui.Success).Icon(icons.Pencil()),
+					ui.Chip("Read only").Variant(ui.Warning),
+					ui.Chip("Domain Users").Icon(icons.Users()),
+					ui.Chip("System"),
+				).Gap(8).Wrap().Attr("data-testid", "chip-basic"),
+				imported(`
+ui.Chip("Read and write").Variant(ui.Success).Icon(icons.Pencil())
+ui.Chip("Read only").Variant(ui.Warning)
+ui.Chip("Domain Users").Icon(icons.Users())
+ui.Chip("System")`, "ui", "ui/icons")),
+			prose("Use a `Badge` for a status said in one word or for a count on its own, and a chip for what has an icon, a count beside a name, or answers a press."),
+		),
+		section("Filters with a count",
+			example(
+				ui.VBox(
+					ui.HBox(
+						ui.Chip("All").Count(counts["all"]).Choice(kind, "all"),
+						ui.Chip("Users").Count(counts["users"]).Choice(kind, "users"),
+						ui.Chip("Groups").Count(counts["groups"]).Choice(kind, "groups"),
+						ui.Chip("Computers").Count(counts["computers"]).Choice(kind, "computers"),
+						ui.Chip("System objects").Selected(system),
+					).Gap(8).Wrap(),
+					ui.TextFunc(kind, func(k string) string { return "Showing: " + k }).Muted(),
+				).Gap(12).Attr("data-testid", "chip-filters"),
+				imported(`
+kind := reactive.NewSignal("all")   // one of a few
+system := reactive.NewSignal(false) // on or off
+
+ui.HBox(
+    ui.Chip("All").Count(27).Choice(kind, "all"),
+    ui.Chip("Users").Count(14).Choice(kind, "users"),
+    ui.Chip("Groups").Count(13).Choice(kind, "groups"),
+    ui.Chip("Computers").Count(0).Choice(kind, "computers"),
+    ui.Chip("System objects").Selected(system),
+).Gap(8).Wrap()`, "reactive", "ui")),
+			prose("Chips given the same value with `Choice` are a set of which one is picked: a press on another moves the choice, a press on the one picked leaves it. `Selected` is a chip that turns on and off by itself. `CountOf` takes a number that changes, such as how many rows each filter leaves."),
+		),
+		section("A chip that is taken away",
+			example(
+				ui.HBox(core.For(people, func(p string) string { return p }, func(p string) core.Component {
+					return ui.Chip(p).OnRemove(func() {
+						var rest []string
+						for _, other := range people.Get() {
+							if other != p {
+								rest = append(rest, other)
+							}
+						}
+						people.Set(rest)
+					})
+				})).Gap(8).Wrap().Attr("data-testid", "chip-remove"),
+				imported(`
+core.For(people, func(p string) string { return p }, func(p string) core.Component {
+    return ui.Chip(p).OnRemove(func() { people.Set(without(people.Get(), p)) })
+})`, "core", "ui")),
+			prose("The chip does not remove itself: `OnRemove` is told, and the list the chips are drawn from is what changes."),
+		),
+		section("Properties and methods",
+			api("Chip ChipEl",
+				prop{"Variant(v)", "The tone of a status. Without one the chip is neutral."},
+				prop{"Icon(icon)", "An icon before the label."},
+				prop{"Count(n), CountOf(v)", "A number after the label, fixed or following a value."},
+				prop{"Selected(on)", "A button that turns on and off."},
+				prop{"Choice(value, id)", "One of a set: selected while `value` is `id`."},
+				prop{"Disabled(v)", "A chip that is a button refuses a press while `v` is true."},
+			),
+		),
+		section("Events",
+			events("ChipEl",
+				prop{"OnClick(fn)", "Makes the chip a button. With `Selected` or `Choice`, called after the value changed."},
+				prop{"OnRemove(fn)", "Shows a button that takes the chip away, and is what it calls."},
+			),
+		),
+		section("Keyboard and accessibility",
+			prose("A chip that is pressed is a native button with `aria-pressed`, reached with Tab and pressed with Enter or Space; on a touch screen it answers on 44px around its center. The button that removes is named after the chip: \"Remove Ana Lima\"."),
+		),
+		section("Related components", related("badge", "multi-select", "switch")),
 	)
 }
 

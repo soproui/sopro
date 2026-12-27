@@ -164,6 +164,12 @@ func (b *ButtonEl) Variant(v Variant) *ButtonEl { return b.Class(b.base + "--" +
 // Size sets the scale.
 func (b *ButtonEl) Size(s Size) *ButtonEl { return b.Class(b.base + "--" + string(s)) }
 
+// Outlined draws the button of a variant as a line and a text of its color
+// over the surface, instead of a filled shape. Use it for an action that
+// destroys beside one that is safer, so that the two are told apart and the
+// safer one weighs more.
+func (b *ButtonEl) Outlined() *ButtonEl { return b.Class(b.base + "--outlined") }
+
 // Icon shows an icon before the label.
 func (b *ButtonEl) Icon(icon Component) *ButtonEl { b.el.Prepend(icon); return b }
 
@@ -186,8 +192,8 @@ func (b *ButtonEl) Class(names ...string) *ButtonEl { b.el.Class(names...); retu
 // Attr sets an attribute.
 func (b *ButtonEl) Attr(name, value string) *ButtonEl { b.el.Attr(name, value); return b }
 
-// Widget is a simple styled element: the result of Badge, Divider, Alert
-// and Spinner.
+// Widget is a simple styled element: the result of Divider, Alert, Spinner
+// and Dot.
 type Widget struct {
 	el   *html.Element
 	base string
@@ -213,9 +219,51 @@ func (w *Widget) Class(names ...string) *Widget { w.el.Class(names...); return w
 // Attr sets an attribute.
 func (w *Widget) Attr(name, value string) *Widget { w.el.Attr(name, value); return w }
 
+// BadgeEl is the result of Badge.
+type BadgeEl struct{ el *html.Element }
+
 // Badge returns a small label for a count or status.
-func Badge(text string) *Widget {
-	return &Widget{html.Span(html.Text(text)).Class("sopro-badge"), "sopro-badge"}
+func Badge(text string) *BadgeEl {
+	return &BadgeEl{html.Span(html.Text(text)).Class("sopro-badge")}
+}
+
+// Mount implements Component.
+//
+//go:noinline
+func (b *BadgeEl) Mount(ctx *core.Context) dom.Node { return b.el.Mount(ctx) }
+
+// Element returns the underlying element, as an escape hatch.
+func (b *BadgeEl) Element() *html.Element { return b.el }
+
+// Variant sets the visual intent.
+func (b *BadgeEl) Variant(v Variant) *BadgeEl { return b.Class("sopro-badge--" + string(v)) }
+
+// Size sets the scale.
+func (b *BadgeEl) Size(s Size) *BadgeEl { return b.Class("sopro-badge--" + string(s)) }
+
+// Dot shows a point of the color of the badge before its text, as the
+// state of a service or of an account is usually marked.
+func (b *BadgeEl) Dot() *BadgeEl {
+	b.el.Prepend(html.Span().Class("sopro-dot").Attr("aria-hidden", "true"))
+	return b
+}
+
+// Class adds CSS classes.
+func (b *BadgeEl) Class(names ...string) *BadgeEl { b.el.Class(names...); return b }
+
+// Attr sets an attribute.
+func (b *BadgeEl) Attr(name, value string) *BadgeEl { b.el.Attr(name, value); return b }
+
+// Dot returns a point of the color of a variant, to mark a state beside the
+// words that say it. It is not announced: a color alone says nothing to
+// who does not see it, so the state must also be written. An empty variant
+// gives a neutral point.
+func Dot(v Variant) *Widget {
+	w := &Widget{html.Span().Class("sopro-dot").Attr("aria-hidden", "true"), "sopro-dot"}
+	if v != "" {
+		w.Variant(v)
+	}
+	return w
 }
 
 // Divider returns a horizontal rule between sections.

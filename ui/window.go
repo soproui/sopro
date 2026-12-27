@@ -63,6 +63,10 @@ func BottomSheet(open *reactive.Signal[bool], title string, body ...Component) *
 // the viewport.
 func (s *SheetEl) Height(l Length) *SheetEl { s.dialog.height = l; return s }
 
+// Header sets what the band at the top shows in the place of the title,
+// which still names the sheet for assistive technology.
+func (s *SheetEl) Header(children ...Component) *SheetEl { s.dialog.Header(children...); return s }
+
 // Footer sets the content of the footer, usually the action buttons.
 func (s *SheetEl) Footer(children ...Component) *SheetEl { s.dialog.Footer(children...); return s }
 

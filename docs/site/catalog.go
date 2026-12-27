@@ -162,6 +162,8 @@ var catalog = []part{
 		{id: "card", path: "/ui/card", title: "Card", summary: "A surface with a border, for what belongs together.", render: cardPage, category: "display"},
 		{id: "badge", path: "/ui/badge", title: "Badge", summary: "A small label for a status or a count.", render: badgePage, category: "display",
 			preview: func() ui.Component { return ui.Badge("active").Variant(ui.Success) }},
+		{id: "chip", path: "/ui/chip", title: "Chip", summary: "A short label with an icon or a count, that may be pressed as a filter.", render: chipPage, category: "display",
+			preview: func() ui.Component { return ui.Chip("Users").Count(14) }},
 		{id: "avatar", path: "/ui/avatar", title: "Avatar", summary: "A person, by initials or by a picture.", render: avatarPage, category: "display",
 			preview: func() ui.Component { return ui.Avatar("Ana Lima") }},
 		{id: "spinner", path: "/ui/spinner", title: "Spinner", summary: "A sign that work is going on.", render: spinnerPage, category: "display",
@@ -308,6 +310,7 @@ var (
 	pages  []entry
 	partOf = map[string]*part{} // by the path of a page
 	parts  []part
+	byName [][2]string // an address by the name of a component, and where it leads
 )
 
 // loadCatalog fills what is derived from the catalog and stops the program,
@@ -321,6 +324,7 @@ func loadCatalog() {
 		}
 		seen[kind+key] = by
 	}
+	var named []entry
 	for i := range parts {
 		p := &parts[i]
 		if p.id == "library" {
@@ -348,6 +352,9 @@ func loadCatalog() {
 			for _, old := range e.old {
 				claim("address ", old, e.title)
 			}
+			if p.id == "library" && e.category != "" {
+				named = append(named, e)
+			}
 			if p.id == "library" && e.category == "" && e.path != "/library" {
 				panic("site: the page " + e.title + " of the library has no category")
 			}
@@ -356,6 +363,17 @@ func loadCatalog() {
 			}
 			pages = append(pages, e)
 			partOf[e.path] = p
+		}
+	}
+	// A component is also found by its name, as written in code, and under
+	// the address of the library: /ui/datagrid and /library/grid lead to
+	// /ui/grid. An address that a page already has is left to that page.
+	for _, e := range named {
+		for _, also := range []string{"/ui/" + strings.ToLower(e.title), "/library/" + strings.ToLower(e.title), "/library/" + e.id} {
+			if _, taken := seen["address "+also]; !taken {
+				seen["address "+also] = e.title
+				byName = append(byName, [2]string{also, e.path})
+			}
 		}
 	}
 }
@@ -369,6 +387,9 @@ func routes() []router.RouteDef {
 		for _, old := range e.old {
 			out = append(out, router.Redirect(old, e.path))
 		}
+	}
+	for _, n := range byName {
+		out = append(out, router.Redirect(n[0], n[1]))
 	}
 	return out
 }

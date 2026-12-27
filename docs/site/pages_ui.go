@@ -86,8 +86,22 @@ ui.IconButton(icons.Trash()).Label("Delete") // Label is the accessible name
 ui.Button("Save").Disabled(busy)             // busy is a reactive.Value[bool]`),
 			prose("An icon button has no text, so `Label` is required: it becomes the accessible name and the tooltip."),
 		),
+		section("Outlined",
+			example(
+				ui.HBox(
+					ui.Button("Schedule restart").Variant(ui.Primary),
+					ui.Button("Restart now").Variant(ui.Danger).Outlined(),
+					ui.Button("Details").Variant(ui.Primary).Outlined(),
+				).Gap(8).Wrap().Align(ui.AlignCenter).Attr("data-testid", "button-outlined"),
+				`
+ui.Button("Schedule restart").Variant(ui.Primary)
+ui.Button("Restart now").Variant(ui.Danger).Outlined()
+ui.Button("Details").Variant(ui.Primary).Outlined()`),
+			prose("An outlined button says its intent with a line and a text of its color. Put the action that destroys in it when a safer one is beside it, so that the safer one weighs more."),
+		),
 		section("Properties and methods",
 			api("Button IconButton ButtonEl",
+				prop{"Outlined()", "The variant as a line and a text over the surface, instead of a filled shape. For `ui.Primary` and `ui.Danger`."},
 				prop{"Variant(v)", "`ui.Primary` for the main action of a page, `ui.Danger` for what destroys something, `ui.Ghost` for actions that should not draw attention."},
 				prop{"Size(s)", "`ui.Small` or `ui.Large`. The default follows the density of the theme."},
 				prop{"Icon(icon)", "An icon before the label, from `ui/icons` or any component."},
