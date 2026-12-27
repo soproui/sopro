@@ -24,8 +24,8 @@ type ColorPickerEl struct {
 // one click. The color is a signal that holds it as #rrggbb, and follows
 // every movement, so what is painted with it changes while one chooses.
 //
-//	brand := reactive.NewSignal("#0f766e")
-//	ui.ColorPicker(brand).Label("Brand color").Swatches("#0f766e", "#1d4ed8", "#b91c1c")
+//	brand := reactive.NewSignal("#00726e")
+//	ui.ColorPicker(brand).Label("Brand color").Swatches("#00726e", "#1d4ed8", "#b91c1c")
 //
 // It is a panel; put it in a Popover to open it from a button.
 func ColorPicker(value *reactive.Signal[string]) *ColorPickerEl {

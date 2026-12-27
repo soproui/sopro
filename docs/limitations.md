@@ -28,6 +28,20 @@ This is the list to read before deciding to build something with Sopro. The mile
 
 - A browser may refuse to change the address: Safari does after a hundred changes in thirty seconds. The application goes on and the address bar stays behind until the next change that is accepted; a reload in between opens the older address.
 
+## Visual identity
+
+The identity of `docs/design-system` is in the default theme. What differs from its boards, and what was not checked:
+
+- **A dialog has no bands.** The master draws the title of a dialog and its actions on bands of the subtle color. `Dialog` has a title and a body and no element for a header or a footer, so the bands are not drawn.
+- **A badge has no dot, and there is no outlined destructive button.** The boards draw both; neither is a component or a variant yet.
+- **The label of a field is 14px.** The masters of the library draw it at 12px; the text of the specification says the Action style (14/20, 600), and the text wins.
+- **The focus ring of the primary button is outside it.** It is drawn inside, in a color that cannot be told from the button; it stands 1px outside instead. Every other ring is inside the edge, as drawn.
+- **A stylesheet that changes `--sopro-primary` keeps the shades of the default color.** Only a theme written on an element (`ui.SetTheme`, `Layout.Theme`) has its shades computed. See the migration guide.
+- **The shades of a custom color need `color-mix`**, which the browsers of 2023 on have. The default theme does not use it for its colors.
+- **Inter is not shipped.** The boards are drawn in Inter; an application shows the system font unless Inter is installed, and widths differ by a few pixels.
+- **Looked at in one browser.** The pages of the tutor were looked at in Chrome, light and dark, at desktop width and in frames of 320 and 390px. Firefox and Safari ran the automated scenarios, which measure sizes, contrast and overflow, and nobody looked at them. The widths of 768 to 1920px were not each looked at.
+- **The compositions are not examples.** The orders screen, the customer form and the other compositions of the boards show how screens are assembled; no example reproduces them. The Kanban, the calendar of events, the carousel, the sign-in screens and the lock of a screen without connection are proposals and were not built.
+
 ## Components
 
 - `DataGrid`: no grouping, and no export other than CSV.

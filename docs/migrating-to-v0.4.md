@@ -4,7 +4,12 @@ What an application written for v0.3.0 has to know when it moves to v0.4. Nothin
 
 ## What looks different without any change
 
-- **The default theme.** Cooler neutral colors in both schemes, corners of 4px where they were 8px, rows of tables 4px shorter. The primary color is the same. To keep the look of before, set `--sopro-radius-md: 8px` and the colors the application had, in its stylesheet or with `ui.SetTheme`.
+- **The default theme.** v0.4 has a visual identity of its own. The primary color is Sopro Teal (`#00726e`, and `#007a75` in the dark scheme) where it was `#0f766e`; the neutral colors are cooler in both schemes; corners are 4px for controls and 6px for cards and panels where they were 8px; cards have no shadow; badges are 24px tall with corners of 4px, a tint and a border, where they were filled pills; a disabled control is faded to 65% over a flat background. To keep a color of before, set it in the stylesheet of the application or with `ui.SetTheme`.
+- **`ui.Comfortable` is 44px.** The densities are named by the height of a control of one line: `ui.Compact` 32px (it was 30.6), the new `ui.Standard` 36px, `ui.Comfortable` 44px (it was 36) and `ui.Spacious`, kept as a name for it (it was 41.4). An application that called `Density(ui.Comfortable)` to say "the default" now calls `Density(ui.Standard)`, or nothing.
+- **A screen that is touched gets controls of 44px** when the application chooses no density (`@media (pointer: coarse)`); the space between things does not change. Choosing a density turns this off.
+- **Rows of data.** A row of a `Table` or a `DataGrid` is 44px tall, and 36px with `ui.Compact`; it grows with what it holds. Their titles are 12px, in the muted color, on a band.
+- **The admin kit.** The sidebar is 210px wide (it was 240; `Sidebar.Width` still sets it) on the background color, the app bar is 60px tall and 56px below 768px, the content is on the surface color with a padding of 24px and 16px, and the current item of the navigation has a tint and a line of 3px.
+- **Tabs, the stepper, alerts.** The current tab has a line of 3px; the marks of a stepper are squares of 24px; an alert is a tint with a line of its tone and no outline.
 - **`DataGrid`.** It has a frame, a solid band of titles, a line between columns and a mark on every title that sorts. Two properties tune it: `--sopro-datagrid-head` and `--sopro-datagrid-line`.
 - **`Table`.** Its titles are in the text color and the weight of a heading.
 - **`admin.NavGroup`.** Its items hang from a guide line, and an item with no icon no longer shows its first letter inside a group.
@@ -17,6 +22,15 @@ What an application written for v0.3.0 has to know when it moves to v0.4. Nothin
 - **An application that fails to start** shows a sentence and a button to try again where it showed a blank page. An application that drew its own message for that case over the page should look at the two together.
 - **Tests that wait for the application.** `core.Mount` tells the page that the application is on it: `document.documentElement.dataset.soproBoot` is `ready`, and the event `sopro:boot` says so. This is steadier than waiting for an element.
 - **Hosts with a strict list of files.** A build of an application with a `pwa.json` writes `manifest.webmanifest` and `sw.js` at the root of the output; `sw.js` has to be served from there, without a long cache, and `sopro audit` knows both. An application without a `pwa.json` gets neither.
+
+## Colors of the application
+
+Every `--sopro-*` property of v0.3 is still there and means the same. The identity adds shades with names of their own: `--sopro-primary-hover`, `-active`, `-subtle`, `-selected`, `-border` and `-text`; `--sopro-surface-hover` and `--sopro-surface-muted`; `--sopro-border-muted` and `--sopro-border-strong`; `--sopro-placeholder`, `--sopro-disabled` and `--sopro-disabled-background`; `--sopro-neutral` and `--sopro-neutral-subtle`; `--sopro-danger-solid`; and a `-subtle` and a `-border` for `danger`, `success`, `warning` and `info`.
+
+- **A theme set from Go** (`ui.SetTheme`, `Layout.Theme`) needs nothing: the shades of a color it sets are computed where the theme is applied.
+- **A stylesheet that sets `--sopro-primary` on `:root`** keeps the shades of Sopro Teal for the states, because the stylesheet of the framework cannot know the color changed. Set beside it the ones the application shows, at least `--sopro-primary-hover`, `--sopro-primary-active`, `--sopro-primary-text`, `--sopro-primary-subtle`, `--sopro-primary-selected` and `--sopro-primary-border`, or set the color with `ui.SetTheme`.
+- **Text in the brand color** (links, the current tab, the focus ring) uses `--sopro-primary-text`, which is read over both schemes, and not `--sopro-primary`, which is the fill of a button.
+- **`--sopro-danger`, `--sopro-success`, `--sopro-warning` and `--sopro-info`** are colors of text and of lines. The background of a destructive button is `--sopro-danger-solid`.
 
 ## What costs more
 

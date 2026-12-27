@@ -106,7 +106,10 @@ scenario(async () => {
   });
   await a11ySettled("indigo primary");
   q("primary-default").click();
-  await eventually(() => equal(style(primaryButton).backgroundColor, "rgb(0, 114, 110)", "primary restored"));
+  await eventually(() => {
+    equal(style(primaryButton).backgroundColor, "rgb(0, 114, 110)", "primary restored");
+    equal(style(navLink("/")).backgroundColor, "rgb(223, 245, 242)", "and the tint of the active nav item with it, when its transition ends");
+  });
   q("radius-0").click();
   equal(style(card).borderTopLeftRadius, "0px", "square corners");
   q("radius-16").click();

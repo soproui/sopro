@@ -262,7 +262,7 @@ var brand = reactive.NewSignal("")
 
 const (
 	brandKey     = "sopro-docs-color"
-	brandDefault = "#0f766e"
+	brandDefault = "#00726e"
 )
 
 func loadBrand() {

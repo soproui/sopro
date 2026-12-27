@@ -179,6 +179,8 @@ ui.SetTheme(themes.HighContrast()) // package ui/themes
 ui.SetScheme(ui.Dark)              // or ui.Light, ui.System`),
 			prose("Package `ui/themes` has themes ready to use: `Business`, for the screens of a company system, and `HighContrast`, each with a `Dark` one for the dark scheme, and `Square`, `Rounded` and `Dense`, which change the shape and leave the colors."),
 			prose("`Layout.Theme` and `Layout.Scheme` apply the same to one region instead of the whole page."),
+			prose("A density is the height of a control of one line: `ui.Compact` is 32 pixels, for a screen of intensive work, `ui.Standard` 36, for a desktop, and `ui.Comfortable` 44, for a finger. An application that chooses none gets 36 with a mouse and 44 on a screen that is touched, and the space between things stays the same."),
+			prose("A color a theme sets brings its shades with it: `Primary` alone gives the color under the pointer, the pressed one, the tint of what is selected and the color of links and of the focus ring."),
 		),
 		section("From CSS",
 			code(`
@@ -189,6 +191,7 @@ ui.SetScheme(ui.Dark)              // or ui.Light, ui.System`),
     --sopro-font-family: Inter, system-ui, sans-serif;
 }`),
 			prose("The tokens are the stable styling interface: colors (`primary`, `surface`, `foreground`, `muted`, `border`, `danger`, `success`, `warning`, `info`), type (`font-family`, `font-size`, `font-weight-medium`, `font-weight-bold`), shape (`radius-md`, `border-width`), `density`, shadows and `duration`. Class names are internal and may change."),
+			prose("Each color has shades with names of their own: `primary-hover`, `primary-active`, `primary-subtle`, `primary-selected`, `primary-border` and `primary-text`; `surface-hover`, `border-muted` and `border-strong`; and a `-subtle` and a `-border` for each status. A stylesheet that changes `--sopro-primary` sets beside it the shades it wants different; a theme set from Go has them computed."),
 		),
 	)
 }

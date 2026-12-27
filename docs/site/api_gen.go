@@ -657,7 +657,7 @@ var apiOf = map[string]apiEntry{
 		{"MobileDrawer", "MobileDrawer(open *reactive.Signal[bool]) *SidebarEl", "MobileDrawer turns the sidebar into an off-canvas drawer on viewports narrower than ui.MD.", false},
 		{"DrawerOnly", "DrawerOnly() *SidebarEl", "DrawerOnly removes the sidebar from the layout on viewports of ui.MD and wider, leaving only the mobile drawer.", false},
 		{"Right", "Right() *SidebarEl", "Right marks the sidebar as placed after the content, which moves its border and makes the mobile drawer slide in from the right.", false},
-		{"Width", "Width(l ui.Length) *SidebarEl", "Width sets the expanded width (default 240px).", false},
+		{"Width", "Width(l ui.Length) *SidebarEl", "Width sets the expanded width (default 210px).", false},
 		{"Label", "Label(text string) *SidebarEl", "Label sets the accessible name of the region (default \"Sidebar\").", false},
 	}},
 	"Skeleton": {function: true, members: []member{

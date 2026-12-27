@@ -9,8 +9,8 @@ import (
 // Sopro's own theme, so that the screen and the application that follows
 // it look like one thing.
 var (
-	lightColors = Colors{Background: "#f2f4f7", Text: "#111827", Accent: "#0f766e", Track: "rgb(128 128 128/.25)"}
-	darkColors  = Colors{Background: "#0e1116", Text: "#eef1f5", Accent: "#2dd4bf", Track: "rgb(128 128 128/.3)"}
+	lightColors = Colors{Background: "#f6f8fa", Text: "#1f2328", Accent: "#00726e", Track: "rgb(128 128 128/.25)"}
+	darkColors  = Colors{Background: "#0d1117", Text: "#e6edf3", Accent: "#4fd1ac", Track: "rgb(128 128 128/.3)"}
 )
 
 // CSS returns the stylesheet of the screen: only what its variant, its

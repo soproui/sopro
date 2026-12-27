@@ -123,11 +123,31 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 
 ### Changed
 
-- The default theme looks like a management system: cooler neutral colors in
-  both schemes, corners of 4px instead of 8px (`--sopro-radius-md`), and
-  rows of tables 4px shorter. The primary color is unchanged. An application
-  that wants the look of before sets `--sopro-radius-md: 8px` and the colors
-  it had; the splash screen follows the new colors.
+- Sopro has a visual identity of its own, and every component, the admin
+  kit, the tutor and the examples follow it. Sopro Teal (`#00726e`, and
+  `#007a75` with Mint Breeze `#4fd1ac` for text in the dark scheme), cool
+  neutral colors, flat surfaces, corners of 4px for controls and 6px for
+  cards and panels, a focus ring of 2px inside the edge of a control, and
+  a short line of the brand beside what is current: the item of the
+  navigation, the tab, the option of a list. Shadows stay on what floats.
+  The values are the variables of the design file in `docs/design-system`.
+- New color properties name the shades of the theme: the states of the
+  primary color, a hover and a muted surface, a muted and a strong border,
+  the colors of a placeholder and of what is disabled, a neutral pair, and
+  a tint and a border for each status. A theme set with `ui.SetTheme` or
+  `Layout.Theme` that brings a color gets its shades computed.
+- Densities are heights: `ui.Compact` 32px, the new `ui.Standard` 36px and
+  `ui.Comfortable` 44px, which was 36px. With no density chosen, a screen
+  that is touched gets controls of 44px. Rows of data are 44px, and 36px
+  when compact.
+- Badges and chips are 24px tall with a tint and a border, not filled
+  pills; the marks of a stepper are squares; an alert has a line of its
+  tone and no outline; enclosed tabs stand in a band; a switch has the
+  corners of every control.
+- The sidebar of the admin kit is 210px wide on the background color, the
+  app bar is 60px tall (56px below 768px), and the content is on the
+  surface color.
+- The splash screen and the tutor start in the colors of the identity.
 - A filter of text of a `DataView` that starts with `^`, `$`, `=` or `!`
   followed by more text is now a condition and no longer text to be found.
 - `DataGrid` is rendered inside a frame, `div.sopro-datagrid-frame`, which

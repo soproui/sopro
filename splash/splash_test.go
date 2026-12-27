@@ -80,7 +80,7 @@ func TestHTML(t *testing.T) {
 
 func TestCSSHasOnlyWhatTheScreenNeeds(t *testing.T) {
 	linear := Config{}.CSS()
-	for _, part := range []string{".sopro-splash{", "--sopro-splash-accent:#0f766e", "--sopro-load-progress", "prefers-color-scheme:dark", "prefers-reduced-motion", "transition:opacity"} {
+	for _, part := range []string{".sopro-splash{", "--sopro-splash-accent:#00726e", "--sopro-load-progress", "prefers-color-scheme:dark", "prefers-reduced-motion", "transition:opacity"} {
 		if !strings.Contains(linear, part) {
 			t.Errorf("the default screen lacks %q", part)
 		}

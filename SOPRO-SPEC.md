@@ -273,7 +273,7 @@ Semantic colors (primary, surface, foreground, muted, border, danger, success, w
 
 ```go
 theme := ui.NewTheme().
-    Primary("#0f766e").
+    Primary("#00726e").
     FontFamily("system-ui, sans-serif").
     BorderRadius(6).
     BorderWidth(1).
@@ -287,7 +287,7 @@ ui.Button("Salvar").Variant(ui.Primary).
 
 ```css
 :root {
-    --sopro-primary: #0f766e;
+    --sopro-primary: #00726e;
     --sopro-background: #fff;
     --sopro-foreground: #18181b;
     --sopro-border: #e4e4e7;

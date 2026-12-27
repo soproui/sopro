@@ -76,8 +76,8 @@ func pwaPage() ui.Component {
   "name": "Acme Orders",
   "short_name": "Orders",
   "description": "Orders, customers and stock.",
-  "theme_color": "#0f766e",
-  "background_color": "#f2f4f7",
+  "theme_color": "#00726e",
+  "background_color": "#f6f8fa",
   "icons": [
     {"src": "static/icon-192.png"},
     {"src": "static/icon-512.png"},

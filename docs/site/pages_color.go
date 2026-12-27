@@ -19,7 +19,7 @@ func colorPage() ui.Component {
 					text := reactive.NewComputed(ctx.Scope(), func() string { return ui.ReadableOn(color.Get()) }, color)
 					return ui.HBox(
 						ui.Box(ui.ColorPicker(color).Label("Brand color").
-							Swatches("#0f766e", "#1d4ed8", "#7c3aed", "#be185d", "#b91c1c", "#c2410c", "#15803d", "#334155")).
+							Swatches("#00726e", "#1d4ed8", "#7c3aed", "#be185d", "#b91c1c", "#c2410c", "#15803d", "#334155")).
 							Attr("data-testid", "color-demo"),
 						html.Div(html.TextOf(color)).Class("doc-color-sample").
 							BindStyle("background-color", color).BindStyle("color", text).
@@ -36,7 +36,7 @@ import (
 brand := reactive.NewSignal("#1d4ed8")
 
 ui.ColorPicker(brand).Label("Brand color").
-    Swatches("#0f766e", "#1d4ed8", "#7c3aed", "#be185d")
+    Swatches("#00726e", "#1d4ed8", "#7c3aed", "#be185d")
 
 // What is painted with it changes while one chooses.
 text := reactive.NewComputed(scope, func() string { return ui.ReadableOn(brand.Get()) }, brand)
