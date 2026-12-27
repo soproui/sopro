@@ -14,6 +14,9 @@ code_paths:
   - ui/icons/icons.go
   - ui/styles/ui.css
 updated: 2026-12-27
+reviewed_sources:
+  - "ui/styles/ui.css@4e6beb97c0ec"
+verified_at: 2026-12-27
 ---
 
 # Typography and icons

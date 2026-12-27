@@ -12,6 +12,9 @@ code_paths:
   - .github/workflows/pages.yml
   - sopro.go
 updated: 2026-12-27
+reviewed_sources:
+  - "sopro.go@6cf30f0bd2ec"
+verified_at: 2026-12-27
 ---
 
 # Release

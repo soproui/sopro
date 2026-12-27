@@ -8,6 +8,9 @@ aliases:
 code_paths:
   - CHANGELOG.md
 updated: 2026-12-27
+reviewed_sources:
+  - "CHANGELOG.md@4225f9603a36"
+verified_at: 2026-12-27
 ---
 
 # Gaps are filled in v0.4.x
@@ -24,7 +27,7 @@ The owner decided on 2026-12-27 to fill the gaps in v0.4.2 to v0.4.5 and to keep
 |---|---|---|
 | v0.4.2 | `Chip`, badge dot, outlined buttons, dialog header and bands, tutor addresses by name | published |
 | v0.4.3 | `ui/chart`, `ui.Every` | published |
-| v0.4.4 | [[plans/v0-4-4-tree-menu-and-query]] | not started |
+| v0.4.4 | [[plans/v0-4-4-tree-menu-and-query]] | published |
 | v0.4.5 | [[plans/v0-4-5-log-viewer-and-example]] | not started |
 
 ## Reasons and consequences

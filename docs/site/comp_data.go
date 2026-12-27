@@ -3,11 +3,11 @@
 package main
 
 import (
+	"errors"
 	"strconv"
 
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
-	"github.com/soproui/sopro/html"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
 	"github.com/soproui/sopro/ui/icons"
@@ -190,28 +190,16 @@ func treeComponent() ui.Component {
 			ui.TreeNode{ID: "readme", Label: "Read me", Icon: file},
 		).Selected(selected).Label("Documents")
 		if withMenu {
-			// The item under the pointer, or the one with the focus when the
-			// menu is opened from the keyboard.
-			var root html.Ref
-			target := ""
-			act := func(what string) func() { return func() { last.Set(what + " " + target) } }
-			tree = html.Div(ui.ContextMenu("Actions on the item", tree,
-				ui.MenuItem("Open").OnClick(func() { selected.Set(target) }),
-				ui.MenuItemKeys("Rename", "F2").OnClick(act("Rename")),
-				ui.MenuItem("Duplicate").OnClick(act("Duplicate")),
-				ui.MenuSeparator(),
-				ui.MenuItem("Delete").Variant(ui.Danger).OnClick(act("Delete")),
-			).OnOpen(func(e dom.Event) bool {
-				n, _ := root.Node()
-				items := n.ByRole("treeitem")
-				for i := len(items) - 1; i >= 0; i-- { // the innermost first
-					if e.TargetWithin(items[i]) {
-						target = items[i].Attr("data-id")
-						return true
-					}
+			act := func(what, id string) func() { return func() { last.Set(what + " " + id) } }
+			tree.(*ui.TreeEl).Menu("Actions on the item", func(id string) []ui.Component {
+				return []ui.Component{
+					ui.MenuItem("Open").OnClick(func() { selected.Set(id) }),
+					ui.MenuItemKeys("Rename", "F2").OnClick(act("Rename", id)),
+					ui.MenuItem("Duplicate").OnClick(act("Duplicate", id)),
+					ui.MenuSeparator(),
+					ui.MenuItem("Delete").Variant(ui.Danger).OnClick(act("Delete", id)),
 				}
-				return false
-			})).Ref(&root)
+			})
 		}
 		box := ui.VBox(
 			tree,
@@ -234,23 +222,16 @@ func treeComponent() ui.Component {
 		if !withMenu {
 			return "selected := reactive.NewSignal(\"invoices\")\n\n" + tree
 		}
-		return "selected := reactive.NewSignal(\"invoices\")\n\ntree := " + tree + `
-
-// The same items for every node; OnOpen says which one they act on.
-ui.ContextMenu("Actions on the item", tree,
-    ui.MenuItem("Open").OnClick(func() { selected.Set(target) }),
-    ui.MenuItemKeys("Rename", "F2").OnClick(rename),
-    ui.MenuSeparator(),
-    ui.MenuItem("Delete").Variant(ui.Danger).OnClick(remove),
-).OnOpen(func(e dom.Event) bool {
-    for _, item := range innermostFirst(treeItems()) {
-        if e.TargetWithin(item) {
-            target = item.Attr("data-id") // the ID of the TreeNode
-            return true
+		return "selected := reactive.NewSignal(\"invoices\")\n\n" + tree + `.
+    // The items of the menu of each node, asked with its ID.
+    Menu("Actions on the item", func(id string) []ui.Component {
+        return []ui.Component{
+            ui.MenuItem("Open").OnClick(func() { selected.Set(id) }),
+            ui.MenuItemKeys("Rename", "F2").OnClick(func() { rename(id) }),
+            ui.MenuSeparator(),
+            ui.MenuItem("Delete").Variant(ui.Danger).OnClick(func() { remove(id) }),
         }
-    }
-    return false // not over an item: the browser's own menu
-})`
+    })`
 	}
 
 	chosen := reactive.NewSignal("invoices")
@@ -292,7 +273,34 @@ func Documents() ui.Component {
 		),
 		section("Playground",
 			playground("tree-demo", k, menu.Get, render, source),
-			prose("A tree has no menu of its own: wrap it in a `ContextMenu`. Each item carries the ID of its node in `data-id`, which is how `OnOpen` learns what was clicked with the secondary button, or which item has the focus when the menu is opened with Shift+F10."),
+			prose("`Menu` gives each item a menu of its own, opened with the secondary button, a long press, Shift+F10 or the menu key. It is asked with the ID of the item, so different items may have different menus; when it returns none, the browser's menu is left alone."),
+		),
+		section("Children loaded when a node opens",
+			example(treeLoadDemo(),
+				`
+ui.Tree(
+    ui.TreeNode{ID: "reports", Label: "Reports", Lazy: true},
+    ui.TreeNode{ID: "archive", Label: "Archive", Lazy: true},
+).Label("Files").Load(func(id string, done func([]ui.TreeNode, error)) (cancel func()) {
+    return client.Get(api, "/folders/"+id, func(f Folder, err error) {
+        done(f.Nodes(), err)
+    })
+})`),
+			list(
+				"A node marked `Lazy` asks for its children the first time it opens, and shows a spinner while it waits.",
+				"An error is written under the node, with a button to try again; the right arrow tries again too. An empty answer makes the node a leaf.",
+				"What was loaded is kept while the tree is on the page. The function returns what cancels it, which is called if the tree leaves the page before the answer.",
+			),
+		),
+		section("What is open, kept in the address",
+			example(treeAddressDemo(),
+				`
+return core.Func(func(ctx *core.Context) ui.Component {
+    open := app.QueryList(ctx.Scope(), "open") // ?open=sales&open=north
+    item := app.Query(ctx.Scope(), "item")     // &item=orders
+    return ui.Tree(nodes...).Label("Regions").Opened(open).Selected(item)
+})`),
+			prose("`Opened` binds the open items to a list, both ways, and `Selected` the selected one. With the signals of `router.Query` they are the address: a reload, or the address sent to another person, brings back the same view. An ID that is not loaded yet opens when its item arrives."),
 		),
 		section("Properties and methods",
 			api("Tree TreeEl"),
@@ -304,6 +312,49 @@ func Documents() ui.Component {
 			prose("The tree is one stop in the Tab order. The up and down arrows move between the visible items, the right arrow expands or goes to the first child, the left arrow collapses or goes to the parent, Enter or Space selects. The children of a collapsed item are not mounted."),
 		),
 	)
+}
+
+// treeLoadDemo loads its children after a while, and fails the first time
+// for one of them.
+func treeLoadDemo() ui.Component {
+	failed := false
+	load := func(id string, done func([]ui.TreeNode, error)) func() {
+		return dom.SetTimeout(600, func() {
+			switch {
+			case id == "archive" && !failed:
+				failed = true
+				done(nil, errors.New("The server did not answer."))
+			case id == "archive":
+				done(nil, nil)
+			default:
+				done([]ui.TreeNode{{ID: "monthly", Label: "Monthly"}, {ID: "yearly", Label: "Yearly"}}, nil)
+			}
+		})
+	}
+	return ui.VBox(
+		ui.Tree(
+			ui.TreeNode{ID: "reports", Label: "Reports", Lazy: true},
+			ui.TreeNode{ID: "archive", Label: "Archive", Lazy: true},
+		).Label("Files").Load(load),
+	).MaxWidth(ui.Px(320)).Attr("data-testid", "tree-load")
+}
+
+// treeAddressDemo keeps what it has open in the address of this page.
+func treeAddressDemo() ui.Component {
+	return core.Func(func(ctx *core.Context) ui.Component {
+		open := app.QueryList(ctx.Scope(), "open")
+		item := app.Query(ctx.Scope(), "item")
+		return ui.VBox(
+			ui.Tree(
+				ui.TreeNode{ID: "sales", Label: "Sales", Children: []ui.TreeNode{
+					{ID: "north", Label: "North", Children: []ui.TreeNode{{ID: "orders", Label: "Orders"}}},
+					{ID: "south", Label: "South"},
+				}},
+				ui.TreeNode{ID: "stock", Label: "Stock"},
+			).Label("Regions").Opened(open).Selected(item),
+			ui.Button("Close all").Size(ui.Small).Variant(ui.Ghost).OnClick(func() { open.Set(nil) }),
+		).Gap(8).MaxWidth(ui.Px(320)).Attr("data-testid", "tree-address")
+	})
 }
 
 func gridComponent() ui.Component {

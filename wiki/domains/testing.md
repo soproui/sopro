@@ -12,6 +12,9 @@ code_paths:
   - tests/conventions
   - .github/workflows/ci.yml
 updated: 2026-12-27
+reviewed_sources:
+  - "tests/browser@c81875d844b1"
+verified_at: 2026-12-27
 ---
 
 # Testing

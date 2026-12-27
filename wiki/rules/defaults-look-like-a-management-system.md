@@ -8,6 +8,9 @@ aliases:
 code_paths:
   - SOPRO-SPEC.md
 updated: 2026-12-27
+reviewed_sources:
+  - "SOPRO-SPEC.md@b41f723e610c"
+verified_at: 2026-12-27
 ---
 
 # Defaults look like a management system

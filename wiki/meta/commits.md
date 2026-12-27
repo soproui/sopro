@@ -7,6 +7,7 @@ title: "Commits"
 
 Every commit of the project, newest first, with the notes that document the files it changed. Written by `commits --apply`.
 
+- 2026-12-27 `229c61d` Publish the project wiki and the design system — Augusto César da Costa Marques, 217 files · [[decisions/design-direction]], [[design/boards]], [[design/design-system]], [[design/geometry-and-density]], [[design/interface-patterns]] +4
 - 2026-12-27 `9013d24` Sopro UI v0.4.3 — Augusto César da Costa Marques, 26 files · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/charts-are-svg-built-in-go]], [[decisions/gaps-are-filled-in-v0-4-x]], [[decisions/open-api-decisions]], [[domains/charts]] +10
 - 2026-12-27 `8ee91a2` Sopro UI v0.4.2 — Augusto César da Costa Marques, 28 files · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/gaps-are-filled-in-v0-4-x]], [[decisions/open-api-decisions]], [[domains/build-and-cli]], [[domains/component-library]] +10
 - 2026-12-27 `0588b1e` Sopro UI v0.4.1 — Augusto César da Costa Marques, 59 files · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/gaps-are-filled-in-v0-4-x]], [[decisions/open-api-decisions]], [[domains/admin-kit]], [[domains/application-layer]] +16

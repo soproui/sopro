@@ -1880,6 +1880,9 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-tree-item.is-open > .sopro-tree-row > .sopro-tree-chevron { transform: rotate(90deg); }
 .sopro-tree-icon { display: inline-flex; flex: none; color: var(--sopro-muted); }
 .sopro-tree-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* What could not be loaded, in line with the labels of the children. */
+.sopro-tree-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 4px; padding-inline: calc(8px + var(--sopro-tree-level, 0) * 20px + 1em + 8px) 12px; cursor: default; }
+.sopro-tree-error { color: var(--sopro-danger); min-width: 0; overflow-wrap: anywhere; }
 
 /* ---- Data grid ---- */
 /* @when sopro-datagrid */

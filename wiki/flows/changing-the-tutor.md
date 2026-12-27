@@ -10,6 +10,9 @@ code_paths:
   - docs/site/indexer
   - docs/site/static/i18n
 updated: 2026-12-27
+reviewed_sources:
+  - "docs/site/static/i18n@ee4be2cce610"
+verified_at: 2026-12-27
 ---
 
 # Changing the tutor

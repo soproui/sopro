@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
@@ -133,10 +134,48 @@ ui.ContextMenu("Actions for report.pdf", fileCard, // the name of the menu and w
 				"The same actions should exist somewhere in sight, such as a button of the row: a context menu is a shortcut that nothing on the screen announces.",
 			),
 		),
+		section("Items that depend on what was clicked",
+			example(trashDemo(),
+				`
+var trash html.Ref // the element of the trash
+
+ui.ContextMenu("Actions", files).Items(func(e dom.Event) []ui.Component {
+    if n, ok := trash.Node(); ok && e.TargetWithin(n) {
+        return []ui.Component{ui.MenuItem("Empty").OnClick(empty)}
+    }
+    return nil // anywhere else: the browser's own menu
+})`),
+			prose("`Items` is called at each opening with the click, the touch or the key that asks for the menu. What it returns takes the place of the items given to `ContextMenu`; when it returns none, the menu does not open. A `Tree` has `Menu`, which gives the ID of the item."),
+		),
 		section("Properties and methods", api("ContextMenu ContextMenuEl MenuItem MenuItemKeys MenuSeparator")),
 		section("Events", events("ContextMenuEl")),
 		section("Related components", related("menu-bar", "sub-menu")),
 	)
+}
+
+// trashDemo has a menu whose items depend on what was clicked.
+func trashDemo() ui.Component {
+	last := reactive.NewSignal("Nothing chosen yet")
+	var trash, inbox html.Ref
+	box := func(ref *html.Ref, name string, icon ui.Component) ui.Component {
+		return html.Div(ui.Card(ui.HBox(icon, ui.Text(name)).Gap(8).Align(ui.AlignCenter)).Attr("tabindex", "0")).Ref(ref)
+	}
+	item := func(what string) []ui.Component {
+		return []ui.Component{ui.MenuItem(what).OnClick(func() { last.Set("Chosen: " + what) })}
+	}
+	menu := ui.ContextMenu("Actions",
+		ui.HBox(box(&inbox, "Inbox", icons.Folder()), box(&trash, "Trash", icons.Trash()), ui.Text("No menu of its own here.").Muted()).
+			Gap(12).Wrap().Align(ui.AlignCenter),
+	).Items(func(e dom.Event) []ui.Component {
+		if n, ok := trash.Node(); ok && e.TargetWithin(n) {
+			return item("Empty the trash")
+		}
+		if n, ok := inbox.Node(); ok && e.TargetWithin(n) {
+			return item("Mark all as read")
+		}
+		return nil
+	})
+	return ui.VBox(menu, ui.TextValue[string](last).Muted().Attr("data-testid", "items-chosen")).Gap(12).Attr("data-testid", "items-demo")
 }
 
 func subMenuPage() ui.Component {

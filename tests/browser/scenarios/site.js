@@ -2443,6 +2443,19 @@ scenario(async () => {
     assert(cmenu(), "the menu key opens it too");
     key("Escape");
 
+    // Items that depend on what was clicked.
+    const items = q("items-demo", d);
+    const [inbox, trash] = [...items.querySelectorAll(".sopro-card")];
+    const imenu = () => items.querySelector(".sopro-context-menu");
+    trash.scrollIntoView({ block: "center" });
+    assert(secondary(trash, 10, 10).defaultPrevented && imenu(), "the trash has its menu");
+    equal(imenu().textContent, "Empty the trash", "with its own items");
+    assert(secondary(inbox, 10, 10).defaultPrevented, "so has the inbox");
+    equal(imenu().textContent, "Mark all as read", "with others");
+    a11y("a menu of items by target", d);
+    key("Escape");
+    assert(!secondary(items.querySelector(".sopro-context p, .sopro-context > :first-child > :last-child"), 10, 10).defaultPrevented && !imenu(), "elsewhere the browser's menu is left alone");
+
     // Menus inside the menu of a dropdown, on the page of SubMenu.
     f.remove();
     f = await loadFrame(1000, "/ui/sub-menu", "submenu-demo");
@@ -3587,6 +3600,50 @@ scenario(async () => {
     await until(() => !q("tree-action", d), "the tree without a menu");
     assert(!secondary("readme").defaultPrevented && !menu(), "without it the browser's menu is left alone");
     equal(q("tree-value", d).textContent, "Selected: 2026", "and the selection survived the change");
+
+    // Children loaded when a node opens.
+    const load = q("tree-load", d);
+    const node = (id) => load.querySelector(`[role=treeitem][data-id="${id}"]`);
+    const rowOf = (id) => node(id).querySelector(":scope > .sopro-tree-row");
+    rowOf("reports").click();
+    equal(node("reports").getAttribute("aria-busy"), "true", "a lazy node says it is busy");
+    assert(node("reports").querySelector(".sopro-spinner"), "and shows a spinner");
+    await until(() => node("monthly"), "the children arrive");
+    assert(!node("reports").hasAttribute("aria-busy") && !node("reports").querySelector(".sopro-spinner"), "no longer busy");
+    a11y("a tree with loaded children", d);
+    rowOf("archive").click();
+    await until(() => node("archive").querySelector(".sopro-tree-failed"), "the error is shown");
+    assert(node("archive").textContent.includes("The server did not answer."), "with its message");
+    a11y("a tree with a node that failed", d);
+    const failed = node("archive").querySelector(".sopro-tree-failed");
+    assert(failed.getBoundingClientRect().left >= load.getBoundingClientRect().left, "inside the tree");
+    failed.querySelector("button").focus();
+    failed.querySelector("button").click();
+    assert(d.activeElement === node("archive"), "trying again gives the focus to the node");
+    await until(() => !node("archive").hasAttribute("aria-expanded"), "an empty answer makes a leaf");
+    assert(!node("archive").querySelector(".sopro-tree-failed, .sopro-spinner, .sopro-tree-chevron svg"), "with nothing to open");
+
+    // What is open, kept in the address.
+    const address = () => q("tree-address", d);
+    const at = (id) => address().querySelector(`[role=treeitem][data-id="${id}"]`);
+    const entries = w.history.length;
+    at("sales").querySelector(":scope > .sopro-tree-row").click();
+    at("north").querySelector(":scope > .sopro-tree-row").click();
+    at("orders").querySelector(":scope > .sopro-tree-row").click();
+    equal(w.location.search, "?open=sales&open=north&item=orders", "the address says what is open and selected");
+    equal(w.history.length, entries, "without new entries in the history");
+    address().querySelector("button").click();
+    assert(!at("north") && !w.location.search.includes("open="), "closing takes them out");
+    f.remove();
+  }
+
+  // An address brings back a deep path.
+  {
+    const f = await loadFrame(1000, "/ui/tree?open=sales&open=north&item=orders", "tree-address");
+    const d = f.contentDocument;
+    const orders = q("tree-address", d).querySelector('[role=treeitem][data-id="orders"]');
+    assert(orders, "the path is open");
+    equal(orders.getAttribute("aria-selected"), "true", "and the item selected");
     f.remove();
   }
 

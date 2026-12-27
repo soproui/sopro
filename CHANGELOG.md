@@ -2,6 +2,19 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
+## v0.4.4 — 2026-12-27
+
+A tree that is filled as it is opened, and an address that keeps what a page has open.
+
+### Added
+
+- `Tree` loads children on demand: a node marked `Lazy` asks the function given to `Load` for them when it first opens, shows a spinner while it waits, and on an error says it under the node with a button to try again. An empty answer makes the node a leaf, and what was asked is canceled when the tree leaves the page.
+- `Tree.Opened` binds the open items to a list, both ways. An item that is not loaded yet opens when it arrives.
+- `Tree.Menu` gives each item a menu of its own, asked with the ID of the item.
+- `ContextMenu.Items` asks the items at each opening, so that they depend on what was clicked; with none, the browser's menu is left alone.
+- `router.Query` and `router.QueryList` are a parameter of the query as a signal, both ways. Setting one replaces the history entry.
+- `Locale.Retry`, in English, Brazilian Portuguese and Spanish. A locale written by an application shows an empty button until it has it.
+
 ## v0.4.3 — 2026-12-27
 
 Charts, and a reading taken again and again: what a panel of a server needs.

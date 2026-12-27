@@ -221,6 +221,20 @@ ui.VBox(
 				"The server must answer unknown paths with `index.html`. `sopro serve` does. For a host that cannot, see the last section.",
 			),
 		),
+		section("What is open, in the address",
+			code(`
+core.Func(func(ctx *core.Context) core.Component {
+    file := app.Query(ctx.Scope(), "file")     // ?file=report
+    open := app.QueryList(ctx.Scope(), "open") // &open=src&open=docs
+    return ui.Tree(nodes...).Label("Files").Selected(file).Opened(open)
+})`),
+			list(
+				"`Query` is a parameter of the query as a signal, both ways: it follows the address, also with the back button, and setting it writes the address.",
+				"Setting replaces the history entry, so that the back button does not go through every value. Use `Navigate` where it should.",
+				"The other parameters are kept and an empty value takes the parameter out. `QueryList` writes a list as the parameter repeated.",
+				"When a `Guard` or a `Block` does not let the change through, the signal goes back to what the address says.",
+			),
+		),
 		section("Numbers and the rest of a path",
 			code(`
 router.Route("/customers/new", newCustomer),

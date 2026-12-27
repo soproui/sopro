@@ -9,6 +9,9 @@ code_paths:
   - ui/styles
   - ui/admin/styles
 updated: 2026-12-27
+reviewed_sources:
+  - "ui/styles@4da32cf5f75f"
+verified_at: 2026-12-27
 ---
 
 # Visual work starts at the design system

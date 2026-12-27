@@ -198,6 +198,7 @@ type ContextMenuEl struct {
 	items   []Component
 	classes []string
 	onOpen  func(e dom.Event) bool
+	itemsAt func(e dom.Event) []Component
 }
 
 // ContextMenu returns target with a menu of its own in the place of the
@@ -224,6 +225,22 @@ func (c *ContextMenuEl) Class(names ...string) *ContextMenuEl {
 // over part of the target, and to keep what was clicked for the items to
 // act on, such as the row of a grid.
 func (c *ContextMenuEl) OnOpen(fn func(e dom.Event) bool) *ContextMenuEl { c.onOpen = fn; return c }
+
+// Items makes the items of the menu depend on where it is opened: fn is
+// called at each opening, with the click, the touch or the key that asks for
+// the menu, and what it returns takes the place of the items given to
+// ContextMenu. When it returns none, the browser's own menu is left alone.
+//
+//	ui.ContextMenu("Actions", files).Items(func(e dom.Event) []ui.Component {
+//		if !e.TargetWithin(trash) {
+//			return nil
+//		}
+//		return []ui.Component{ui.MenuItem("Empty")}
+//	})
+func (c *ContextMenuEl) Items(fn func(e dom.Event) []Component) *ContextMenuEl {
+	c.itemsAt = fn
+	return c
+}
 
 // longPress is how long a finger stays down to open a ContextMenu, in
 // milliseconds, and how far it may move meanwhile, in pixels.
@@ -258,7 +275,21 @@ func (c *ContextMenuEl) Mount(ctx *core.Context) dom.Node {
 			back.Focus()
 		}
 	}
-	wanted := func(e dom.Event) bool { return c.onOpen == nil || c.onOpen(e) }
+	items := c.items
+	wanted := func(e dom.Event) bool {
+		if c.onOpen != nil && !c.onOpen(e) {
+			return false
+		}
+		if c.itemsAt == nil {
+			return true
+		}
+		found := c.itemsAt(e)
+		if len(found) == 0 {
+			return false
+		}
+		items = found
+		return true
+	}
 
 	menu := core.If(open, core.Func(func(mctx *core.Context) core.Component {
 		var list html.Ref
@@ -277,7 +308,7 @@ func (c *ContextMenuEl) Mount(ctx *core.Context) dom.Node {
 				hide(false)
 			}
 		}))
-		return html.Div(c.items...).Class("sopro-menu", "sopro-context-menu").
+		return html.Div(items...).Class("sopro-menu", "sopro-context-menu").
 			Attr("role", "menu").Attr("aria-label", c.label).
 			Attr("popover", "manual").Attr("data-gap", "0").Ref(&list).
 			OnClick(func() { hide(true) }). // runs after the item's own handler

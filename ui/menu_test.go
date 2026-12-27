@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -445,5 +446,43 @@ func TestMenusAskForTheirPlace(t *testing.T) {
 	first(t, n, "sopro-submenu-trigger").Click()
 	if sub := first(t, n, "sopro-menu--sub"); sub.Attr("data-side") != "end-start" || sub.Attr("data-gap") != "0" || sub.Attr("popover") != "manual" {
 		t.Errorf("menu inside a menu: %s", sub.HTML())
+	}
+}
+
+// Items are asked at each opening and depend on what asked.
+func TestContextMenuItems(t *testing.T) {
+	calls := 0
+	n := render(t, ui.ContextMenu("Actions",
+		ui.VBox(ui.Button("first"), ui.Text("nothing here")),
+		ui.MenuItem("Fixed"),
+	).Items(func(e dom.Event) []ui.Component {
+		for _, b := range dom.Body().Focusables() {
+			if e.TargetWithin(b) {
+				calls++
+				return []ui.Component{ui.MenuItem(b.Text() + " " + strconv.Itoa(calls))}
+			}
+		}
+		return nil
+	}))
+	rows := n.ChildNodes()[0].ChildNodes()
+	menu := func() string {
+		var out []string
+		for _, m := range n.ByClass("sopro-context-menu") {
+			out = append(out, m.Text())
+		}
+		return strings.Join(out, "|")
+	}
+	prevented := false
+	rows[1].Dispatch("contextmenu", dom.Event{DefaultPrevented: &prevented})
+	if prevented || menu() != "" {
+		t.Fatalf("no items: %v %q", prevented, menu())
+	}
+	rows[0].Dispatch("contextmenu", dom.Event{DefaultPrevented: &prevented})
+	if menu() != "first 1" {
+		t.Fatalf("items of the click: %q", menu())
+	}
+	rows[0].Dispatch("contextmenu", dom.Event{DefaultPrevented: &prevented})
+	if menu() != "first 2" {
+		t.Fatalf("asked again: %q", menu())
 	}
 }

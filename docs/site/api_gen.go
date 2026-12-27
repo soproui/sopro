@@ -183,6 +183,7 @@ var apiOf = map[string]apiEntry{
 	"ContextMenuEl": {members: []member{
 		{"Class", "Class(names ...string) *ContextMenuEl", "Class adds CSS classes to the box around the target.", false},
 		{"OnOpen", "OnOpen(fn func(e dom.Event) bool) *ContextMenuEl", "OnOpen sets a function called before the menu opens, with the click or the key that asks for it.", true},
+		{"Items", "Items(fn func(e dom.Event) []Component) *ContextMenuEl", "Items makes the items of the menu depend on where it is opened: fn is called at each opening, with the click, the touch or the key that asks for the menu, and what it returns takes the place of the items given to ContextMenu.", false},
 	}},
 	"Control": {members: []member{
 		{"Type", "Type(typ string) *Control", "Type sets the type of an Input: \"email\", \"password\", \"search\", \"tel\", \"url\", \"number\", \"date\"...", false},
@@ -888,6 +889,9 @@ var apiOf = map[string]apiEntry{
 		{"OnActivate", "OnActivate(fn func(id string)) *TreeEl", "OnActivate sets a function called when the user selects an item, with its ID: by a click, Enter or Space.", true},
 		{"Label", "Label(text string) *TreeEl", "Label sets the accessible name of the tree.", false},
 		{"Class", "Class(names ...string) *TreeEl", "Class adds CSS classes.", false},
+		{"Menu", "Menu(label string, items func(id string) []Component) *TreeEl", "Menu gives each item a menu of its own, opened as a ContextMenu is: with the secondary button, a long press, Shift+F10 or the menu key.", false},
+		{"Opened", "Opened(ids *reactive.Signal[[]string]) *TreeEl", "Opened binds the IDs of the open items to ids: the tree opens and closes them as ids changes, and writes there what the user opens and closes.", false},
+		{"Load", "Load(fn func(id string, done func([]TreeNode, error)) (cancel func())) *TreeEl", "Load sets the function that gets the children of a node marked Lazy.", false},
 	}},
 	"UserMenu": {function: true, members: []member{
 		{"UserMenu", "UserMenu(name string, items ...core.Component) *UserMenuEl", "UserMenu returns the user's avatar and name as a button that opens a menu of items (usually ui.MenuItem).", false},

@@ -6,7 +6,7 @@ updated: 2026-12-27
 
 # Current state
 
-As of 2026-12-27, commit `9013d24`. Taken from the changelog, the documents and the closing notes of earlier sessions; the features were not tested again for this note.
+As of 2026-12-27, the commit tagged `v0.4.4`. Taken from the changelog, the documents and the closing notes of earlier sessions; the features were not tested again for this note.
 
 ## Published
 
@@ -19,12 +19,13 @@ As of 2026-12-27, commit `9013d24`. Taken from the changelog, the documents and 
 | v0.4.1 | 2026-12-27 | [[decisions/audit-fixes-of-v0-4-1]] |
 | v0.4.2 | 2026-12-27 | `Chip`, dots, outlined buttons, dialog header |
 | v0.4.3 | 2026-12-27 | [[domains/charts]], `ui.Every` |
+| v0.4.4 | 2026-12-27 | [[plans/v0-4-4-tree-menu-and-query]] |
 
-`main` and the tag `v0.4.3` on GitHub are at `9013d24`, and the site serves it.
+`main` and the tag `v0.4.4` hold this version; its hash is in [[meta/commits]].
 
 ## In progress
 
-No code is in progress. On 2026-12-27 the owner decided that `wiki/` and `docs/design-system/` go to the public repository.
+No code is in progress; v0.4.4 ([[plans/v0-4-4-tree-menu-and-query]]) was published. On 2026-12-27 the owner decided that `wiki/` and `docs/design-system/` go to the public repository.
 
 ## Planned
 

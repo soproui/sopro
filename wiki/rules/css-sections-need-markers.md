@@ -10,6 +10,9 @@ code_paths:
   - ui/styles/ui.css
   - ui/admin/styles/admin.css
 updated: 2026-12-27
+reviewed_sources:
+  - "ui/styles/ui.css@4e6beb97c0ec"
+verified_at: 2026-12-27
 ---
 
 # CSS sections need markers

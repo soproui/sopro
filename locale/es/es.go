@@ -46,6 +46,7 @@ var Locale = ui.Locale{
 	Resize:     "Redimensionar",
 	ColorShade: "Saturación y brillo", ColorHue: "Tono", ColorCode: "Código del color",
 	Loading:    "Cargando",
+	Retry:      "Reintentar",
 	ChooseTime: "Elegir hora", DatePart: "Fecha", TimePart: "Hora",
 	NoResults:  "Sin resultados",
 	Remove:     func(label string) string { return "Quitar " + label },

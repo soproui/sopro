@@ -11,6 +11,9 @@ code_paths:
   - ui/hardening_test.go
   - docs/limitations.md
 updated: 2026-12-27
+reviewed_sources:
+  - "docs/limitations.md@7ee4d5e32e46"
+verified_at: 2026-12-27
 ---
 
 # Audit fixes of v0.4.1

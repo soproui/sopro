@@ -10,6 +10,10 @@ code_paths:
   - docs/site/static/i18n
   - docs/site/static/search
 updated: 2026-12-27
+reviewed_sources:
+  - "docs/site/static/i18n@ee4be2cce610"
+  - "docs/site/static/search@fbd95a34bbea"
+verified_at: 2026-12-27
 ---
 
 # Every tutor text is translated

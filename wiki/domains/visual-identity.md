@@ -16,6 +16,7 @@ code_paths:
 updated: 2026-12-27
 reviewed_sources:
   - "docs/design-system/implementation-progress.md@727390f31300"
+  - "ui/styles/ui.css@4e6beb97c0ec"
 verified_at: 2026-12-27
 ---
 

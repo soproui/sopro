@@ -38,6 +38,8 @@ type Locale struct {
 	ColorShade, ColorHue, ColorCode string
 	// Loading names a spinner.
 	Loading string
+	// Retry is the button that asks again for what could not be loaded.
+	Retry string
 	// TimePicker and DateTimePicker: the button that opens the times, and
 	// the names of the two parts of a date with a time.
 	ChooseTime, DatePart, TimePart string
@@ -98,6 +100,7 @@ var English = Locale{
 	Resize:     "Resize",
 	ColorShade: "Saturation and brightness", ColorHue: "Hue", ColorCode: "Color code",
 	Loading:    "Loading",
+	Retry:      "Try again",
 	ChooseTime: "Choose time", DatePart: "Date", TimePart: "Time",
 	NoResults:  "No results",
 	Remove:     func(label string) string { return "Remove " + label },

@@ -18,6 +18,10 @@ code_paths:
   - storage
   - pwa
 updated: 2026-12-27
+reviewed_sources:
+  - "locale@66acd089d6f6"
+  - "router@03d8aaf85bb4"
+verified_at: 2026-12-27
 ---
 
 # Application layer
@@ -26,6 +30,7 @@ What an application needs around its screens: `router`, `client`, `json`, `i18n`
 
 ## Contracts
 
+- `router.Query` and `router.QueryList` (`router/query.go`) are signals bound to the address both ways. Setting replaces the history entry through `Replace`, so `Guard` and `Block` see it; a held change puts the signal back. They follow the address until their scope is disposed, also across a change of path.
 - Everything that waits takes a callback and returns a function that cancels it; after the cancel the callback is never called. No goroutine is needed.
 - `router`: routes over the History API or hash, layouts, `:id(int)` up to 2147483647, `Guard`, and `Block` for unsaved work. Guards decide what is shown and are not access control.
 - `client`: typed errors, `Resource` turns a load into signals, `Retry` repeats only methods that are safe to repeat, upload with progress.
