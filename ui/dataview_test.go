@@ -308,3 +308,52 @@ func TestDataGridVirtualWithFiltersAndFooter(t *testing.T) {
 		t.Fatalf("a grid with virtual rows lost its filters or its totals")
 	}
 }
+
+func TestClearFiltersIsOneChange(t *testing.T) {
+	v := newView(reactive.NewSignalFunc(viewRows(), nil))
+	v.Filter("name").Set("a")
+	v.Filter("city").Set("recife")
+	v.Filter("total").Set(">0")
+	v.Search().Set("a")
+	changes := 0
+	defer v.Rows().Subscribe(func() { changes++ })()
+	v.ClearFilters()
+	if changes != 1 {
+		t.Fatalf("the rows changed %d times for one ClearFilters, want 1", changes)
+	}
+}
+
+func TestColumnPartsFollowTheTitleOfAColumnWithoutID(t *testing.T) {
+	rows := reactive.NewSignalFunc(viewRows(), nil)
+	grid := ui.DataGrid(rows, func(r viewRow) int { return r.ID },
+		ui.GridColumn[viewRow]{Title: "Name", Cell: func(r viewRow) core.Component { return ui.Text(r.Name) }},
+		ui.GridColumn[viewRow]{Title: "Total", End: true,
+			Cell: func(r viewRow) core.Component { return ui.Text(strconv.Itoa(r.Total)) }},
+	)
+	ui.ColumnFilters(grid, ui.ColumnParts{"Name": ui.FilterText(reactive.NewSignal(""), "Filter name")})
+	n := render(t, ui.ColumnFooters(grid, ui.ColumnParts{"Total": ui.Text("sum 870")}))
+	if footer := first(t, n, "sopro-datagrid-footer"); !strings.Contains(footer.HTML(), "sum 870") {
+		t.Fatalf("the footer lost the total of a column named by its title: %s", footer.HTML())
+	}
+	if len(n.ByClass("sopro-filter")) != 1 {
+		t.Fatalf("the filter of a column named by its title is missing")
+	}
+}
+
+func TestSelectionDeselectsManyKeepingTheOrder(t *testing.T) {
+	sel := ui.NewSelection[int]()
+	keys := make([]int, 20000)
+	for i := range keys {
+		keys[i] = i
+	}
+	sel.Set(true, keys...)
+	sel.Set(false, keys[1:len(keys)-1]...)
+	if got := sel.Keys(); len(got) != 2 || got[0] != 0 || got[1] != 19999 || sel.Count().Get() != 2 {
+		t.Fatalf("after deselecting the middle: %v, count %d", got, sel.Count().Get())
+	}
+	sel.Set(true, 7)
+	sel.Set(false, 0)
+	if got := sel.Keys(); len(got) != 2 || got[0] != 19999 || got[1] != 7 {
+		t.Fatalf("the order of selection was not kept: %v", got)
+	}
+}

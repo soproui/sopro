@@ -7,6 +7,9 @@ Sopro is experimental: until v1.0 any release may change any API. Changes that b
 ### Fixed
 
 - A page with `admin.UserMenu` in its app bar, or with a grid as cards, grew past a narrow window when its letters were wider or its scrollbar took room, as in Chrome on Linux: the name of the user did not give way, and neither did the box that selects every row nor a long value in a card. The name is now cut with an ellipsis, and the box and the values wrap.
+- `ui.ColumnFilters`, `ui.ColumnFooters` and the totals of a group lost the part of a column that has no `ID`: the column is found by its `Title`, as everywhere else.
+- `Selection.Set(false, keys...)` looked for each key in the order of selection: deselecting 20,000 rows is now one pass.
+- `DataView.ClearFilters` is one change: the rows are worked out once, not once for each filter.
 
 ## v0.4.0 — 2026-12-27
 

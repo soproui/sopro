@@ -218,10 +218,13 @@ func (v *DataView[T]) Filter(field string) *reactive.Signal[string] {
 
 // ClearFilters empties every filter and the search.
 func (v *DataView[T]) ClearFilters() {
-	for _, s := range v.filters {
-		s.Set("")
-	}
-	v.search.Set("")
+	// As one change: the rows are worked out once, not once a filter.
+	reactive.Batch(func() {
+		for _, s := range v.filters {
+			s.Set("")
+		}
+		v.search.Set("")
+	})
 }
 
 // Search returns the text looked for in every field described with Text. A

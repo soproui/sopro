@@ -335,7 +335,7 @@ func groupBody[T comparable, K comparable](g *GridEl[T, K], s *rowGroups[T], ctx
 			tr := role(html.Tr(), "row")
 			for _, col := range cols {
 				td := role(col.place(html.Td(), g.cards), "cell")
-				if c := parts[col.ID]; c != nil && col.utility == 0 {
+				if c := parts[col.id()]; c != nil && col.utility == 0 {
 					td.Add(c)
 				}
 				tr.Add(td)

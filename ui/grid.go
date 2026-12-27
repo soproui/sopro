@@ -86,7 +86,7 @@ func (s *Selection[K]) Count() reactive.Value[int] { return s.count }
 
 // Set selects or deselects the keys.
 func (s *Selection[K]) Set(on bool, keys ...K) {
-	changed := false
+	changed, removed := false, false
 	for _, key := range keys {
 		if s.Has(key) == on {
 			continue
@@ -98,12 +98,18 @@ func (s *Selection[K]) Set(on bool, keys ...K) {
 			continue
 		}
 		delete(s.keys, key)
-		for i, other := range s.order {
-			if other == key {
-				s.order = append(s.order[:i:i], s.order[i+1:]...)
-				break
+		removed = true
+	}
+	if removed {
+		// One pass whatever the number of keys: deselecting every row of a
+		// long list must not look for each of them in the order.
+		order := make([]K, 0, len(s.keys))
+		for _, key := range s.order {
+			if s.Has(key) {
+				order = append(order, key)
 			}
 		}
+		s.order = order
 	}
 	if changed {
 		s.changed()
@@ -664,7 +670,7 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 	// that have filters or totals.
 	if g.extraRows != nil {
 		g.extraRows(thead, table, len(cols), func(i int, footer bool) (string, *html.Element) {
-			return cols[i].ID, role(cols[i].place(html.Td(), footer), "cell")
+			return cols[i].id(), role(cols[i].place(html.Td(), footer), "cell")
 		})
 	}
 	if g.caption != "" {
