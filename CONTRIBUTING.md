@@ -17,6 +17,8 @@ go test -tags browser ./tests/browser -v         # needs Chrome
 
 CI runs the same commands.
 
+Start with the [wiki](wiki/getting-started.md): it explains the parts of the project and the reasons behind them. Open the folder in Obsidian or read the files as they are.
+
 ## What a change needs
 
 - **Tests.** Behavior is tested natively on the in-memory DOM; anything that depends on layout, focus or a browser API also gets a check in `tests/browser/scenarios`.
@@ -24,7 +26,9 @@ CI runs the same commands.
 - **Size.** `scripts/check-budgets.sh` must pass. If a change grows an example, say by how much and why.
 - **No JavaScript dependencies.** The bridge is plain JavaScript written here. `sopro audit` enforces this on every build.
 - **Accessibility.** Prefer native elements. New interactive components need keyboard behavior and a place in the audit; see [docs/accessibility.md](docs/accessibility.md).
-- **English** in code, comments and documentation.
+- **English** in code, comments and documentation. The design files are in Portuguese.
+- **Wiki.** A change that makes a note of `wiki/` untrue corrects the note in the same pull request.
+- **Design.** Improvements to [docs/design-system](docs/design-system) are welcome: open an issue with the proposal first.
 - **Original work.** Do not copy code, icons or text from other projects. A new dependency needs a justification and an entry in `THIRD-PARTY-NOTICES.md`.
 
 Contributions are accepted under the MIT license of the project.

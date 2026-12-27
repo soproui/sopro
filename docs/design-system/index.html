@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sopro UI · Coleção de interfaces</title>
+<style>
+*{box-sizing:border-box}body{margin:0;--bg:#f6f8fa;--paper:white;--line:#d0d7de;--ink:#1f2328;--accent:#006a66;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}
+body.dark{color-scheme:dark;--bg:#0d1117;--paper:#161b22;--line:#30363d;--ink:#e6edf3;--accent:#4fd1ac}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;padding:12px 4%;flex-wrap:wrap}
+header img{width:111px;margin-right:auto}select,button{border:1px solid var(--line);border-radius:4px;background:var(--paper);color:inherit;padding:0 12px;height:40px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#00726e;color:white;border-color:#00726e}main{margin:24px auto;max-width:1488px;padding:0 24px}h1{font-size:24px}a{color:var(--accent)}section{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}figure{margin:0;max-width:100%}figure img{display:block;width:100%;border:1px solid var(--line);border-radius:6px}figcaption{margin:12px 0}footer{margin:32px 0}
+@media(max-width:720px){header{gap:8px}select{order:3;width:100%}button{height:44px;padding:0 8px}main{padding:0 16px}header img{width:86px}}
+#icons{margin:20px 0 32px}#icons summary{color:var(--accent);font-weight:600;cursor:pointer;padding:12px 0}
+#icons div{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+#icons input{background:var(--paper);border:1px solid var(--line);border-radius:4px;color:inherit;padding:0 12px;min-width:140px;height:44px;font:inherit;flex:1}
+#icons select{height:44px;width:auto;order:0}#icons ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;padding:0}
+#icons li{display:flex;align-items:center;gap:16px;padding:12px 16px;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+#icons svg{color:var(--accent);flex:none}#icons code{display:block;font-size:13px;user-select:all}
+</style>
+<header><img alt="Sopro UI" src="sopro-logo-light.png"><select aria-label="Tela"></select><button id="device">Mobile</button><button id="theme">Escuro</button></header>
+<main><h1></h1><p id="context"></p><details id="icons" hidden>
+<summary>Pesquisar ícones e comparar tamanhos</summary>
+<div><input type="search" aria-label="Buscar ícone" placeholder="Nome ou função, como lápis ou editar"><select aria-label="Tamanho em pixels"><option>12 px</option><option>14 px</option><option>16 px</option><option selected>18 px</option><option>20 px</option><option>24 px</option></select></div>
+<output aria-live="polite"></output><ul></ul></details><section aria-live="polite"></section><footer>Pranchas estáticas · Clique na imagem para ver em tamanho original. &nbsp; <a href="sopro-ui-design-system.figcraft">Arquivo FigCraft</a></footer></main>
+<script>
+const screens={iconografia:'Iconografia',tipografia:'Tipografia',remessas:'Remessas em lote',faturamento:'Pedido empresarial',pedidos:'Pedidos',dataview:'DataView · Consulta',grupos:'DataGrid · Grupos e edição',clientes:'Cadastro de clientes',categorias:'Árvore e acordeão',data:'Data, data e hora, horário',agenda:'Calendário de eventos',kanban:'Kanban',cards:'Cards e carrossel',cor:'Seletor de cor',login:'Login',erro:'Erro de login',recuperar:'Recuperar senha',offline:'Sem conexão','404':'Página não encontrada',fundamentos:'Fundamentos',componentes:'Componentes',selecao:'Seleção e navegação',feedback:'Camadas e feedback'}
+const list=document.querySelector('select'),device=document.querySelector('#device'),theme=document.querySelector('#theme')
+const catalog=[
+ ["iconografia","Existente","32 ícones de ui/icons. Consulte o nome em Go ou compare o desenho em diferentes tamanhos.","ui/button"],
+ ["tipografia","Proposta","Inter · Oito estilos de texto, exemplos de valores e hierarquia de leitura.","theming"],
+ [
+  "componentes",
+  "Existente",
+  "Botões, campos, cartões e grade compacta.",
+  "ui/button"
+ ],
+ [
+  "selecao",
+  "Existente",
+  "Seletores, árvore, acordeão, abas e etapas.",
+  "ui/dates"
+ ],
+ [
+  "feedback",
+  "Existente",
+  "Menus, diálogos, feedback e upload.",
+  "ui/overlays"
+ ],
+ [
+  "categorias",
+  "Existente",
+  "Tree e Accordion em um cadastro de categorias.",
+  "ui/tree"
+ ],
+ [
+  "data",
+  "Existente",
+  "Seleção de data, hora e data com hora.",
+  "ui/dates"
+ ],
+ [
+  "cor",
+  "Existente",
+  "Saturação, brilho, matiz, amostras e código HEX.",
+  "ui/color"
+ ],
+ [
+  "dataview",
+  "Existente",
+  "Filtros e totais da DataView. A lista móvel é uma composição.",
+  "ui/dataview"
+ ],
+ [
+  "grupos",
+  "Existente",
+  "Agrupamento e edição da grade. O formulário móvel é uma composição.",
+  "ui/dataview"
+ ],
+ [
+  "pedidos",
+  "Composição",
+  "Lista e detalhe com resumo próprio para celular.",
+  "recipes/master-detail"
+ ],
+ [
+  "clientes",
+  "Composição",
+  "Formulário fiscal e grade de clientes.",
+  "recipes/registry"
+ ],
+ [
+  "remessas",
+  "Composição",
+  "Abas de trabalho e ações sobre as linhas selecionadas.",
+  "recipes/query"
+ ],
+ [
+  "faturamento",
+  "Composição",
+  "Campos dependentes e total calculado.",
+  "recipes/fields"
+ ],
+ [
+  "login",
+  "Composição",
+  "Acesso com campos do formulário. A aplicação fornece a autenticação.",
+  "ui/inputs"
+ ],
+ [
+  "erro",
+  "Composição",
+  "Mensagem de erro sem identificar qual credencial falhou.",
+  "ui/feedback"
+ ],
+ [
+  "recuperar",
+  "Composição",
+  "Pedido de recuperação de senha. O envio depende da aplicação.",
+  "ui/form-structure"
+ ],
+ [
+  "fundamentos",
+  "Proposta",
+  "Escalas e identidade visual propostas para o Sopro.",
+  "theming"
+ ],
+ [
+  "agenda",
+  "Proposta",
+  "O calendário já existe. A visão mensal com eventos é uma extensão proposta.",
+  "ui/dates"
+ ],
+ [
+  "kanban",
+  "Proposta",
+  "Quadro de tarefas com cartões e mudança de etapa.",
+  "ui/display"
+ ],
+ [
+  "cards",
+  "Proposta",
+  "Card já existe. O carrossel e seus controles são propostos.",
+  "ui/display"
+ ],
+ [
+  "offline",
+  "Proposta",
+  "Bloqueio condicional apenas para operações que dependem da rede.",
+  "pwa"
+ ],
+ [
+  "404",
+  "Proposta",
+  "Página de rota ausente com saída para o início.",
+  "routing"
+ ]
+]
+const groups={}
+for(const [key,kind] of catalog){
+ if(!groups[kind]){
+  groups[kind]=document.createElement('optgroup')
+  groups[kind].label=kind
+  list.append(groups[kind])
+ }
+ groups[kind].append(new Option(screens[key],key))
+}
+const routeKey=()=>Object.hasOwn(screens,location.hash.slice(1))?location.hash.slice(1):'pedidos'
+list.value=routeKey()
+let mobile=matchMedia('(max-width:720px)').matches,dark=matchMedia('(prefers-color-scheme:dark)').matches
+const symbols=[
+ [
+  "Menu",
+  "Menu",
+  "M4 6h16 M4 12h16 M4 18h16"
+ ],
+ [
+  "Home",
+  "Início",
+  "M4 11l8-7l8 7v9H4z M10 20v-6h4v6"
+ ],
+ [
+  "ChevronLeft",
+  "Anterior",
+  "M15 6l-6 6 6 6"
+ ],
+ [
+  "ChevronRight",
+  "Próximo",
+  "M9 6l6 6-6 6"
+ ],
+ [
+  "ChevronDown",
+  "Expandir",
+  "M6 9l6 6 6-6"
+ ],
+ [
+  "FirstPage",
+  "Primeira página",
+  "M17 6l-6 6 6 6 M7 6v12"
+ ],
+ [
+  "LastPage",
+  "Última página",
+  "M7 6l6 6-6 6 M17 6v12"
+ ],
+ [
+  "MoreVertical",
+  "Mais opções",
+  "M12 5.5v.01 M12 12v.01 M12 18.5v.01"
+ ],
+ [
+  "Search",
+  "Buscar",
+  "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M16 16l4 4"
+ ],
+ [
+  "Filter",
+  "Filtrar",
+  "M4 5h16l-6.5 7.5V18l-3 1.5v-7z"
+ ],
+ [
+  "Plus",
+  "Adicionar",
+  "M12 5v14 M5 12h14"
+ ],
+ [
+  "Pencil",
+  "Editar",
+  "M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"
+ ],
+ [
+  "Check",
+  "Confirmar",
+  "M5 12l5 5 9-10"
+ ],
+ [
+  "Close",
+  "Fechar",
+  "M6 6l12 12 M18 6L6 18"
+ ],
+ [
+  "Trash",
+  "Excluir",
+  "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6"
+ ],
+ [
+  "Copy",
+  "Copiar",
+  "M9 9h11v11H9z M5 15H4V4h11v1"
+ ],
+ [
+  "User",
+  "Minha conta",
+  "M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M4 20a8 8 0 0 1 16 0"
+ ],
+ [
+  "Users",
+  "Pessoas",
+  "M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7z M2.5 20a6.5 6.5 0 0 1 13 0 M16 4.3a3.5 3.5 0 0 1 0 6.4 M18 14.5a6.5 6.5 0 0 1 3.5 5.5"
+ ],
+ [
+  "Bell",
+  "Notificações",
+  "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4"
+ ],
+ [
+  "Calendar",
+  "Data",
+  "M5 5h14v15H5z M5 10h14 M9 3v4 M15 3v4"
+ ],
+ [
+  "Clock",
+  "Hora",
+  "M12 3a9 9 0 100 18 9 9 0 000-18z M12 7v5l3 2"
+ ],
+ [
+  "Wallet",
+  "Financeiro",
+  "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4z M4 7V5h12v2 M16 13.5h.01"
+ ],
+ [
+  "Chart",
+  "Relatórios",
+  "M4 20h16 M7 20v-8 M12 20V5 M17 20v-5"
+ ],
+ [
+  "Grid",
+  "Grade",
+  "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"
+ ],
+ [
+  "File",
+  "Arquivo",
+  "M6 3h8l4 4v14H6z M14 3v4h4"
+ ],
+ [
+  "Folder",
+  "Pasta",
+  "M3 6h6l2 2h10v11H3z"
+ ],
+ [
+  "Book",
+  "Guia",
+  "M12 6c-2-1.3-4.5-2-8-2v14c3.5 0 6 .7 8 2 2-1.3 4.5-2 8-2V4c-3.5 0-6 .7-8 2z M12 6v14"
+ ],
+ [
+  "Code",
+  "Código",
+  "M8 7l-5 5 5 5 M16 7l5 5-5 5"
+ ],
+ [
+  "Download",
+  "Baixar",
+  "M12 4v11 M7 10l5 5 5-5 M5 20h14"
+ ],
+ [
+  "Drop",
+  "Aparência",
+  "M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"
+ ],
+ [
+  "Sun",
+  "Tema claro",
+  "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5"
+ ],
+ [
+  "Moon",
+  "Tema escuro",
+  "M20 14a8 8 0 1 1-10-10a6.5 6.5 0 0 0 10 10z"
+ ]
+]
+const icons=document.querySelector('#icons'),search=icons.querySelector('input'),size=icons.querySelector('select')
+const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+const aliases={Pencil:'lápis',Search:'lupa',Drop:'cor tema',Wallet:'carteira',Trash:'lixeira apagar',Bell:'sino',MoreVertical:'menu coluna',Sun:'sol',Moon:'lua',Grid:'colunas'}
+function showIcons(){
+ const px=parseInt(size.value,10)
+ const rows=symbols.filter(([key,label])=>fold([key,label,aliases[key]].join(' ')).includes(fold(search.value.trim())))
+ icons.querySelector('output').textContent=rows.length?rows.length+' de 32':'Nenhum ícone encontrado.'
+ icons.querySelector('ul').innerHTML=rows.map(([key,label,path])=>'<li><svg aria-hidden="true" viewBox="0 0 24 24" width="'+px+'" height="'+px+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg><span>'+label+'<code>icons.'+key+'()</code></span></li>').join('')
+}
+search.oninput=size.onchange=showIcons
+function render(){
+ icons.hidden=list.value!=='iconografia'
+ if(!icons.hidden)showIcons()
+ const key=list.value,lib=['fundamentos','componentes','selecao','feedback'].includes(key),small=mobile&&!lib
+ const names=key==='pedidos'?(small?['lista','detalhe']:['desktop']):[key+'-'+(lib?'biblioteca':small?'mobile':'desktop')]
+ document.body.classList.toggle('dark',dark)
+ document.querySelector('header img').src='sopro-logo-'+(dark?'dark':'light')+'.png'
+ device.hidden=lib
+ device.setAttribute('aria-pressed',String(small))
+ theme.setAttribute('aria-pressed',String(dark))
+ document.querySelector('h1').textContent=screens[key]
+ const [,kind,note,route]=catalog.find(row=>row[0]===key)
+ const label=small&&['dataview','grupos'].includes(key)?'Composição':kind
+ document.querySelector('#context').innerHTML='<strong>'+label+'</strong> · '+note+' &nbsp; <a target="_blank" rel="noopener" href="http://127.0.0.1:8082/'+route+'">Referência no tutor local</a>'
+ document.querySelector('section').innerHTML=names.map(name=>{
+ const path='previas/'+name+'-'+(dark?'Escuro':'Claro')+'.png'
+ const text=(name==='lista'?'Consulta':name==='detalhe'?'Detalhe':lib?'Biblioteca':small?'Mobile':'Desktop')+' · '+(dark?'Escuro':'Claro')
+ return '<figure><a href="'+path+'"><img src="'+path+'" alt="'+screens[key]+' · '+text+'"></a><figcaption>'+text+'</figcaption></figure>'
+ }).join('')
+}
+window.addEventListener('hashchange',()=>{list.value=routeKey();render()})
+device.onclick=()=>{mobile=!mobile;render()}
+theme.onclick=()=>{dark=!dark;render()}
+list.onchange=()=>{location.hash=list.value;render();window.scrollTo(0,0)}
+render()
+</script>
+</html>

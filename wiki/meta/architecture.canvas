@@ -1,0 +1,207 @@
+{
+ "nodes": [
+  {
+   "id": "app",
+   "type": "file",
+   "file": "overview.md",
+   "x": 0,
+   "y": -560,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "admin",
+   "type": "file",
+   "file": "domains/admin-kit.md",
+   "x": -700,
+   "y": -260,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "grid",
+   "type": "file",
+   "file": "domains/data-grid.md",
+   "x": -240,
+   "y": -260,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "forms",
+   "type": "file",
+   "file": "domains/forms.md",
+   "x": 220,
+   "y": -260,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "chart",
+   "type": "file",
+   "file": "domains/charts.md",
+   "x": 680,
+   "y": -260,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "ui",
+   "type": "file",
+   "file": "domains/component-library.md",
+   "x": -240,
+   "y": 40,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "svc",
+   "type": "file",
+   "file": "domains/application-layer.md",
+   "x": 680,
+   "y": 40,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "core",
+   "type": "file",
+   "file": "domains/rendering-core.md",
+   "x": -240,
+   "y": 340,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "react",
+   "type": "file",
+   "file": "domains/reactive-engine.md",
+   "x": 680,
+   "y": 340,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "look",
+   "type": "file",
+   "file": "domains/visual-identity.md",
+   "x": -1160,
+   "y": 40,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "cli",
+   "type": "file",
+   "file": "domains/build-and-cli.md",
+   "x": 1160,
+   "y": -260,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "tutor",
+   "type": "file",
+   "file": "domains/tutor.md",
+   "x": 1160,
+   "y": 40,
+   "width": 400,
+   "height": 240
+  },
+  {
+   "id": "test",
+   "type": "file",
+   "file": "domains/testing.md",
+   "x": 1160,
+   "y": 340,
+   "width": 400,
+   "height": 240
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "fromNode": "app",
+   "toNode": "admin",
+   "label": "composes"
+  },
+  {
+   "id": "e1",
+   "fromNode": "app",
+   "toNode": "grid",
+   "label": "composes"
+  },
+  {
+   "id": "e2",
+   "fromNode": "app",
+   "toNode": "forms",
+   "label": "composes"
+  },
+  {
+   "id": "e3",
+   "fromNode": "app",
+   "toNode": "chart",
+   "label": "composes"
+  },
+  {
+   "id": "e4",
+   "fromNode": "admin",
+   "toNode": "ui",
+   "label": "built on"
+  },
+  {
+   "id": "e5",
+   "fromNode": "grid",
+   "toNode": "ui",
+   "label": "part of"
+  },
+  {
+   "id": "e6",
+   "fromNode": "forms",
+   "toNode": "ui",
+   "label": "part of"
+  },
+  {
+   "id": "e7",
+   "fromNode": "chart",
+   "toNode": "core",
+   "label": "built on"
+  },
+  {
+   "id": "e8",
+   "fromNode": "look",
+   "toNode": "ui",
+   "label": "gives tokens to"
+  },
+  {
+   "id": "e9",
+   "fromNode": "ui",
+   "toNode": "core",
+   "label": "built on"
+  },
+  {
+   "id": "e10",
+   "fromNode": "svc",
+   "toNode": "react",
+   "label": "exposes signals"
+  },
+  {
+   "id": "e11",
+   "fromNode": "core",
+   "toNode": "react",
+   "label": "follows signals"
+  },
+  {
+   "id": "e12",
+   "fromNode": "cli",
+   "toNode": "tutor",
+   "label": "builds"
+  },
+  {
+   "id": "e13",
+   "fromNode": "test",
+   "toNode": "tutor",
+   "label": "drives"
+  }
+ ]
+}

@@ -87,6 +87,8 @@ An application pays for what it uses. What the browser downloads for each exampl
 - [The roadmap of v0.4](docs/v0.4-roadmap.md): documentation, translations, working offline and a visual identity; [what it costs, measured](docs/benchmarks/v0.4.md), and [what changes for an application written for v0.3](docs/migrating-to-v0.4.md).
 - [Where the project is and where it goes](docs/evolution-audit.md): what exists, measured, and the order of the work ahead. [How Sopro runs](docs/execution-model.md): the order of things between a value changing and the page showing it. For v0.3: [what was checked](docs/v0.3-audit.md) and [the order of the work](docs/v0.3-roadmap.md).
 - [SOPRO-SPEC.md](SOPRO-SPEC.md): the full requirements, and the [architecture decision records](docs/adr).
+- [wiki](wiki/getting-started.md): how the project works, its rules, decisions and plans, as an Obsidian vault for people and coding agents.
+- [docs/design-system](docs/design-system/sopro-ui-design-system.md): the visual identity, with the FigCraft file and its boards (in Portuguese).
 - [What the accessibility checks cover and what they do not](docs/accessibility.md).
 - [The HTTP contract of the reference application](docs/reference-api.md).
 - Reports of each milestone up to v0.1, with measured sizes and timings: [M0 feasibility](docs/m0-feasibility.md), [M1 core](docs/m1-core.md), [M2 theme and admin kit](docs/m2-theme-and-admin.md), [M3 data and forms](docs/m3-data-and-forms.md), [M4 tooling, documentation and accessibility](docs/m4-tooling-docs-and-accessibility.md), [M5 reference application](docs/m5-reference-application.md), [catalog: overlays, data grid and pickers](docs/catalog-overlays-grid-and-pickers.md), [the v0.1 release](docs/m6-experimental-release.md).

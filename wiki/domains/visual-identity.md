@@ -1,0 +1,42 @@
+---
+type: domain
+title: "Visual identity"
+status: active
+aliases:
+  - design system
+  - tokens
+  - density
+  - theme
+  - identidade visual
+code_paths:
+  - ui/styles/ui.css
+  - ui/theme.go
+  - ui/themes/themes.go
+  - docs/design-system/implementation-progress.md
+updated: 2026-12-27
+reviewed_sources:
+  - "docs/design-system/implementation-progress.md@727390f31300"
+verified_at: 2026-12-27
+---
+
+# Visual identity
+
+The look of v0.4, applied to the framework, the tutor and the examples. The source is `docs/design-system/`: the text of `sopro-ui-design-system.md` wins over a board, and both win over `estudo-inicial.md`, which is history.
+
+## How it is applied
+
+- The public styling API is the `--sopro-*` custom properties. No component reads a theme in Go; `ui.SetTheme` only writes tokens.
+- The default theme has the exact shades of the design file. A theme color set by an application gets its shades from `color-mix` in rules that match the style attribute. A stylesheet that sets only `--sopro-primary` keeps the default shades.
+- Densities by the height of a control: compact 32px, standard 36px, comfortable 44px. `ui.AutoDensity` gives 44px to a coarse pointer without growing the spacing.
+- Primary color teal `#00726E`; corners of 4 and 6px; shadows only on what floats. Inter is used only when installed.
+
+## State
+
+- The QA round of v0.4.0 closed every P1 and P2 finding with written exceptions for touch areas.
+- Proposals not built: Kanban, event calendar, carousel, sign-in screens, offline lock.
+- The dialog bands, the badge dot and the outlined destructive button listed as left in `implementation-progress.md` were added in v0.4.2.
+
+## Related
+
+- [[design/design-system]] maps the design files; values in [[design/tokens]]
+- [[rules/design-files-are-read-only]], [[rules/css-sections-need-markers]], [[rules/defaults-look-like-a-management-system]]

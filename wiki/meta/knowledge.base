@@ -1,0 +1,23 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - '!file.inFolder("_templates")'
+views:
+  - type: table
+    name: Knowledge
+    order:
+      - file.name
+      - type
+      - status
+      - updated
+      - verified_at
+  - type: table
+    name: Decisions
+    filters:
+      and:
+        - 'type == "decision"'
+    order:
+      - file.name
+      - status
+      - implementation
+      - updated

@@ -1,0 +1,6 @@
+.opm-write.lock
+.opm/
+.obsidian/workspace*.json
+# Generated from the source by the memory toolkit
+code/
+.obsidian/graph.json
