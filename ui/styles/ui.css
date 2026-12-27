@@ -571,6 +571,146 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-chip-remove:hover { color: var(--sopro-foreground); }
 .sopro-chip-remove:focus-visible { outline: 2px solid var(--sopro-focus); }
 
+/* ---- Chart ---- */
+/* @when sopro-chart sopro-spark sopro-pie sopro-radar */
+/* The colors of the series. A theme changes them here. */
+:root {
+  --sopro-chart-1: var(--sopro-primary-text);
+  --sopro-chart-2: var(--sopro-info);
+  --sopro-chart-3: var(--sopro-warning);
+  --sopro-chart-4: var(--sopro-danger);
+  --sopro-chart-5: var(--sopro-success);
+  --sopro-chart-6: var(--sopro-neutral);
+}
+.sopro-chart { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; font-size: var(--sopro-font-size-sm); }
+.sopro-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--sopro-muted); font-weight: var(--sopro-font-weight-bold); }
+.sopro-chart-legend > span { display: inline-flex; align-items: center; gap: 6px; cursor: default; transition: opacity var(--sopro-duration); }
+.sopro-chart-legend > span.is-dim { opacity: 0.45; }
+.sopro-chart-key { flex: none; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
+.sopro-chart-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+/* The values stand at the lines: half a line of text above the first and
+   below the last. */
+.sopro-chart-y { display: flex; flex-direction: column; justify-content: space-between; color: var(--sopro-muted); font-variant-numeric: tabular-nums; line-height: 16px; text-align: end; white-space: nowrap; }
+/* Time runs from left to right in a chart, whatever the direction of the text. */
+.sopro-chart-plot, .sopro-chart-x { direction: ltr; }
+.sopro-chart-plot { position: relative; margin-block: 8px; border-radius: var(--sopro-radius-sm); touch-action: pan-y; }
+.sopro-chart-plot:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 4px; }
+.sopro-chart-svg, .sopro-spark { display: block; width: 100%; height: 100%; overflow: visible; }
+.sopro-chart-svg path, .sopro-spark path { vector-effect: non-scaling-stroke; }
+.sopro-chart-grid { fill: none; stroke: var(--sopro-border-muted, var(--sopro-border)); stroke-width: 1; }
+.sopro-chart-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sopro-chart-area { fill: currentColor; fill-opacity: 0.14; stroke: none; }
+.sopro-chart-bar { fill: currentColor; stroke: none; }
+.sopro-chart-s1 { color: var(--sopro-chart-1); }
+.sopro-chart-s2 { color: var(--sopro-chart-2); }
+.sopro-chart-s3 { color: var(--sopro-chart-3); }
+.sopro-chart-s4 { color: var(--sopro-chart-4); }
+.sopro-chart-s5 { color: var(--sopro-chart-5); }
+.sopro-chart-s6 { color: var(--sopro-chart-6); }
+.sopro-chart-x { display: flex; grid-column: 2; justify-content: space-between; gap: 8px; color: var(--sopro-muted); line-height: 16px; }
+.sopro-chart-x > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sopro-chart--bar .sopro-chart-x { gap: 0; }
+.sopro-chart--bar .sopro-chart-x > span { flex: 1 1 0; text-align: center; }
+/* What is pointed at: a line down the plot, a point on each series and the
+   values beside them. */
+.sopro-chart-rule, .sopro-chart-band, .sopro-chart-dot, .sopro-chart-tip { position: absolute; visibility: hidden; pointer-events: none; }
+:is(.sopro-chart-plot, .sopro-radar-web).is-on > :is(.sopro-chart-rule, .sopro-chart-band, .sopro-chart-dot, .sopro-chart-tip) { visibility: visible; }
+/* The bars of the value pointed at stand on a band of their own. */
+.sopro-chart-band { top: 0; bottom: 0; background: color-mix(in srgb, var(--sopro-foreground) 7%, transparent); border-radius: var(--sopro-radius-sm); }
+.sopro-chart--across .sopro-chart-band { right: 0; bottom: auto; left: 0; }
+/* What is pointed at moves there, and does not jump. */
+.sopro-chart-plot.is-on > :is(.sopro-chart-rule, .sopro-chart-band, .sopro-chart-dot, .sopro-chart-tip),
+.sopro-radar-web.is-on > .sopro-chart-dot { transition: left var(--sopro-duration), top var(--sopro-duration); }
+/* A series steps back while another is pointed at in the legend. */
+.sopro-chart-svg path, .sopro-radar-shape, .sopro-pie-slice { transition: opacity var(--sopro-duration), stroke-width var(--sopro-duration), fill-opacity var(--sopro-duration); }
+:is(.sopro-chart-line, .sopro-chart-bar, .sopro-chart-area, .sopro-radar-shape, .sopro-pie-slice).is-dim { opacity: 0.3; }
+/* A chart comes in: a line is drawn, bars grow, a circle opens. Once, and
+   not for who asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .sopro-chart-svg { animation: sopro-chart-draw 0.5s ease-out; }
+  .sopro-chart--bar .sopro-chart-svg { animation: none; }
+  .sopro-chart-bar { transform-box: view-box; transform-origin: bottom; animation: sopro-chart-grow 0.4s ease-out; }
+  .sopro-chart--across .sopro-chart-bar { transform-origin: left; animation-name: sopro-chart-reach; }
+  .sopro-pie-svg, .sopro-radar-shape { animation: sopro-chart-open 0.45s ease-out; }
+  .sopro-radar-shape { transform-box: view-box; transform-origin: center; }
+}
+@keyframes sopro-chart-draw { from { clip-path: inset(-8px 100% -8px 0); } to { clip-path: inset(-8px -8px -8px 0); } }
+@keyframes sopro-chart-grow { from { transform: scaleY(0); } }
+@keyframes sopro-chart-reach { from { transform: scaleX(0); } }
+@keyframes sopro-chart-open { from { opacity: 0; scale: 0.6; } }
+.sopro-chart-rule { top: 0; bottom: 0; width: 1px; margin-inline-start: -0.5px; background: var(--sopro-border-strong, var(--sopro-border)); }
+.sopro-chart--bar .sopro-chart-rule { display: none; }
+.sopro-chart-dot { width: 8px; height: 8px; margin: -5px 0 0 -5px; border: 1px solid var(--sopro-surface); border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 28%, transparent); }
+.sopro-chart-plot.is-on .sopro-chart-line { stroke-width: 2.5; }
+.sopro-chart-tip {
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 70%;
+  margin-inline-start: 10px;
+  padding: 6px 8px;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-md);
+  background: var(--sopro-surface);
+  box-shadow: var(--sopro-shadow-md, var(--sopro-shadow-lg));
+  color: var(--sopro-foreground);
+  white-space: nowrap;
+}
+.sopro-chart-tip.is-end { margin-inline-start: -10px; transform: translateX(-100%); }
+.sopro-chart-tip-title { color: var(--sopro-muted); font-weight: var(--sopro-font-weight-bold); }
+.sopro-chart-tip-row { display: flex; align-items: center; gap: 6px; }
+.sopro-chart-tip-name { overflow: hidden; text-overflow: ellipsis; }
+.sopro-chart-tip-value { margin-inline-start: auto; padding-inline-start: 10px; font-variant-numeric: tabular-nums; font-weight: var(--sopro-font-weight-bold); }
+.sopro-spark { width: 100%; height: 28px; color: var(--sopro-chart-1); }
+/* A web: the shapes over rings, and the names of the axes around them. */
+.sopro-radar { align-items: flex-start; }
+.sopro-radar-room { box-sizing: border-box; max-width: 100%; padding: 28px 72px; }
+.sopro-radar-web { position: relative; max-width: 100%; aspect-ratio: 1; border-radius: 50%; touch-action: pan-y; }
+.sopro-radar-web:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 6px; }
+.sopro-radar-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sopro-radar-svg path { vector-effect: non-scaling-stroke; }
+.sopro-radar-shape { fill: currentColor; fill-opacity: 0.14; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.sopro-radar-shape.is-hot, .sopro-radar-web.is-on .sopro-radar-shape { fill-opacity: 0.24; stroke-width: 2.5; }
+.sopro-radar-axis { fill: none; stroke: var(--sopro-border-strong, var(--sopro-border)); stroke-width: 1.5; }
+.sopro-radar-name { position: absolute; max-width: 64px; overflow: hidden; color: var(--sopro-muted); line-height: 16px; text-overflow: ellipsis; white-space: nowrap; transform: translate(-50%, -50%); transition: color var(--sopro-duration); }
+.sopro-radar-name.is-after { transform: translate(0, -50%); }
+.sopro-radar-name.is-before { transform: translate(-100%, -50%); }
+.sopro-radar-name.is-over:not(.is-after, .is-before) { transform: translate(-50%, -100%); }
+.sopro-radar-name.is-under:not(.is-after, .is-before) { transform: translate(-50%, 0); }
+.sopro-radar-name.is-hot { color: var(--sopro-foreground); font-weight: var(--sopro-font-weight-bold); }
+.sopro-radar-tip { position: static; flex-flow: row wrap; align-items: center; gap: 2px 16px; max-width: 100%; min-height: 16px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.sopro-radar-room:has(.is-on) + .sopro-radar-tip { visibility: visible; }
+.sopro-radar-tip .sopro-chart-tip-value { margin-inline-start: 0; padding-inline-start: 0; }
+/* Bars on their side: the names at the start, the values under the plot. */
+.sopro-chart--across .sopro-chart-names { display: flex; flex-direction: column; max-width: 12em; margin-block: 8px; color: var(--sopro-muted); text-align: end; }
+.sopro-chart--across .sopro-chart-names > span { display: flex; flex: 1 1 0; align-items: center; justify-content: flex-end; min-height: 0; overflow: hidden; }
+.sopro-chart--across .sopro-chart-x { gap: 8px; font-variant-numeric: tabular-nums; }
+.sopro-chart--across .sopro-chart-x > span { flex: none; text-align: start; }
+.sopro-chart--across .sopro-chart-tip { left: auto; right: 8px; margin: 0; transform: translateY(-50%); }
+/* A pie: the circle, and beside it what each slice is. */
+.sopro-pie { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+/* The circle gives way in a room narrower than it. */
+.sopro-pie-circle { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.sopro-pie-svg { display: block; max-width: 100%; height: auto; aspect-ratio: 1; transform: rotate(-90deg); }
+.sopro-pie-slice { fill: none; stroke: currentColor; cursor: default; }
+/* The slice pointed at comes forward, lit by its own color. */
+.sopro-pie-svg { overflow: visible; }
+.sopro-pie-slice.is-hot { filter: brightness(1.12) drop-shadow(0 0 3px currentColor); }
+.sopro-pie-list > li.is-hot > * { color: var(--sopro-foreground); }
+.sopro-pie-list > li.is-hot > .sopro-pie-name { font-weight: var(--sopro-font-weight-bold); }
+.sopro-pie-list > li.is-dim > * { opacity: 0.5; }
+.sopro-pie-list > li > * { transition: opacity var(--sopro-duration); }
+.sopro-pie-middle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 22%; text-align: center; pointer-events: none; }
+.sopro-pie-about { max-width: 100%; overflow: hidden; color: var(--sopro-muted); text-overflow: ellipsis; white-space: nowrap; }
+.sopro-pie-total { font-size: var(--sopro-font-size-lg); font-variant-numeric: tabular-nums; font-weight: var(--sopro-font-weight-bold); }
+.sopro-pie-list { display: grid; flex: 1 1 12em; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 10px; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.sopro-pie-list > li { display: contents; cursor: default; }
+.sopro-pie-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sopro-pie-value { font-variant-numeric: tabular-nums; font-weight: var(--sopro-font-weight-bold); text-align: end; }
+.sopro-pie-part { color: var(--sopro-muted); font-variant-numeric: tabular-nums; text-align: end; }
+
 /* ---- Divider ---- */
 /* @when sopro-divider */
 .sopro-divider {

@@ -218,6 +218,44 @@ func EmptyState(title, description string, actions ...Component) *Widget {
 	return &Widget{el, "sopro-empty"}
 }
 
+// Every calls fn every ms milliseconds, until sc is disposed or stop is
+// called: a reading taken again and again, as the load of a server is. Give
+// it the scope of the screen that shows the reading, and it ends when the
+// user leaves the screen.
+//
+// While the page is out of sight, in a tab that is not the chosen one or in
+// a window that is minimized, fn is not called: nobody is looking, and the
+// server is spared. The first call comes ms after Every, so call fn once
+// yourself to start with a value.
+func Every(sc *reactive.Scope, ms int, fn func()) (stop func()) {
+	var cancel func()
+	done := false
+	var tick func()
+	tick = func() {
+		cancel = dom.SetTimeout(max(ms, 1), func() {
+			if done {
+				return
+			}
+			tick() // before fn, so that a panic in fn does not end the reading
+			if !dom.Hidden() {
+				fn()
+			}
+		})
+	}
+	tick()
+	stop = func() {
+		done = true
+		if cancel != nil {
+			cancel()
+			cancel = nil
+		}
+	}
+	if sc != nil {
+		sc.OnCleanup(stop)
+	}
+	return stop
+}
+
 // Debounce returns a value that follows v after it has been quiet for ms
 // milliseconds. Use it between a search box and the request it triggers.
 // The timer is released when sc is disposed.

@@ -47,6 +47,9 @@ var apiOf = map[string]apiEntry{
 		{"Class", "Class(names ...string) *BadgeEl", "Class adds CSS classes.", false},
 		{"Attr", "Attr(name, value string) *BadgeEl", "Attr sets an attribute.", false},
 	}},
+	"Bar": {function: true, members: []member{
+		{"Bar", "Bar(series ...Series) *El", "Bar returns a chart with one bar for each value, the bars of several series side by side.", false},
+	}},
 	"BellEl": {members: []member{
 		{"OnClick", "OnClick(handler func()) *BellEl", "OnClick sets the function called when the bell is activated.", true},
 		{"Label", "Label(fn func(unread int) string) *BellEl", "Label sets the function that produces the accessible name from the unread count, for applications in other languages.", false},
@@ -303,11 +306,27 @@ var apiOf = map[string]apiEntry{
 	"EditRows": {function: true, members: []member{
 		{"EditRows", "EditRows[T comparable, K comparable](g *GridEl[T, K], fields map[string]RowField[T], save func(row T, values map[string]string, done func(problem string))) *RowEditor[T, K]", "", false},
 	}},
+	"El": {members: []member{
+		{"Horizontal", "Horizontal() *El", "", false},
+		{"Stacked", "Stacked() *El", "", false},
+		{"Label", "Label(text string) *El", "", false},
+		{"Area", "Area() *El", "", false},
+		{"Range", "Range(lo, hi float64) *El", "", false},
+		{"Unit", "Unit(text string) *El", "", false},
+		{"Format", "Format(fn func(float64) string) *El", "Format sets how a value is written, in the place of digits followed by the unit: a currency, a size in bytes, a duration.", false},
+		{"Labels", "Labels(names ...string) *El", "", false},
+		{"LabelsOf", "LabelsOf(names reactive.Value[[]string]) *El", "LabelsOf is Labels with names that change, as the times of the readings of a chart that moves do.", false},
+		{"Height", "Height(px int) *El", "", false},
+		{"Class", "Class(names ...string) *El", "Class adds CSS classes.", false},
+	}},
 	"EmptyState": {function: true, members: []member{
 		{"EmptyState", "EmptyState(title, description string, actions ...Component) *Widget", "EmptyState returns a placeholder for a list or page with nothing to show: a title, an explanation and, optionally, what to do next.", false},
 	}},
 	"EndlessRows": {function: true, members: []member{
 		{"EndlessRows", "EndlessRows[T comparable, K comparable](g *GridEl[T, K], list *RemoteView[T], height Length) *GridEl[T, K]", "", false},
+	}},
+	"Every": {function: true, members: []member{
+		{"Every", "Every(sc *reactive.Scope, ms int, fn func()) (stop func())", "Every calls fn every ms milliseconds, until sc is disposed or stop is called: a reading taken again and again, as the load of a server is.", false},
 	}},
 	"Fieldset": {function: true, members: []member{
 		{"Fieldset", "Fieldset(legend string, children ...Component) *FieldsetEl", "Fieldset groups related controls under a caption, as a <fieldset> with its <legend>: a screen reader announces the caption with each control inside, which a heading above them does not do.", false},
@@ -346,6 +365,9 @@ var apiOf = map[string]apiEntry{
 	}},
 	"FilterText": {function: true, members: []member{
 		{"FilterText", "FilterText(value *reactive.Signal[string], label string) Component", "", false},
+	}},
+	"Fixed": {function: true, members: []member{
+		{"Fixed", "Fixed(name string, values ...float64) Series", "Fixed returns a series of values that do not change.", false},
 	}},
 	"Footer": {function: true, members: []member{
 		{"Footer", "Footer(children ...core.Component) *ui.Layout", "Footer returns a horizontal region for the end of the page or of the content column: version, links, status.", false},
@@ -461,6 +483,9 @@ var apiOf = map[string]apiEntry{
 		{"Attr", "Attr(name, value string) *Layout", "Attr sets an attribute.", false},
 		{"Style", "Style(property, value string) *Layout", "Style sets one inline style property: the escape hatch to arbitrary CSS.", false},
 	}},
+	"Line": {function: true, members: []member{
+		{"Line", "Line(series ...Series) *El", "Line returns a chart with one line for each series.", false},
+	}},
 	"Mask": {members: []member{
 		{"Upper", "Upper() Mask", "", false},
 		{"Format", "Format(raw string) string", "", false},
@@ -558,6 +583,9 @@ var apiOf = map[string]apiEntry{
 	"NumberInput": {function: true, members: []member{
 		{"NumberInput", "NumberInput(f *Field[int]) *NumberEl", "NumberInput returns a control for a whole number.", false},
 	}},
+	"Of": {function: true, members: []member{
+		{"Of", "Of(name string, v reactive.Value[[]float64]) Series", "Of returns the series of the values that v holds, which the chart follows.", false},
+	}},
 	"Padding": {function: true, members: []member{
 		{"Padding", "Padding(px int) Prop", "Padding is the inner spacing on all sides, in pixels.", false},
 	}},
@@ -589,6 +617,19 @@ var apiOf = map[string]apiEntry{
 	"ParseColor": {function: true, members: []member{
 		{"ParseColor", "ParseColor(text string) (r, g, b int, ok bool)", "", false},
 	}},
+	"Pie": {function: true, members: []member{
+		{"Pie", "Pie(series Series) *PieEl", "Pie returns a circle cut in slices, one for each value, each as large as its share of the sum.", false},
+	}},
+	"PieEl": {members: []member{
+		{"Donut", "Donut() *PieEl", "", false},
+		{"Labels", "Labels(names ...string) *PieEl", "", false},
+		{"LabelsOf", "LabelsOf(names reactive.Value[[]string]) *PieEl", "LabelsOf is Labels with names that change.", false},
+		{"Label", "Label(text string) *PieEl", "Label names the chart for assistive technology.", false},
+		{"Unit", "Unit(text string) *PieEl", "Unit is written after every value: \"%\", \" MB\".", false},
+		{"Format", "Format(fn func(float64) string) *PieEl", "Format sets how a value is written, in the place of digits followed by the unit.", false},
+		{"Size", "Size(px int) *PieEl", "", false},
+		{"Class", "Class(names ...string) *PieEl", "Class adds CSS classes.", false},
+	}},
 	"Popover": {function: true, members: []member{
 		{"Popover", "Popover(trigger Component, content ...Component) *PopoverEl", "Popover returns a button that opens a floating panel next to it, for content richer than a menu: a filter, a short form, details.", false},
 	}},
@@ -605,6 +646,22 @@ var apiOf = map[string]apiEntry{
 		{"Max", "Max(n int) *ProgressEl", "Max sets the value that means complete (default 100).", false},
 		{"Label", "Label(text string) *ProgressEl", "", false},
 		{"Class", "Class(names ...string) *ProgressEl", "Class adds CSS classes.", false},
+	}},
+	"Push": {function: true, members: []member{
+		{"Push", "Push(s *reactive.Signal[[]float64], v float64, keep int)", "Push adds v at the end of the points that s holds and drops the oldest ones beyond keep, as a reading taken every few seconds is kept.", false},
+	}},
+	"Radar": {function: true, members: []member{
+		{"Radar", "Radar(series ...Series) *RadarEl", "Radar returns a web: an axis for each name, all leaving the same center, and for each series a shape that reaches along each axis as far as its value.", false},
+	}},
+	"RadarEl": {members: []member{
+		{"Labels", "Labels(names ...string) *RadarEl", "", false},
+		{"LabelsOf", "LabelsOf(names reactive.Value[[]string]) *RadarEl", "LabelsOf is Labels with names that change.", false},
+		{"Label", "Label(text string) *RadarEl", "Label names the chart for assistive technology.", false},
+		{"Range", "Range(lo, hi float64) *RadarEl", "", false},
+		{"Unit", "Unit(text string) *RadarEl", "Unit is written after every value.", false},
+		{"Format", "Format(fn func(float64) string) *RadarEl", "Format sets how a value is written, in the place of digits followed by the unit.", false},
+		{"Size", "Size(px int) *RadarEl", "", false},
+		{"Class", "Class(names ...string) *RadarEl", "Class adds CSS classes.", false},
 	}},
 	"RadioGroup": {function: true, members: []member{
 		{"RadioGroup", "RadioGroup(f *Field[string], options ...Option) *Control", "RadioGroup returns a group of radio buttons bound to f.", false},
@@ -667,6 +724,7 @@ var apiOf = map[string]apiEntry{
 	"SelectionBar": {function: true, members: []member{
 		{"SelectionBar", "SelectionBar[K comparable](sel *Selection[K], label func(n int) string, actions ...Component) Component", "SelectionBar returns a bar shown only while rows are selected: a text with how many, made by label, followed by the actions that apply to them.", false},
 	}},
+	"Series": {members: []member{}},
 	"SheetEl": {members: []member{
 		{"Height", "Height(l Length) *SheetEl", "", false},
 		{"Header", "Header(children ...Component) *SheetEl", "", false},
@@ -713,6 +771,13 @@ var apiOf = map[string]apiEntry{
 	}},
 	"Span": {function: true, members: []member{
 		{"Span", "Span(n int) Prop", "Span is the number of grid columns a container occupies inside a Grid.", false},
+	}},
+	"Spark": {function: true, members: []member{
+		{"Spark", "Spark(values reactive.Value[[]float64]) *SparkEl", "Spark returns a line with no axes and no names, as wide as its room and as tall as a line of text and a half: the trend of a number, beside the number.", false},
+	}},
+	"SparkEl": {members: []member{
+		{"Label", "Label(text string) *SparkEl", "Label names the line for assistive technology.", false},
+		{"Class", "Class(names ...string) *SparkEl", "Class adds CSS classes.", false},
 	}},
 	"Spinner": {function: true, members: []member{
 		{"Spinner", "Spinner(label string) *Widget", "Spinner returns an indeterminate progress indicator.", false},

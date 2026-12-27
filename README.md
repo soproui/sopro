@@ -63,6 +63,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 | `html` | Semantic HTML elements with events and reactive bindings |
 | `ui` | The components, the layout, the theme and the locale |
 | `ui/admin` | The admin kit |
+| `ui/chart` | Line, area, bar, pie, donut and radar charts and sparklines in SVG, that follow their values and answer the pointer |
 | `ui/icons`, `ui/themes` | Line icons, one function each, and ready-made themes: business, high contrast, square, rounded, dense |
 | `splash` | The screen an application shows while it loads, written into the page by the build from a `splash.json` |
 | `pwa` | Installing and working without a network: the manifest and the service worker the build writes from a `pwa.json`, and what the application knows of them |
@@ -95,7 +96,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 Requires Go 1.27 and [TinyGo 0.45.0](https://tinygo.org/getting-started/install/) on `PATH` (or its path in `SOPRO_TINYGO`). Node.js is not needed.
 
 ```sh
-go install github.com/soproui/sopro/cmd/sopro@v0.4.2
+go install github.com/soproui/sopro/cmd/sopro@v0.4.3
 sopro new myapp && cd myapp
 sopro dev                             # rebuilds and reloads on save, http://127.0.0.1:8080
 sopro build && sopro size             # production build into dist/, and what the browser downloads

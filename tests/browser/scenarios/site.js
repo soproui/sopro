@@ -186,6 +186,131 @@ scenario(async () => {
   assert(ground(dots[0]) !== ground(dots[1]) && ground(dots[3]) === ground(dots[0]), "and a variant gives it its color");
   a11y("badges with a point");
 
+  {
+    // Chart: drawn in SVG as wide as its room, follows its values, and shows
+    // the values of the point under the pointer or reached with the arrows.
+    navLinkTo("/ui/chart").click();
+    const plotOf = (id) => q(id).querySelector(".sopro-chart-plot");
+    // A chart comes in moving; what is measured below is what it comes to.
+    await until(() => document.getAnimations().every((an) => !(an.effect && an.effect.target && an.effect.target.closest(".sopro-chart")) || an.playState !== "running"),
+      "the charts to come in");
+    const basicPlot = plotOf("chart-basic"), pr = basicPlot.getBoundingClientRect(), sr = basicPlot.querySelector("svg").getBoundingClientRect();
+    assert(Math.abs(pr.width - sr.width) < 1 && Math.round(pr.height) === 200 && Math.round(sr.height) === 200 && pr.width > 300,
+      `the drawing fills the plot (${pr.width}x${pr.height}, ${sr.width}x${sr.height})`);
+    equal(basicPlot.querySelector(".sopro-chart-line").getAttribute("d"), "M0,612L200,500L400,650L600,362L800,475L1000,212", "the line of the values");
+    equal([...q("chart-basic").querySelectorAll(".sopro-chart-y span")].map((e) => e.textContent).join(), "80,60,40,20,0", "round numbers at the lines, from zero");
+    equal([...q("chart-basic").querySelectorAll(".sopro-chart-x span")].map((e) => e.textContent).join(), "Jan,Feb,Mar,Apr,May,Jun", "the names along the bottom");
+    equal(basicPlot.getAttribute("aria-label"), "Orders by month. Orders: 63 (28 – 63)", "what a screen reader says of a chart");
+    const seen = (el) => getComputedStyle(el).visibility === "visible";
+    const basicTip = basicPlot.querySelector(".sopro-chart-tip");
+    assert(!seen(basicTip), "nothing is pointed at before the pointer comes");
+    basicPlot.dispatchEvent(new PointerEvent("pointermove", { clientX: pr.left + pr.width * 0.61, clientY: pr.top + 50, bubbles: true }));
+    assert(seen(basicTip) && basicTip.textContent === "AprOrders51", "the pointer shows the values of the nearest point: " + basicTip.textContent);
+    await until(() => {
+      const dot = basicPlot.querySelector(".sopro-chart-dot").getBoundingClientRect();
+      return Math.abs(dot.left + dot.width / 2 - (pr.left + pr.width * 0.6)) < 2 && Math.abs(dot.top + dot.height / 2 - (pr.top + pr.height * 0.362)) < 2;
+    }, "a point to mark the value on the line");
+    const tr = basicTip.getBoundingClientRect();
+    assert(tr.right < pr.left + pr.width * 0.6 && tr.left >= pr.left, "past the middle the values are written before the point");
+    basicPlot.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    equal(basicTip.textContent, "MayOrders42", "the arrows move to the next point");
+    basicPlot.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assert(!seen(basicTip), "Escape hides the values");
+    const live = () => plotOf("chart-live").querySelector(".sopro-chart-line").getAttribute("d");
+    const was = live();
+    assert(was.split("L").length === 30, "a chart that moves keeps thirty readings");
+    await until(() => live() !== was, "a reading more");
+    equal(live().split("L").length, 30, "and the oldest is dropped");
+    equal(q("chart-live").querySelectorAll(".sopro-chart-area").length, 1, "an area under a line");
+    const bars = [...q("chart-bars").querySelectorAll(".sopro-chart-bar")];
+    assert(bars.length === 2 && getComputedStyle(bars[0]).fill !== getComputedStyle(bars[1]).fill, "each series of bars has its color");
+    equal([...q("chart-bars").querySelectorAll(".sopro-chart-legend > span")].map((e) => e.textContent).join(), "2025,2026", "several series are named above the chart");
+    const firstBar = bars[0].getBBox(), x1 = [...q("chart-bars").querySelectorAll(".sopro-chart-x span")][0].getBoundingClientRect(), br = plotOf("chart-bars").getBoundingClientRect();
+    assert(Math.abs((x1.left + x1.width / 2) - (br.left + br.width / 8)) < 2 && firstBar.x > 0, "a name is under the bars of its value");
+    const spark = q("chart-spark").querySelector("svg.sopro-spark");
+    assert(spark.getAttribute("role") === "img" && spark.getAttribute("aria-label") && Math.round(spark.getBoundingClientRect().width) === 120, "a line beside a number");
+    // Bars on their side: the names at the start, each beside its bar.
+    const lying = plotOf("chart-across"), lr = lying.getBoundingClientRect();
+    const cities = [...q("chart-across").querySelectorAll(".sopro-chart-names span")];
+    equal(cities.map((e) => e.textContent).join(), "Lisbon,Porto,Recife,Luanda", "the names of bars on their side");
+    const second = cities[1].getBoundingClientRect();
+    assert(second.right <= lr.left && Math.abs((second.top + second.height / 2) - (lr.top + lr.height * 3 / 8)) < 2, "a name is beside its bar");
+    equal([...q("chart-across").querySelectorAll(".sopro-chart-x span")].map((e) => e.textContent).join(), "0,15,30,45,60", "the values run along the bottom");
+    const longest = lying.querySelector(".sopro-chart-bar").getBoundingClientRect();
+    assert(Math.abs(longest.left - lr.left) < 1 && Math.abs(longest.width - lr.width * 42 / 60) < 2, `a bar is as long as its value (${longest.width} of ${lr.width})`);
+    lying.dispatchEvent(new PointerEvent("pointermove", { clientX: lr.left + 20, clientY: lr.top + lr.height * 0.6, bubbles: true }));
+    equal(lying.querySelector(".sopro-chart-tip").textContent, "RecifeOrders17", "the pointer is read down the bars");
+    lying.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
+    // Stacked: the second series stands on the first.
+    const [paid, due] = [...q("chart-stacked").querySelectorAll(".sopro-chart-bar")].map((b) => b.getBoundingClientRect());
+    assert(Math.abs(due.left - paid.left) < 1 && Math.abs(due.width - paid.width) < 1 && due.top < paid.top, "stacked bars share a place, one over the other");
+    equal([...q("chart-stacked").querySelectorAll(".sopro-chart-y span")].map((e) => e.textContent).join(), "60,45,30,15,0", "and the lines hold their sum");
+    // Pie and donut: a round circle, and the list that says each slice.
+    for (const id of ["chart-pie", "chart-donut"]) {
+      const c = q(id).querySelector(".sopro-pie-svg").getBoundingClientRect();
+      assert(Math.round(c.width) === 160 && Math.round(c.height) === 160, "the circle of " + id);
+      const list = q(id).querySelector(".sopro-pie-list").getBoundingClientRect();
+      assert(list.left >= c.right && list.width > 100, "the list is beside the circle: " + id);
+    }
+    equal(q("chart-pie").querySelectorAll("circle.sopro-pie-slice").length, 3, "a slice for each value");
+    equal([...q("chart-pie").querySelectorAll(".sopro-pie-list li")].map((li) => [...li.children].slice(1).map((e) => e.textContent).join(" ")).join(),
+      "Enterprise 42 61.8%,Team 17 25%,Free 9 13.2%", "each slice is written with its value and its share");
+    equal(q("chart-pie").querySelector(".sopro-pie").getAttribute("aria-label"), "Customers by plan", "a pie is named");
+    assert(!q("chart-pie").querySelector(".sopro-pie-total"), "a pie has nothing in the middle");
+    const total = q("chart-donut").querySelector(".sopro-pie-total"), ring = q("chart-donut").querySelector(".sopro-pie-svg").getBoundingClientRect(), tb = total.getBoundingClientRect();
+    equal(total.textContent, "500 GB", "a donut writes the sum");
+    assert(Math.abs((tb.left + tb.width / 2) - (ring.left + ring.width / 2)) < 1 && Math.abs((tb.top + tb.height / 2) - (ring.top + ring.height / 2)) < 1, "in its middle");
+    const tones = [...q("chart-donut").querySelectorAll("circle.sopro-pie-slice")].map((c) => getComputedStyle(c).stroke);
+    equal(new Set(tones).size, 4, "each slice has its color");
+    // What the pointer shows: a band behind the bars of a value, a series
+    // brought forward from the legend, a slice from the circle or the list.
+    const columns = plotOf("chart-bars"), cr = columns.getBoundingClientRect();
+    columns.dispatchEvent(new PointerEvent("pointermove", { clientX: cr.left + cr.width * 0.6, clientY: cr.top + 20, bubbles: true }));
+    await until(() => Math.abs(columns.querySelector(".sopro-chart-band").getBoundingClientRect().left - (cr.left + cr.width / 2)) < 1, "the band to reach the third value");
+    const bandBox = columns.querySelector(".sopro-chart-band").getBoundingClientRect();
+    assert(seen(columns.querySelector(".sopro-chart-band")) && Math.abs(bandBox.width - cr.width / 4) < 1 && Math.abs(bandBox.height - cr.height) < 1,
+      "the bars pointed at stand on a band as wide as their place");
+    columns.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
+    const keys = [...q("chart-bars").querySelectorAll(".sopro-chart-legend > span")];
+    keys[1].dispatchEvent(new PointerEvent("pointerenter"));
+    await until(() => getComputedStyle(bars[0]).opacity === "0.3", "the other series to step back");
+    equal(getComputedStyle(bars[1]).opacity, "1", "the series pointed at in the legend stays");
+    keys[1].dispatchEvent(new PointerEvent("pointerleave"));
+    await until(() => getComputedStyle(bars[0]).opacity === "1", "the series to come back");
+    const ringSlices = [...q("chart-donut").querySelectorAll("circle.sopro-pie-slice")], ringRows = [...q("chart-donut").querySelectorAll(".sopro-pie-list li")];
+    ringSlices[1].dispatchEvent(new PointerEvent("pointerenter"));
+    equal(q("chart-donut").querySelector(".sopro-pie-middle").textContent, "120 GBMedia · 24%", "the middle of a donut says the slice pointed at");
+    assert(ringSlices[1].classList.contains("is-hot") && ringRows[1].classList.contains("is-hot") && ringSlices[0].classList.contains("is-dim") &&
+      getComputedStyle(ringSlices[1]).filter !== "none", "the slice comes forward, with its row, and the others step back");
+    ringSlices[1].dispatchEvent(new PointerEvent("pointerleave"));
+    ringRows[2].dispatchEvent(new PointerEvent("pointerenter"));
+    assert(ringSlices[2].classList.contains("is-hot"), "a row of the list brings its slice forward");
+    ringRows[2].dispatchEvent(new PointerEvent("pointerleave"));
+    equal(total.textContent, "500 GB", "and the sum comes back");
+    // Radar: a shape for each series over the axes, their names around.
+    const web = q("chart-radar").querySelector(".sopro-radar-web"), wr = web.getBoundingClientRect();
+    assert(Math.round(wr.width) === 280 && Math.round(wr.height) === 280, `the web is square (${wr.width}x${wr.height})`);
+    equal(q("chart-radar").querySelectorAll(".sopro-radar-shape").length, 2, "a shape for each series");
+    const axisNames = [...web.querySelectorAll(".sopro-radar-name")];
+    equal(axisNames.map((e) => e.textContent).join(), "Speed,Quality,Price,Support,Delivery,Trust", "the names of the axes");
+    const topName = axisNames[0].getBoundingClientRect(), sideName = axisNames[1].getBoundingClientRect();
+    assert(topName.bottom <= wr.top + 2 && Math.abs((topName.left + topName.width / 2) - (wr.left + wr.width / 2)) < 2 && sideName.left >= wr.left + wr.width * 0.9,
+      "the names stand around the web, outside it");
+    assert(web.getAttribute("aria-label").startsWith("Service quality. This year: Speed 8, Quality 6, Price 9"), "what a screen reader says of a web");
+    web.dispatchEvent(new PointerEvent("pointermove", { clientX: wr.right - 10, clientY: wr.top + wr.height * 0.7, bubbles: true }));
+    const readout = q("chart-radar").querySelector(".sopro-radar-tip");
+    assert(seen(readout) && readout.textContent === "PriceThis year9Last year6", "the pointer reads the nearest axis: " + readout.textContent);
+    assert(readout.getBoundingClientRect().top >= wr.bottom && axisNames[2].classList.contains("is-hot"), "its values are written under the web, and its name is marked");
+    web.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    assert(readout.textContent.startsWith("Support"), "the arrows go around the axes");
+    web.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
+    assert(!seen(readout), "and nothing is read when the pointer leaves");
+    for (const id of ["chart-basic", "chart-live", "chart-bars", "chart-across", "chart-stacked", "chart-pie", "chart-donut", "chart-radar", "chart-spark"]) {
+      assert(q(id).scrollWidth <= q(id).clientWidth, "a chart stays in its room: " + id);
+    }
+    a11y("charts");
+  }
+
   // A component is found by its name as written in code.
   for (const [named, at] of [["/ui/datagrid", "/ui/grid"], ["/library/tree", "/ui/tree"], ["/ui/commandpalette", "/ui/palette"], ["/library/datagrid", "/ui/grid"]]) {
     history.pushState(null, "", named);

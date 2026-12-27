@@ -514,3 +514,42 @@ func TestDataGridFrameHoldsItsBands(t *testing.T) {
 		t.Fatalf("a grid without bands has only its table: %s", plain.HTML())
 	}
 }
+
+func TestEveryReadsAgainUntilTheScopeEnds(t *testing.T) {
+	dom.Reset()
+	sc := reactive.NewScope()
+	calls := 0
+	ui.Every(sc, 5000, func() { calls++ })
+	dom.Advance(4999)
+	if calls != 0 {
+		t.Fatalf("called before its time: %d", calls)
+	}
+	dom.Advance(1)
+	dom.Advance(5000)
+	if calls != 2 {
+		t.Fatalf("calls after two periods = %d", calls)
+	}
+	dom.Hide = true
+	dom.Advance(5000)
+	if calls != 2 {
+		t.Fatalf("called while the page is out of sight: %d", calls)
+	}
+	dom.Hide = false
+	dom.Advance(5000)
+	if calls != 3 {
+		t.Fatalf("did not go on when the page came back: %d", calls)
+	}
+	sc.Dispose()
+	dom.Advance(20000)
+	if calls != 3 {
+		t.Fatalf("called after its scope ended: %d", calls)
+	}
+
+	stop := ui.Every(nil, 1000, func() { calls++ })
+	dom.Advance(1000)
+	stop()
+	dom.Advance(5000)
+	if calls != 4 {
+		t.Fatalf("called after stop: %d", calls)
+	}
+}

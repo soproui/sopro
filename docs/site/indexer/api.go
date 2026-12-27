@@ -51,7 +51,7 @@ type library struct {
 
 // apiPackages are the packages a page of the library may document, by
 // their directory under the root of the repository.
-var apiPackages = []string{"ui", "ui/admin"}
+var apiPackages = []string{"ui", "ui/admin", "ui/chart"}
 
 // readLibrary parses the packages of components under root.
 func readLibrary(root string) (*library, error) {

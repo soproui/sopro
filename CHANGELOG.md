@@ -2,6 +2,16 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
+## v0.4.3 — 2026-12-27
+
+Charts, and a reading taken again and again: what a panel of a server needs.
+
+### Added
+
+- `ui/chart`, a package of its own: `chart.Line` and `chart.Bar` draw one or several series as SVG built by Sopro, with no library loaded; bars stand or lie on their side (`Horizontal`), side by side or one on top of the other (`Stacked`). `chart.Pie` cuts a circle by the share of each value and lists the slices beside it with value and share, and `Donut` opens its middle and writes the sum there. `chart.Radar` is a web with an axis for each name and a shape for each series. `chart.Spark` is a line with no axes to put beside a number. Every chart answers the pointer: a rule and a lit point on each line, a band behind the bars of a value, the slice of a pie brought forward with its row in the list and written in the middle of a donut, the nearest axis of a radar, and the other series faded while one is pointed at in the legend. A chart comes in moving, once, unless the system asks for less motion. A chart follows its values (`chart.Of` takes a signal, `chart.Push` adds a reading and drops the oldest), and only the shape that changed is written again. `Range`, `Unit`, `Format`, `Labels`, `LabelsOf`, `Area` and `Height` set what it shows. The pointer, and the arrows when the chart has the focus, show the values of one point. The colors of the series are `--sopro-chart-1` to `--sopro-chart-6`. An application that does not import the package does not pay for it.
+- `ui.Every(scope, ms, fn)` calls a function every so often until its scope ends, and not while the page is out of sight.
+- The tutor has a page for `Chart`.
+
 ## v0.4.2 — 2026-12-27
 
 The first of the releases that fill what an administrative product asked of Sopro and did not find: small pieces that many screens use.
