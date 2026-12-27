@@ -8,7 +8,7 @@ Sopro is for management systems: administrative, commercial and industrial appli
 
 **[Open the tutor](https://soproui.github.io/sopro/)**, an interactive documentation written with Sopro itself: a tutorial, a playground for every component and recipes for complete screens, in English, Spanish and Brazilian Portuguese. It installs as the Sopro Pocket Guide and is read without a network.
 
-> **Status: v0.3, an experimental release of a research project.** The engine, a catalog of components for administrative applications, a router, an HTTP client, a command line, the documentation and a reference application exist and are tested in Chrome, Firefox and Safari. **No API here is stable**: anything may change before v1.0. The components have not been tried with a screen reader or on a touch screen. Read the [known limitations](docs/limitations.md) before building on it.
+> **Status: v0.4, an experimental release of a research project.** The engine, a catalog of components for administrative applications, a router, an HTTP client, a command line, the documentation and a reference application exist and are tested in Chrome, Firefox and Safari. **No API here is stable**: anything may change before v1.0. The components have not been tried with a screen reader, and touch was emulated in a browser, not tried on a phone. Read the [known limitations](docs/limitations.md) before building on it.
 
 ```go
 func Counter() ui.Component {
@@ -30,10 +30,10 @@ An application pays for what it uses. What the browser downloads for each exampl
 
 | Example | What it has | Transfer |
 |---|---|---|
-| [hello](examples/hello/main.go) | The counter above | 34.4 KB |
-| [admin](examples/admin/main.go) | Three administrative layouts, a dialog, menus and themes changed at run time | 76.9 KB |
-| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 131.5 KB |
-| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 259.9 KB |
+| [hello](examples/hello/main.go) | The counter above | 35.1 KB |
+| [admin](examples/admin/main.go) | Three administrative layouts, a dialog, menus and themes changed at run time | 78.2 KB |
+| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 132.5 KB |
+| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 261.4 KB |
 
 `./scripts/check-budgets.sh` builds them and fails when one grows past its budget.
 
@@ -83,7 +83,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 
 - **[The tutor](https://soproui.github.io/sopro/)**. To run it from a checkout: `go run ./cmd/sopro dev ./docs/site`.
 - [Changelog](CHANGELOG.md), [known limitations](docs/limitations.md) and the [backlog](docs/backlog.md).
-- [The roadmap for v0.4](docs/v0.4-roadmap.md): documentation, translations and working offline; [what it costs, measured](docs/benchmarks/v0.4.md), and [what changes for an application written for v0.3](docs/migrating-to-v0.4.md).
+- [The roadmap of v0.4](docs/v0.4-roadmap.md): documentation, translations, working offline and a visual identity; [what it costs, measured](docs/benchmarks/v0.4.md), and [what changes for an application written for v0.3](docs/migrating-to-v0.4.md).
 - [Where the project is and where it goes](docs/evolution-audit.md): what exists, measured, and the order of the work ahead. [How Sopro runs](docs/execution-model.md): the order of things between a value changing and the page showing it. For v0.3: [what was checked](docs/v0.3-audit.md) and [the order of the work](docs/v0.3-roadmap.md).
 - [SOPRO-SPEC.md](SOPRO-SPEC.md): the full requirements, and the [architecture decision records](docs/adr).
 - [What the accessibility checks cover and what they do not](docs/accessibility.md).
@@ -95,7 +95,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 Requires Go 1.27 and [TinyGo 0.45.0](https://tinygo.org/getting-started/install/) on `PATH` (or its path in `SOPRO_TINYGO`). Node.js is not needed.
 
 ```sh
-go install github.com/soproui/sopro/cmd/sopro@v0.3.0
+go install github.com/soproui/sopro/cmd/sopro@v0.4.0
 sopro new myapp && cd myapp
 sopro dev                             # rebuilds and reloads on save, http://127.0.0.1:8080
 sopro build && sopro size             # production build into dist/, and what the browser downloads
