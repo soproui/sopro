@@ -341,7 +341,9 @@
 /* ---- User menu and notification bell ---- */
 /* @when sopro-user-menu sopro-bell */
 .sopro-user-menu, .sopro-user-menu .sopro-dropdown-trigger { max-width: 100%; }
-.sopro-user-name { overflow: hidden; text-overflow: ellipsis; }
+/* The name gives way before the bar it is in grows past the screen. */
+.sopro-user-menu, .sopro-user-menu .sopro-dropdown-trigger > * { min-width: 0; }
+.sopro-user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sopro-bell { position: relative; }
 .sopro-bell-count {
   position: absolute;

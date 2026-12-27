@@ -50,6 +50,24 @@ const noOverflow = (doc, label) => {
   assert(root.scrollWidth <= root.clientWidth, `${label}: the page overflows (${root.scrollWidth} > ${root.clientWidth})`);
 };
 
+// A page that fits a window fits one with wider letters or with a
+// scrollbar that takes room, as on Linux, only if nothing in it has a
+// width of its own: the body is squeezed and whatever sticks out is named.
+const fitsIn = (doc, width, label) => {
+  const view = doc.defaultView;
+  doc.body.style.width = width + "px";
+  const out = [...doc.querySelectorAll("body *")].filter((el) => {
+    const box = el.getBoundingClientRect();
+    if (box.width <= 1 || box.right <= width + 0.5) return false;
+    for (let up = el; up && up !== doc.body; up = up.parentElement) {
+      if (view.getComputedStyle(up).position === "fixed") return false;
+    }
+    return true;
+  }).map((el) => `${el.tagName.toLowerCase()}.${el.className} (${Math.round(el.getBoundingClientRect().right)})`);
+  doc.body.style.width = "";
+  assert(out.length === 0, `${label}: wider than ${width}px: ${out.slice(0, 8).join(", ")}`);
+};
+
 scenario(async () => {
   for (const key of Object.keys(localStorage)) localStorage.removeItem(key);
 
@@ -763,6 +781,7 @@ scenario(async () => {
     await page("Customers", doc);
     await idle("customers-table", doc);
     noOverflow(doc, `layout ${n} at 380px`);
+    fitsIn(doc, 320, `layout ${n} at 380px, squeezed`);
     a11y(`layout ${n} at 380px`, doc);
     if (n !== "2") { // layouts 1 and 3 turn the navigation into a drawer
       const win = narrow.contentWindow;

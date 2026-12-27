@@ -1864,7 +1864,8 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-datagrid--cards.is-cards thead .sopro-head-tool { float: none; }
 .sopro-datagrid--cards.is-cards thead .sopro-head-tool :is(.sopro-popover-trigger, .sopro-dropdown-trigger) { width: max(22px, var(--sopro-target)); height: max(20px, var(--sopro-target)); }
 .sopro-datagrid--cards.is-cards thead > tr:first-child:not(:has(.sopro-sort, .sopro-checkbox, .sopro-head-tool)) { margin: 0; }
-.sopro-datagrid--cards.is-cards .sopro-select-all { display: inline-flex; align-items: center; gap: 8px; min-height: inherit; cursor: pointer; }
+.sopro-datagrid--cards.is-cards thead > tr:first-child > th { box-sizing: border-box; max-width: 100%; }
+.sopro-datagrid--cards.is-cards .sopro-select-all { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: inherit; white-space: normal; text-align: start; cursor: pointer; }
 .sopro-datagrid--cards.is-cards .sopro-select-all::after { content: attr(data-label); }
 .sopro-datagrid--cards.is-cards tbody {
   display: block;
@@ -1888,7 +1889,10 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   border-inline: 0;
   border-bottom: var(--sopro-border-width) solid var(--sopro-border);
   text-align: end;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
+.sopro-datagrid--cards.is-cards .sopro-datagrid td > * { min-width: 0; }
 .sopro-datagrid--cards.is-cards .sopro-datagrid td[data-label]::before {
   content: attr(data-label);
   flex: none;

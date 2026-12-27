@@ -2,6 +2,12 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
+## Unreleased
+
+### Fixed
+
+- A page with `admin.UserMenu` in its app bar, or with a grid as cards, grew past a narrow window when its letters were wider or its scrollbar took room, as in Chrome on Linux: the name of the user did not give way, and neither did the box that selects every row nor a long value in a card. The name is now cut with an ellipsis, and the box and the values wrap.
+
 ## v0.4.0 — 2026-12-27
 
 A tutor that teaches, in three languages, installed and read without a network, and a look of its own. The documentation was organized into four areas with a search of everything in it, a path of lessons and a page for every component; `i18n` gives an application its texts in several languages; the build writes a splash screen with the real progress of the start and, when asked, a manifest and a service worker that never mix two builds; `network` and `storage` are the platform an application that works offline stands on. The data grid became the grid of a management system: a frame, filters and a menu in its titles, groups with totals, rows edited in place, a pager. And Sopro has a visual identity: Sopro Teal, cool neutrals, corners of 4 and 6px, three densities named by the height of a control and one that follows the device, areas of touch of 44px, and a line of 3px beside where the user is. [What changes for an application written for v0.3](docs/migrating-to-v0.4.md).
