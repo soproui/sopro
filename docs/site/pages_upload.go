@@ -117,6 +117,7 @@ files.Clear()   // as after they were sent
 none := reactive.NewComputed(sc, func() bool { return len(files.Get()) == 0 }, files)`),
 			prose("Each `dom.File` has `Name()`, `Size()` and `Type()`. Its content stays with the browser: the application can send it, not read it."),
 		),
+		uploadSections(),
 		section("Properties and methods",
 			api("FileUpload FileUploadEl NewFiles Files FileSize",
 				prop{"Label(text)", "The visible label. Every control needs one."},
@@ -130,6 +131,7 @@ none := reactive.NewComputed(sc, func() bool { return len(files.Get()) == 0 }, f
 			),
 			note(ui.Warning, "Accept and MaxSize help the user and prove nothing: a request can be made without this page. The server checks the size and what the file really is."),
 		),
+		uploadKeys(),
 		section("Related components", related("input", "fieldset")),
 	)
 }

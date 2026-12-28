@@ -31,3 +31,9 @@ Nothing was found wrong in how `LogView` mounts. The function that dispatches `M
 
 - **Keeping 256 KB and testing with 80 KB.** No change for applications, but the margin the test guards would fall to about three times.
 - **Removing levels of nesting from the deepest page of the tutor.** It gains a few kilobytes and the next components spend them.
+
+## Amendment, v0.4.6 (27/12/2026)
+
+v0.4.6 gave every component a page of its own, and the tutor came to link more component types. Opening the page of `Tree` with a click then overflowed an 80 KB stack. In Chrome with TinyGo the scenario of the tutor passed with 112 KB and with 320 KB; it did not finish with 88 KB or 96 KB. The cause was not isolated; the frame of the dispatch described above is the likely one.
+
+The owner decided that `TestSmallStack` runs the tutor with 112 KB, a margin of about 2.9 times. The reference application stays at 80 KB, and the stack `sopro build` gives stays at 320 KB. The dispatch is still what to look at before either number changes again.

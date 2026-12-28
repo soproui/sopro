@@ -11,8 +11,9 @@ code_paths:
   - docs/site/static/search
 updated: 2026-12-27
 reviewed_sources:
-  - "docs/site/static/i18n@9212782eed0a"
-  - "docs/site/static/search@d9245c38e472"
+  - "docs/site/indexer@f1bada4c02d6"
+  - "docs/site/static/i18n@c874c2e12e98"
+  - "docs/site/static/search@ea53461be237"
 verified_at: 2026-12-27
 ---
 

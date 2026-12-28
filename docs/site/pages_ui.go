@@ -12,6 +12,8 @@ import (
 type buttonState struct {
 	label, variant, size string
 	icon, disabled       bool
+	outlined             bool
+	radius               string
 }
 
 func buttonPage() ui.Component {
@@ -21,6 +23,9 @@ func buttonPage() ui.Component {
 	size := k.pick("Size", "Medium", "Small", "Large")
 	icon := k.flag("Icon", false)
 	disabled := k.flag("Disabled", false)
+	outlined := k.flag("Outlined", false)
+	k.only(variant, "Primary", "Danger")
+	radius := k.pick("Corner radius", "theme", "0", "99")
 	busy := reactive.NewSignal(false)
 	return component("Button",
 		"A native button with variants, sizes, an optional icon and a disabled state that follows a signal. Use it for what the user presses to make something happen; a link is for going somewhere.",
@@ -37,23 +42,13 @@ ui.Button("Save changes").
 		section("Playground",
 			playground("button-demo", k,
 				func() buttonState {
-					return buttonState{label.Get(), variant.Get(), size.Get(), icon.Get(), disabled.Get()}
+					return buttonState{label.Get(), variant.Get(), size.Get(), icon.Get(), disabled.Get(), outlined.Get(), radius.Get()}
 				},
 				func(s buttonState) ui.Component {
 					b := ui.Button(s.label).OnClick(func() { toasts.Info("Clicked") })
-					switch s.variant {
-					case "Primary":
-						b.Variant(ui.Primary)
-					case "Danger":
-						b.Variant(ui.Danger)
-					case "Ghost":
-						b.Variant(ui.Ghost)
-					}
-					switch s.size {
-					case "Small":
-						b.Size(ui.Small)
-					case "Large":
-						b.Size(ui.Large)
+					buttonLook(b, s.variant, s.size, s.radius)
+					if s.outlined && (s.variant == "Primary" || s.variant == "Danger") {
+						b.Outlined()
 					}
 					if s.icon {
 						b.Icon(icons.Plus())
@@ -65,8 +60,8 @@ ui.Button("Save changes").
 				},
 				func(s buttonState) string {
 					return `ui.Button("` + s.label + `")` +
-						when(s.variant != "Default", ".Variant(ui."+s.variant+")") +
-						when(s.size != "Medium", ".Size(ui."+s.size+")") +
+						buttonLookSource(s.variant, s.size, s.radius) +
+						when(s.outlined && (s.variant == "Primary" || s.variant == "Danger"), ".Outlined()") +
 						when(s.icon, ".Icon(icons.Plus())") +
 						when(s.disabled, ".Disabled(saving)") +
 						".\n    OnClick(save)"
@@ -99,6 +94,7 @@ ui.Button("Restart now").Variant(ui.Danger).Outlined()
 ui.Button("Details").Variant(ui.Primary).Outlined()`),
 			prose("An outlined button says its intent with a line and a text of its color. Put the action that destroys in it when a safer one is beside it, so that the safer one weighs more."),
 		),
+		buttonSections(),
 		section("Properties and methods",
 			api("Button IconButton ButtonEl",
 				prop{"Outlined()", "The variant as a line and a text over the surface, instead of a filled shape. For `ui.Primary` and `ui.Danger`."},
@@ -115,7 +111,13 @@ ui.Button("Details").Variant(ui.Primary).Outlined()`),
 				prop{"OnClick(fn)", "Called on click, and on Enter and Space, as a native button is."},
 			),
 		),
-		section("Related components", related("confirm-dialog", "toaster", "spinner")),
+		section("Keyboard and accessibility",
+			list(
+				"It is a native `button`: Tab reaches it, Enter and Space press it, and a disabled one is skipped.",
+				"An icon beside the text is hidden from screen readers; the name is the text, or the one of `Label`.",
+			),
+		),
+		section("Related components", related("icon-button", "confirm-dialog", "toaster", "spinner")),
 	)
 }
 

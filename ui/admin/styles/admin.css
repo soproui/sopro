@@ -353,7 +353,8 @@
   height: 16px;
   padding: 0 4px;
   border: 0;
-  font-size: 11px;
+  font-size: var(--sopro-font-size-sm);
+  line-height: 16px;
 }
 
 /* ---- Page header and footer ---- */

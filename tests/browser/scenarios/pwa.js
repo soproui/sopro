@@ -68,7 +68,8 @@ scenario(async () => {
   equal(said(a.d), "Guide available offline", "in these words");
   const invite = q("pocket-invite", a.d);
   assert(invite && /Install the Sopro Pocket Guide/.test(invite.textContent) && /even without a network/.test(invite.textContent), "the first visit invites to install");
-  equal(a.w.getComputedStyle(invite.parentElement).position, "fixed", "in a corner, over nothing that is being read");
+  assert(invite.getBoundingClientRect().bottom <= a.d.querySelector("main").getBoundingClientRect().top,
+    "the invitation occupies its own space above the page");
   assert(!a.d.querySelector("dialog[open]"), "and without stopping the page");
   a11y("the tutor with its invitation to install", a.d);
   const buttons = [...invite.querySelectorAll("button")];

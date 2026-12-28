@@ -43,3 +43,4 @@ How the identity of Sopro was decided, on 2026-12-26 and 2026-12-27, in FigCraft
 
 - Commit `dc0b0fe` and `docs/design-system/implementation-progress.md`; tokens in [[design/tokens]]; result in [[domains/visual-identity]].
 - After it, v0.4.2 added what the boards drew and the components lacked: the bands of a dialog, the dot of a badge, the outlined button.
+- 2026-12-27. The owner extended the v0.4.6 audit to implementation. Apply the FigCraft direction to shared Sopro components and the tutor built with them, including layout, lists and data grids.

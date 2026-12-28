@@ -27,7 +27,7 @@
 .doc-anchor:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
 
 /* The boxes of the examples of layout, a link out of the site, a column of numbers. */
-.doc-tile { padding: 10px 14px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); text-align: center; }
+.doc-tile { padding: 12px 16px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); text-align: center; }
 .doc-search { display: inline-flex; align-items: center; gap: 8px; height: var(--sopro-control-height); padding: 0 12px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-input-background); color: var(--sopro-placeholder); font: inherit; cursor: pointer; }
 .doc-search:hover { color: var(--sopro-foreground); border-color: var(--sopro-border-strong); }
 .doc-search:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
@@ -42,7 +42,7 @@
    it gives up space between them and some of the width of the language. */
 @media (max-width: 359px) {
   .sopro-appbar { gap: 4px; padding-inline: 8px; }
-  .doc-language { width: 96px; }
+  .doc-language { width: 96px; padding-inline: 4px; }
 }
 .doc-out { color: var(--sopro-primary-text); }
 .doc-out:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
@@ -122,17 +122,21 @@
    second line inside its button. */
 .doc-turn > .sopro-btn { max-width: 100%; height: auto; min-height: var(--sopro-control-height); padding-block: 6px; white-space: normal; text-align: start; }
 .doc-demo {
-  padding: 20px;
-  border: var(--sopro-border-width) dashed var(--sopro-border);
+  padding: 16px;
+  border: var(--sopro-border-width) solid var(--sopro-border);
   border-radius: var(--sopro-radius-lg);
-  background: var(--sopro-background);
+  background: var(--sopro-surface);
 }
-.doc-list { margin: 0; padding-left: 1.3em; max-width: 70ch; }
-.doc-list li + li { margin-top: 4px; }
+@media (max-width: 639px) {
+  .doc-demo { padding: 12px; }
+}
+ul.doc-list { margin: 0; padding-left: 1.3em; max-width: 70ch; }
+ul.doc-list li + li { margin-top: 4px; }
 .doc-swatch {
   display: grid;
   place-items: center;
   min-height: 56px;
+  background: var(--sopro-subtle);
   border: var(--sopro-border-width) solid var(--sopro-border);
   border-radius: var(--sopro-radius-md);
   font-size: var(--sopro-font-size-sm);
@@ -186,30 +190,42 @@
 /* A list that waits for its rows keeps their place: what is under it does
    not move when they arrive, nor does what the reader was about to press. */
 .doc-rows-5, .doc-rows-8 { min-height: calc(max(36px, var(--sopro-target)) + var(--doc-rows) * var(--sopro-row-height)); }
+.doc-rows-4 { min-height: calc(max(36px, var(--sopro-target)) + var(--doc-rows) * var(--sopro-row-height)); --doc-rows: 4; }
 .doc-rows-5 { --doc-rows: 5; }
 .doc-rows-8 { --doc-rows: 8; }
 .doc-rows-fill { min-height: 320px; }
 
 /* The miniature shell of the admin kit playground. */
-.doc-shell { height: 260px; overflow: auto hidden; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); }
+.doc-shell { height: 260px; overflow: auto hidden; background: var(--sopro-surface); border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); }
 .doc-shell .sopro-sidebar { position: static; height: auto; min-height: 0; }
-/* On a phone the miniature keeps its proportions and scrolls sideways
-   inside its frame: nothing of it is cut. */
-.doc-shell > :not(.sopro-sidebar) { min-width: 240px !important; }
+.doc-shell > :not(.sopro-sidebar) { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .doc-shell.sopro-h:has(> .sopro-sidebar:not(.is-collapsed)) {
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+  .doc-shell.sopro-h > .sopro-sidebar:not(.is-collapsed) {
+    width: 100%;
+    border-inline: 0;
+    border-block-end: var(--sopro-border-width) solid var(--sopro-border);
+  }
+}
 .doc-shell.sopro-v > * { min-width: 440px !important; }
 
 .doc-logo { display: block; width: 150px; height: auto; }
 .doc-version { margin: 4px 0 0; font-size: var(--sopro-font-size-sm); color: var(--sopro-muted); font-variant-numeric: tabular-nums; }
 
 /* The split pane of the layout page needs a box with a height. */
-.doc-split { height: 180px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); }
+.doc-split { height: 180px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-lg); background: var(--sopro-surface); }
 
 /* The list of the "Long lists" page. */
-.doc-list { border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); }
+.sopro-virtual.doc-list { border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-surface); }
 .doc-row { padding-inline: 12px; border-bottom: var(--sopro-border-width) solid var(--sopro-border-muted); }
 
 .doc-colors { display: inline-flex; flex: none; }
-.doc-color-sample { display: grid; place-items: center; width: 160px; height: 148px; border-radius: var(--sopro-radius-md); font-family: var(--sopro-font-mono); font-weight: var(--sopro-font-weight-bold); }
+.doc-color-code { font-family: var(--sopro-font-mono); color: var(--sopro-muted); }
+.doc-color-sample { display: grid; place-items: center; min-height: var(--sopro-control-height); padding-inline: 12px; border-radius: var(--sopro-radius-md); font-weight: var(--sopro-font-weight-bold); }
 
 .doc-splash-stage { position: relative; height: 320px; overflow: hidden; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); }
 .doc-splash-stage .sopro-splash { position: absolute; z-index: 0; }
@@ -217,6 +233,14 @@
 
 /* The demos of network and storage. */
 .doc-platform-label { font-size: var(--sopro-font-size-sm); color: var(--sopro-muted); }
+.doc-platform-label + .sopro-box > .sopro-badge {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 24px;
+  line-height: 16px;
+  padding-block: 3px;
+}
 .doc-platform-field { display: grid; gap: 4px; max-width: 420px; }
 .doc-platform-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .doc-platform-form .sopro-input { flex: 1 1 200px; max-width: 320px; }
@@ -232,17 +256,20 @@
 .doc-pocket-link:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
 @media (max-width: 639px) { .doc-pocket-action { display: none; } .doc-pocket-link { display: inline; min-height: 24px; } }
 .doc-pocket-off { font-weight: var(--sopro-font-weight-bold); color: var(--sopro-foreground); }
-.doc-pocket { position: fixed; z-index: 30; inset-block-end: 16px; inset-inline-end: 16px; display: grid; gap: 10px; width: min(340px, calc(100vw - 32px)); }
-.doc-pocket:empty { display: none; }
+.doc-pocket { display: grid; gap: 8px; margin: 12px 16px 0; }
+.doc-pocket:not(:has(.doc-pocket-card)) { display: none; }
 .doc-pocket-card {
-  padding: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 8px 12px;
+  background: var(--sopro-subtle);
   border: var(--sopro-border-width) solid var(--sopro-border);
   border-radius: var(--sopro-radius-lg);
-  background: var(--sopro-surface);
-  box-shadow: var(--sopro-shadow-md);
 }
-.doc-pocket-title { margin: 0 0 4px; font-weight: var(--sopro-font-weight-bold); }
-.doc-pocket-text { margin: 0 0 12px; color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); line-height: 16px; }
+.doc-pocket-title { margin: 0; font-weight: var(--sopro-font-weight-bold); }
+.doc-pocket-text { flex: 1 1 18rem; margin: 0; color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); line-height: 16px; }
 
 /* ---- The areas of the tutor, at the top and, on a phone, in the menu ---- */
 .doc-areas { display: flex; gap: 4px; align-items: center; }
@@ -256,9 +283,9 @@
 @media (max-width: 899px) { .doc-bar-areas { display: none; } .doc-areas-side { display: block; } }
 
 /* ---- An example: what runs, and a bar that opens and copies its code ---- */
-.doc-example { display: grid; }
+.doc-example { display: grid; grid-template-columns: minmax(0, 1fr); }
 .doc-example > .doc-demo { border-end-start-radius: 0; border-end-end-radius: 0; }
-.doc-example-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 8px; border: var(--sopro-border-width) solid var(--sopro-border); border-top: 0; border-radius: 0 0 var(--sopro-radius-md) var(--sopro-radius-md); background: var(--sopro-subtle); }
+.doc-example-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 8px; border: var(--sopro-border-width) solid var(--sopro-border); border-top: 0; border-radius: 0 0 var(--sopro-radius-lg) var(--sopro-radius-lg); background: var(--sopro-subtle); }
 .doc-example-code:not([hidden]) { margin-top: 8px; }
 .doc-example-code > .doc-code { margin: 0; }
 
@@ -272,5 +299,7 @@
 .doc-api-box { display: grid; gap: 8px; }
 .doc-sig { font-family: var(--sopro-font-mono, ui-monospace, monospace); font-size: var(--sopro-font-size-sm); color: var(--sopro-foreground); overflow-wrap: anywhere; }
 .doc-api th[scope="row"] { white-space: nowrap; }
+/* A long name, such as a constructor's, would push the table past a phone. */
+@media (max-width: 480px) { .doc-api th[scope="row"] { white-space: normal; overflow-wrap: anywhere; } }
 .doc-card-preview { display: flex; align-items: center; justify-content: center; min-height: 64px; margin-bottom: 8px; padding: 8px; border-radius: var(--sopro-radius-md); background: var(--sopro-subtle); overflow: hidden; pointer-events: none; }
 .doc-card-title code { font: inherit; }

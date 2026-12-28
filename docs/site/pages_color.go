@@ -10,7 +10,7 @@ import (
 )
 
 func colorPage() ui.Component {
-	color := reactive.NewSignal("#1d4ed8")
+	color := reactive.NewSignal("#00726e")
 	return component("ColorPicker",
 		"A color chosen by eye, by its code or among a few that are offered. The color is a signal, and follows every movement.",
 		section("Basic usage",
@@ -21,9 +21,10 @@ func colorPage() ui.Component {
 						ui.Box(ui.ColorPicker(color).Label("Brand color").
 							Swatches("#00726e", "#1d4ed8", "#7c3aed", "#be185d", "#b91c1c", "#c2410c", "#15803d", "#334155")).
 							Attr("data-testid", "color-demo"),
-						html.Div(html.TextOf(color)).Class("doc-color-sample").
-							BindStyle("background-color", color).BindStyle("color", text).
-							Attr("data-testid", "color-sample"),
+						ui.VBox(ui.Text("Order #1042").Bold(), html.Div(ui.Text("Ready for dispatch")).Class("doc-color-sample").Attr("data-testid", "color-status").
+							BindStyle("background-color", color).BindStyle("color", text),
+							html.Div(html.TextOf(color)).Class("doc-color-code").
+								Attr("data-testid", "color-sample")).Gap(8).Padding(12),
 					).Gap(20).Align(ui.AlignStart).Wrap()
 				}),
 				`
@@ -33,16 +34,19 @@ import (
     "github.com/soproui/sopro/ui"
 )
 
-brand := reactive.NewSignal("#1d4ed8")
+brand := reactive.NewSignal("#00726e")
 
 ui.ColorPicker(brand).Label("Brand color").
     Swatches("#00726e", "#1d4ed8", "#7c3aed", "#be185d")
 
 // What is painted with it changes while one chooses.
 text := reactive.NewComputed(scope, func() string { return ui.ReadableOn(brand.Get()) }, brand)
-html.Div(html.TextOf(brand)).
+ui.VBox(ui.Text("Order #1042").Bold(),
+    html.Div(ui.Text("Ready for dispatch")).
     BindStyle("background-color", brand).
-    BindStyle("color", text)`),
+    BindStyle("color", text),
+    ui.TextValue[string](brand),
+).Gap(8).Padding(12)`),
 			list(
 				"The area is how vivid the color is, from left to right, and how light, from bottom to top. The bar under it is the hue.",
 				"Keyboard: the area takes the focus and the arrows move its mark, ten steps at a time with Shift; the bar of the hue is a range, with the keys of one.",
@@ -60,6 +64,7 @@ reactive.NewEffect(scope, func() {
 }, brand)`),
 			note(ui.Info, "`ReadableOn` gives black or white, the one that contrasts more with the color. It does not make a color readable that is not: a mid-tone under small text stays hard to read with either."),
 		),
+		colorSections(),
 		section("Properties and methods",
 			api("ColorPicker ColorPickerEl ParseColor FormatColor ReadableOn",
 				prop{"ColorPicker(color)", "The signal that holds the color, as `#rrggbb`."},
@@ -70,6 +75,7 @@ reactive.NewEffect(scope, func() {
 				prop{"ReadableOn(background)", "The text color to use over a background: black or white."},
 			),
 		),
+		colorKeys(),
 		section("Related components", related("input", "combobox")),
 	)
 }

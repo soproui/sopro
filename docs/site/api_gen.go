@@ -108,6 +108,9 @@ var apiOf = map[string]apiEntry{
 	"Center": {function: true, members: []member{
 		{"Center", "Center(children ...Component) *Layout", "Center puts its children in the middle of the space it has, in both directions.", false},
 	}},
+	"Check": {function: true, members: []member{
+		{"Check", "Check[T any](ok func(T) bool, message string) func(T) string", "Check adapts any predicate into a validator.", false},
+	}},
 	"CheckGroupEl": {members: []member{
 		{"Inline", "Inline() *CheckGroupEl", "", false},
 	}, embeds: []string{"fieldBase"}},
@@ -268,7 +271,7 @@ var apiOf = map[string]apiEntry{
 		{"Divider", "Divider() *Widget", "Divider returns a horizontal rule between sections.", false},
 	}},
 	"Dot": {function: true, members: []member{
-		{"Dot", "Dot(v Variant) *Widget", "", false},
+		{"Dot", "Dot(v Variant) *Widget", "Dot returns a point of the color of a variant, to mark a state beside the words that say it.", false},
 	}},
 	"DownloadCSV": {function: true, members: []member{
 		{"DownloadCSV", "DownloadCSV(name, csv string)", "", false},
@@ -308,26 +311,52 @@ var apiOf = map[string]apiEntry{
 		{"EditRows", "EditRows[T comparable, K comparable](g *GridEl[T, K], fields map[string]RowField[T], save func(row T, values map[string]string, done func(problem string))) *RowEditor[T, K]", "", false},
 	}},
 	"El": {members: []member{
-		{"Horizontal", "Horizontal() *El", "", false},
-		{"Stacked", "Stacked() *El", "", false},
-		{"Label", "Label(text string) *El", "", false},
-		{"Area", "Area() *El", "", false},
-		{"Range", "Range(lo, hi float64) *El", "", false},
-		{"Unit", "Unit(text string) *El", "", false},
+		{"Horizontal", "Horizontal() *El", "Horizontal lays the bars of a bar chart on their side, the names at the start and the values along the bottom: the way to show a ranking, or names too long to fit under a bar.", false},
+		{"Stacked", "Stacked() *El", "Stacked puts the bars of the series of a bar chart one on top of the other, so that the height of the whole is their sum.", false},
+		{"Label", "Label(text string) *El", "Label names the chart for assistive technology.", false},
+		{"Area", "Area() *El", "Area fills the space under each line.", false},
+		{"Range", "Range(lo, hi float64) *El", "Range fixes the lowest and the highest value shown, as 0 and 100 are for a percentage.", false},
+		{"Unit", "Unit(text string) *El", "Unit is written after every value: \"%\", \" MB\".", false},
 		{"Format", "Format(fn func(float64) string) *El", "Format sets how a value is written, in the place of digits followed by the unit: a currency, a size in bytes, a duration.", false},
-		{"Labels", "Labels(names ...string) *El", "", false},
+		{"Labels", "Labels(names ...string) *El", "Labels names the points along the bottom: the months of a year, the hours of a day.", false},
 		{"LabelsOf", "LabelsOf(names reactive.Value[[]string]) *El", "LabelsOf is Labels with names that change, as the times of the readings of a chart that moves do.", false},
-		{"Height", "Height(px int) *El", "", false},
+		{"Height", "Height(px int) *El", "Height sets the height of the area where the values are drawn, in pixels (default 200).", false},
 		{"Class", "Class(names ...string) *El", "Class adds CSS classes.", false},
+	}},
+	"Email": {function: true, members: []member{
+		{"Email", "Email(message string) func(string) string", "Email rejects non-empty strings that do not look like an e-mail address.", false},
 	}},
 	"EmptyState": {function: true, members: []member{
 		{"EmptyState", "EmptyState(title, description string, actions ...Component) *Widget", "EmptyState returns a placeholder for a list or page with nothing to show: a title, an explanation and, optionally, what to do next.", false},
 	}},
 	"EndlessRows": {function: true, members: []member{
-		{"EndlessRows", "EndlessRows[T comparable, K comparable](g *GridEl[T, K], list *RemoteView[T], height Length) *GridEl[T, K]", "", false},
+		{"EndlessRows", "EndlessRows[T comparable, K comparable](g *GridEl[T, K], list *RemoteView[T], height Length) *GridEl[T, K]", "EndlessRows makes a grid over an endless RemoteView grow as the user reaches its end: the grid gets this height and scrolls inside it, with its titles in place, and the next page is asked for a little before the last row.", false},
 	}},
 	"Every": {function: true, members: []member{
 		{"Every", "Every(sc *reactive.Scope, ms int, fn func()) (stop func())", "Every calls fn every ms milliseconds, until sc is disposed or stop is called: a reading taken again and again, as the load of a server is.", false},
+	}},
+	"Field": {members: []member{
+		{"Get", "Get() T", "Get returns the current value.", false},
+		{"Subscribe", "Subscribe(notify func()) (cancel func())", "Subscribe implements reactive.Source.", false},
+		{"Set", "Set(v T)", "Set changes the value, as the user would by editing the control.", false},
+		{"Init", "Init(v T)", "Init sets the value and makes it the initial one, for example when the record being edited arrives from the server.", false},
+		{"Error", "Error() reactive.Value[string]", "Error is the validation message currently shown for the field, or \"\".", false},
+		{"Touch", "Touch()", "Touch marks the field as visited, which lets its message show.", false},
+		{"Remove", "Remove()", "Remove takes the field out of its form: it is no longer validated, submitted as dirty or given server errors.", false},
+		{"Name", "Name() string", "Name returns the name of the field as the server sees it: the one given to NewField, after the position of its row when it is in a FieldList (\"items.2.price\").", false},
+		{"CheckAsync", "CheckAsync(delayMs int, check func(value T, done func(message string)) (cancel func())) *Field[T]", "CheckAsync adds a validation that needs time, such as asking the server whether a name is taken.", false},
+		{"Checking", "Checking() reactive.Value[bool]", "Checking is true while a CheckAsync of the field waits for its answer.", false},
+		{"Rule", "Rule(check func() string, deps ...reactive.Source) *Field[T]", "Rule adds a validation that depends on other values: check returns a message or \"\", and runs again when one of deps changes, so the message of this field follows them.", false},
+	}},
+	"FieldList": {members: []member{
+		{"Rows", "Rows() reactive.Value[[]*ListRow[R]]", "Rows is the rows in order.", false},
+		{"Len", "Len() int", "Len returns the number of rows.", false},
+		{"Error", "Error() reactive.Value[string]", "Error is the message of the list itself: the one of Min, or what the server said about the list as a whole.", false},
+		{"Min", "Min(n int, message string) *FieldList[R]", "Min requires at least n rows; message is shown by Error when the form is validated with fewer.", false},
+		{"Add", "Add() *ListRow[R]", "Add appends a row and returns it.", false},
+		{"Remove", "Remove(row *ListRow[R])", "Remove takes row out of the list and its fields out of the form.", false},
+		{"Move", "Move(row *ListRow[R], to int)", "Move puts row at position to, counting from zero.", false},
+		{"Init", "Init(n int, fill func(i int, fields R))", "Init replaces the rows by n new ones and makes them the initial state, as Field.Init does for a value: use it when the record being edited arrives.", false},
 	}},
 	"Fieldset": {function: true, members: []member{
 		{"Fieldset", "Fieldset(legend string, children ...Component) *FieldsetEl", "Fieldset groups related controls under a caption, as a <fieldset> with its <legend>: a screen reader announces the caption with each control inside, which a heading above them does not do.", false},
@@ -361,6 +390,15 @@ var apiOf = map[string]apiEntry{
 		{"Remove", "Remove(i int)", "Remove takes the file at position i out of the list.", false},
 		{"Clear", "Clear()", "Clear empties the list, as after the files were sent.", false},
 	}},
+	"FilterByChoice": {function: true, members: []member{
+		{"FilterByChoice", "FilterByChoice(value *reactive.Signal[string], options ...Option) HeaderFilter", "FilterByChoice is a filter that keeps one of a few values.", false},
+	}},
+	"FilterByNumber": {function: true, members: []member{
+		{"FilterByNumber", "FilterByNumber(value *reactive.Signal[string]) HeaderFilter", "FilterByNumber is a filter with the conditions of a number: equal, at least, greater, at most, less and between two.", false},
+	}},
+	"FilterByText": {function: true, members: []member{
+		{"FilterByText", "FilterByText(value *reactive.Signal[string]) HeaderFilter", "FilterByText is a filter with the conditions of text: contains, starts with, ends with, is equal to and does not contain.", false},
+	}},
 	"FilterSelect": {function: true, members: []member{
 		{"FilterSelect", "FilterSelect(value *reactive.Signal[string], label, all string, options ...Option) Component", "", false},
 	}},
@@ -372,6 +410,16 @@ var apiOf = map[string]apiEntry{
 	}},
 	"Footer": {function: true, members: []member{
 		{"Footer", "Footer(children ...core.Component) *ui.Layout", "Footer returns a horizontal region for the end of the page or of the content column: version, links, status.", false},
+	}},
+	"Form": {members: []member{
+		{"Submitting", "Submitting() reactive.Value[bool]", "Submitting is true from a valid submission until its done is called.", false},
+		{"Dirty", "Dirty() reactive.Value[bool]", "Dirty is true while any field differs from its initial value.", false},
+		{"Error", "Error() reactive.Value[string]", "Error is the message of the last failed submission that does not belong to a field.", false},
+		{"Validate", "Validate() bool", "Validate runs every validator, shows the messages and moves focus to the first invalid field.", false},
+		{"Reset", "Reset()", "Reset puts every field back to its initial value and clears the errors.", false},
+		{"Submit", "Submit(send func(done func(error)))", "Submit validates the form and, when it is valid, calls send.", false},
+		{"SetError", "SetError(err error)", "SetError shows err as Submit does for a failed submission.", false},
+		{"View", "View(onSubmit func(done func(error)), children ...Component) *html.Element", "View returns the <form> element.", false},
 	}},
 	"FormSection": {function: true, members: []member{
 		{"FormSection", "FormSection(title string, children ...Component) *FormSectionEl", "FormSection is a part of a long form with a heading: \"Address\", \"Billing\".", false},
@@ -428,6 +476,12 @@ var apiOf = map[string]apiEntry{
 	"HeaderFilters": {function: true, members: []member{
 		{"HeaderFilters", "HeaderFilters[T comparable, K comparable](g *GridEl[T, K], filters map[string]HeaderFilter) *GridEl[T, K]", "", false},
 	}},
+	"Heading": {function: true, members: []member{
+		{"Heading", "Heading(s string) *Label", "Heading returns a level 2 heading; see Label.Level.", false},
+	}},
+	"Icon": {function: true, members: []member{
+		{"Icon", "Icon(paths ...string) core.Component", "Icon builds a 24x24 stroked icon from SVG path data.", false},
+	}},
 	"IconButton": {function: true, members: []member{
 		{"IconButton", "IconButton(icon Component) *ButtonEl", "IconButton returns a square button that shows only an icon.", false},
 	}},
@@ -443,6 +497,14 @@ var apiOf = map[string]apiEntry{
 		{"Required", "Required() *InputGroupEl", "Required shows the required mark beside the label.", false},
 		{"Columns", "Columns(tracks ...string) *InputGroupEl", "", false},
 		{"Class", "Class(names ...string) *InputGroupEl", "Class adds CSS classes to the group.", false},
+	}},
+	"Label": {members: []member{
+		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
+		{"Bold", "Bold() *Label", "Bold renders the text with a heavier weight.", false},
+		{"Muted", "Muted() *Label", "Muted renders the text in the secondary text color.", false},
+		{"Level", "Level(n int) *Label", "Level sets the heading level (1 to 6) of a Heading.", false},
+		{"Class", "Class(names ...string) *Label", "Class adds CSS classes.", false},
+		{"Attr", "Attr(name, value string) *Label", "Attr sets an attribute.", false},
 	}},
 	"LastDays": {function: true, members: []member{
 		{"LastDays", "LastDays(label string, n int) DatePreset", "LastDays is the preset of the n days that end today.", false},
@@ -484,6 +546,9 @@ var apiOf = map[string]apiEntry{
 		{"Attr", "Attr(name, value string) *Layout", "Attr sets an attribute.", false},
 		{"Style", "Style(property, value string) *Layout", "Style sets one inline style property: the escape hatch to arbitrary CSS.", false},
 	}},
+	"LeaveGuard": {function: true, members: []member{
+		{"LeaveGuard", "LeaveGuard(dirty reactive.Value[bool]) Component", "LeaveGuard makes the browser ask before the tab is closed or reloaded while dirty is true and the component is mounted.", false},
+	}},
 	"Line": {function: true, members: []member{
 		{"Line", "Line(series ...Series) *El", "Line returns a chart with one line for each series.", false},
 	}},
@@ -512,6 +577,12 @@ var apiOf = map[string]apiEntry{
 	"MaskComplete": {function: true, members: []member{
 		{"MaskComplete", "MaskComplete(m Mask, message string) func(string) string", "", false},
 	}},
+	"MatchText": {function: true, members: []member{
+		{"MatchText", "MatchText(text, query string) bool", "MatchText reports whether text passes a filter of text, whatever the case and the accents: it contains query, or query starts with a condition and text starts with the rest (^), ends with it ($), is equal to it (=) or does not contain it (!).", false},
+	}},
+	"MaxLen": {function: true, members: []member{
+		{"MaxLen", "MaxLen(n int, message string) func(string) string", "MaxLen rejects strings longer than n characters.", false},
+	}},
 	"Menu": {function: true, members: []member{
 		{"Menu", "Menu(label string, items ...Component) *MenuEl", "Menu returns a menu for a MenuBar: the title shown in the bar and the items it opens.", false},
 	}},
@@ -530,6 +601,9 @@ var apiOf = map[string]apiEntry{
 	}},
 	"MenuSeparator": {function: true, members: []member{
 		{"MenuSeparator", "MenuSeparator() Component", "MenuSeparator returns a line between two groups of items of a menu.", false},
+	}},
+	"MinLen": {function: true, members: []member{
+		{"MinLen", "MinLen(n int, message string) func(string) string", "MinLen rejects non-empty strings shorter than n characters.", false},
 	}},
 	"MonthEl": {members: []member{
 		{"Locale", "Locale(l DateLocale) *MonthEl", "", false},
@@ -568,8 +642,23 @@ var apiOf = map[string]apiEntry{
 	"NewDataView": {function: true, members: []member{
 		{"NewDataView", "NewDataView[T any](sc *reactive.Scope, source reactive.Value[[]T]) *DataView[T]", "NewDataView returns a view of the rows of source.", false},
 	}},
+	"NewField": {function: true, members: []member{
+		{"NewField", "NewField[T comparable](form *Form, name string, initial T, validators ...func(T) string) *Field[T]", "NewField adds a field to form.", false},
+	}},
+	"NewFieldFunc": {function: true, members: []member{
+		{"NewFieldFunc", "NewFieldFunc[T any](form *Form, name string, initial T, equal func(a, b T) bool, validators ...func(T) string) *Field[T]", "NewFieldFunc is NewField for values that cannot be compared with ==, such as slices: equal tells whether two values are the same, which is what decides if the field is dirty.", false},
+	}},
+	"NewFieldList": {function: true, members: []member{
+		{"NewFieldList", "NewFieldList[R any](form *Form, name string, build func() R) *FieldList[R]", "NewFieldList adds a list of rows to form.", false},
+	}},
 	"NewFiles": {function: true, members: []member{
 		{"NewFiles", "NewFiles() *Files", "NewFiles returns an empty list of files.", false},
+	}},
+	"NewForm": {function: true, members: []member{
+		{"NewForm", "NewForm() *Form", "NewForm returns an empty form.", false},
+	}},
+	"NewListField": {function: true, members: []member{
+		{"NewListField", "NewListField[T comparable](form *Form, name string, initial []T, validators ...func([]T) string) *Field[[]T]", "NewListField adds a field whose value is a list, as MultiSelect needs.", false},
 	}},
 	"NewLog": {function: true, members: []member{
 		{"NewLog", "NewLog(keep int) *Log", "NewLog returns an empty log that keeps the last keep lines.", false},
@@ -591,6 +680,9 @@ var apiOf = map[string]apiEntry{
 	}},
 	"NewWorkspace": {function: true, members: []member{
 		{"NewWorkspace", "NewWorkspace() *Workspace", "", false},
+	}},
+	"NotEmpty": {function: true, members: []member{
+		{"NotEmpty", "NotEmpty[T any](message string) func([]T) string", "NotEmpty rejects an empty list.", false},
 	}},
 	"NotificationBell": {function: true, members: []member{
 		{"NotificationBell", "NotificationBell(unread reactive.Value[int]) *BellEl", "NotificationBell returns a bell button with a badge showing the number of unread notifications.", false},
@@ -618,6 +710,9 @@ var apiOf = map[string]apiEntry{
 	"PageHeaderEl": {members: []member{
 		{"Description", "Description(text string) *PageHeaderEl", "Description sets a line of supporting text shown under the title.", false},
 	}},
+	"PageSlots": {function: true, members: []member{
+		{"PageSlots", "PageSlots(current, total int) []int", "PageSlots returns what a row of page numbers shows for a list of total pages at page current: the first and the last page, the page shown with its neighbors, and 0 where pages are left out.", false},
+	}},
 	"Pager": {function: true, members: []member{
 		{"Pager", "Pager(page *reactive.Signal[int], pages reactive.Value[int]) *PagerEl", "Pager returns the pages of a long list as a management system shows them: the first and the last page, the one before and the one after, and numbers to go to, the ones around the page shown.", false},
 	}},
@@ -641,13 +736,13 @@ var apiOf = map[string]apiEntry{
 		{"Pie", "Pie(series Series) *PieEl", "Pie returns a circle cut in slices, one for each value, each as large as its share of the sum.", false},
 	}},
 	"PieEl": {members: []member{
-		{"Donut", "Donut() *PieEl", "", false},
-		{"Labels", "Labels(names ...string) *PieEl", "", false},
+		{"Donut", "Donut() *PieEl", "Donut leaves the middle of the pie open and writes the sum there.", false},
+		{"Labels", "Labels(names ...string) *PieEl", "Labels names the slices, in the order of the values.", false},
 		{"LabelsOf", "LabelsOf(names reactive.Value[[]string]) *PieEl", "LabelsOf is Labels with names that change.", false},
 		{"Label", "Label(text string) *PieEl", "Label names the chart for assistive technology.", false},
 		{"Unit", "Unit(text string) *PieEl", "Unit is written after every value: \"%\", \" MB\".", false},
 		{"Format", "Format(fn func(float64) string) *PieEl", "Format sets how a value is written, in the place of digits followed by the unit.", false},
-		{"Size", "Size(px int) *PieEl", "", false},
+		{"Size", "Size(px int) *PieEl", "Size sets the width and the height of the circle, in pixels (default 160).", false},
 		{"Class", "Class(names ...string) *PieEl", "Class adds CSS classes.", false},
 	}},
 	"Popover": {function: true, members: []member{
@@ -674,13 +769,13 @@ var apiOf = map[string]apiEntry{
 		{"Radar", "Radar(series ...Series) *RadarEl", "Radar returns a web: an axis for each name, all leaving the same center, and for each series a shape that reaches along each axis as far as its value.", false},
 	}},
 	"RadarEl": {members: []member{
-		{"Labels", "Labels(names ...string) *RadarEl", "", false},
+		{"Labels", "Labels(names ...string) *RadarEl", "Labels names the axes, clockwise from the top.", false},
 		{"LabelsOf", "LabelsOf(names reactive.Value[[]string]) *RadarEl", "LabelsOf is Labels with names that change.", false},
 		{"Label", "Label(text string) *RadarEl", "Label names the chart for assistive technology.", false},
-		{"Range", "Range(lo, hi float64) *RadarEl", "", false},
+		{"Range", "Range(lo, hi float64) *RadarEl", "Range fixes the value at the center and the value at the edge, as 0 and 10 are for a score.", false},
 		{"Unit", "Unit(text string) *RadarEl", "Unit is written after every value.", false},
 		{"Format", "Format(fn func(float64) string) *RadarEl", "Format sets how a value is written, in the place of digits followed by the unit.", false},
-		{"Size", "Size(px int) *RadarEl", "", false},
+		{"Size", "Size(px int) *RadarEl", "Size sets the width and the height of the web, in pixels (default 280).", false},
 		{"Class", "Class(names ...string) *RadarEl", "Class adds CSS classes.", false},
 	}},
 	"RadioGroup": {function: true, members: []member{
@@ -711,13 +806,16 @@ var apiOf = map[string]apiEntry{
 	"ReorderColumns": {function: true, members: []member{
 		{"ReorderColumns", "ReorderColumns[T comparable, K comparable](g *GridEl[T, K], order *reactive.Signal[string]) *GridEl[T, K]", "", false},
 	}},
+	"Required": {function: true, members: []member{
+		{"Required", "Required[T comparable](message string) func(T) string", "Required rejects the zero value of T: an empty string, false, 0.", false},
+	}},
 	"ResizeColumns": {function: true, members: []member{
 		{"ResizeColumns", "ResizeColumns[T comparable, K comparable](g *GridEl[T, K], widths *reactive.Signal[string]) *GridEl[T, K]", "", false},
 	}},
 	"RowEditor": {members: []member{
-		{"Edit", "Edit(row T)", "", false},
-		{"Add", "Add(blank T)", "", false},
-		{"Editing", "Editing() bool", "", false},
+		{"Edit", "Edit(row T)", "Edit starts editing a row, as its button does.", false},
+		{"Add", "Add(blank T)", "Add opens a new row at the top of the grid, with the values of blank, to be filled in and saved.", false},
+		{"Editing", "Editing() bool", "Editing reports whether a row is being edited or added.", false},
 		{"Cancel", "Cancel()", "Cancel gives up what is being edited.", false},
 		{"Save", "Save()", "Save checks and saves the row being edited, as its button does.", false},
 	}},
@@ -838,6 +936,9 @@ var apiOf = map[string]apiEntry{
 	"SubMenuEl": {members: []member{
 		{"Icon", "Icon(icon Component) *SubMenuEl", "Icon puts an icon before the label.", false},
 	}},
+	"SubmitButton": {function: true, members: []member{
+		{"SubmitButton", "SubmitButton(form *Form, label string) *ButtonEl", "SubmitButton returns the primary button that submits form.", false},
+	}},
 	"Switch": {function: true, members: []member{
 		{"Switch", "Switch(f *Field[bool]) *Control", "Switch returns an on/off switch bound to f.", false},
 	}},
@@ -869,8 +970,17 @@ var apiOf = map[string]apiEntry{
 	"TabsOf": {function: true, members: []member{
 		{"TabsOf", "TabsOf(selected *reactive.Signal[string], tabs reactive.Value[[]Tab]) *TabsEl", "TabsOf is Tabs for a list that changes while it is shown: tabs that are opened and closed.", false},
 	}},
+	"Text": {function: true, members: []member{
+		{"Text", "Text(s string) *Label", "Text returns inline text.", false},
+	}},
 	"TextArea": {function: true, members: []member{
 		{"TextArea", "TextArea(f *Field[string]) *Control", "TextArea returns a multi-line text input bound to f.", false},
+	}},
+	"TextFunc": {function: true, members: []member{
+		{"TextFunc", "TextFunc[T any](v reactive.Value[T], format func(T) string) *Label", "TextFunc returns inline text that shows format(v) and follows v.", false},
+	}},
+	"TextValue": {function: true, members: []member{
+		{"TextValue", "TextValue[T Printable](v reactive.Value[T]) *Label", "TextValue returns inline text that follows a reactive value.", false},
 	}},
 	"ThisMonth": {function: true, members: []member{
 		{"ThisMonth", "ThisMonth(label string) DatePreset", "ThisMonth is the preset from the first to the last day of this month.", false},

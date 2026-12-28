@@ -106,8 +106,12 @@ ui.Pager(page, pages).Sizes(size, 10, 20, 50).Items(count, size)`),
 				"`Busy` dims the rows and sets `aria-busy`; `Empty` is shown only when a load ends with nothing.",
 			),
 		),
+		tableSections(),
 		section("Properties and methods",
 			api("Table TableEl"),
+		),
+		section("Keyboard and accessibility",
+			prose("The table is a native table named by `Caption`. A header that sorts is a button, and its column carries `aria-sort`. `Busy` sets `aria-busy`. The controls inside the cells are reached with Tab; rows are not."),
 		),
 		section("Related components", related("pagination", "grid", "dataview")),
 	)
@@ -158,8 +162,12 @@ ui.Pager(page, pages).Sizes(size, 10, 20, 50).Items(reactive.NewSignal(count), s
 				"Inside a grid, give it to `Footer`, and it closes the frame of the grid. `Pagination` is lighter: prefer it for a short list.",
 			),
 		),
+		paginationSections(),
 		section("Properties and methods",
 			api("Pagination PaginationEl Pager PagerEl"),
+		),
+		section("Keyboard and accessibility",
+			prose("Both are navigation regions with named buttons, reached with Tab and pressed with Enter or Space. A button that leads nowhere is disabled, and the position is announced when it changes."),
 		),
 		section("Related components", related("table", "grid", "dataview", "remote")),
 	)
@@ -234,21 +242,28 @@ func treeComponent() ui.Component {
     })`
 	}
 
+	names := map[string]string{"finance": "Finance", "invoices": "Invoices", "taxes": "Taxes", "readme": "Read me"}
+	counts := map[string]string{"finance": "15 files", "invoices": "12 files", "taxes": "3 files", "readme": "1 file"}
+	detail := map[string]string{"finance": "Invoices and tax filings", "invoices": "Latest invoice #1042", "taxes": "Quarterly returns", "readme": "Document retention policy"}
 	chosen := reactive.NewSignal("invoices")
 	return component("Tree",
 		"A hierarchy of items that expand and collapse.",
 		section("Basic usage",
 			example(
-				ui.VBox(
-					ui.Tree(
+				ui.HBox(
+					ui.Box(ui.Tree(
 						ui.TreeNode{ID: "finance", Label: "Finance", Open: true, Children: []ui.TreeNode{
 							{ID: "invoices", Label: "Invoices"},
 							{ID: "taxes", Label: "Taxes"},
 						}},
 						ui.TreeNode{ID: "readme", Label: "Read me"},
-					).Selected(chosen).Label("Documents"),
-					ui.TextFunc(chosen, func(v string) string { return "Selected: " + v }).Muted(),
-				).Gap(8).MaxWidth(ui.Px(320)).Attr("data-testid", "tree-basic"),
+					).Selected(chosen).Label("Documents")).Width(ui.Px(220)),
+					ui.VBox(
+						ui.HBox(ui.TextFunc(chosen, func(id string) string { return names[id] }).Bold(),
+							ui.TextFunc(chosen, func(id string) string { return counts[id] }).Muted()).Justify(ui.JustifyBetween),
+						ui.TextFunc(chosen, func(id string) string { return detail[id] }),
+					).Gap(8).Width(ui.Px(220)).Grow(1).Padding(12),
+				).Gap(12).Wrap().Attr("data-testid", "tree-basic"),
 				`
 package main
 
@@ -258,17 +273,24 @@ import (
 )
 
 func Documents() ui.Component {
-    selected := reactive.NewSignal("invoices") // the ID of the selected item
-    return ui.VBox(
-        ui.Tree(
+    names := map[string]string{"finance":"Finance", "invoices":"Invoices", "taxes":"Taxes", "readme":"Read me"}
+    counts := map[string]string{"finance":"15 files", "invoices":"12 files", "taxes":"3 files", "readme":"1 file"}
+    detail := map[string]string{"finance":"Invoices and tax filings", "invoices":"Latest invoice #1042", "taxes":"Quarterly returns", "readme":"Document retention policy"}
+    chosen := reactive.NewSignal("invoices")
+    return ui.HBox(
+        ui.Box(ui.Tree(
             ui.TreeNode{ID: "finance", Label: "Finance", Open: true, Children: []ui.TreeNode{
                 {ID: "invoices", Label: "Invoices"},
                 {ID: "taxes", Label: "Taxes"},
             }},
             ui.TreeNode{ID: "readme", Label: "Read me"},
-        ).Selected(selected).Label("Documents"),
-        ui.TextFunc(selected, func(v string) string { return "Selected: " + v }).Muted(),
-    ).Gap(8)
+        ).Selected(chosen).Label("Documents")).Width(ui.Px(220)),
+        ui.VBox(
+            ui.HBox(ui.TextFunc(chosen, func(id string) string { return names[id] }).Bold(),
+                ui.TextFunc(chosen, func(id string) string { return counts[id] }).Muted()).Justify(ui.JustifyBetween),
+            ui.TextFunc(chosen, func(id string) string { return detail[id] }),
+        ).Gap(8).Width(ui.Px(220)).Grow(1).Padding(12),
+    ).Gap(12).Wrap()
 }`),
 		),
 		section("Playground",
@@ -302,6 +324,7 @@ return core.Func(func(ctx *core.Context) ui.Component {
 })`),
 			prose("`Opened` binds the open items to a list, both ways, and `Selected` the selected one. With the signals of `router.Query` they are the address: a reload, or the address sent to another person, brings back the same view. An ID that is not loaded yet opens when its item arrives."),
 		),
+		treeSections(),
 		section("Properties and methods",
 			api("Tree TreeEl"),
 		),
@@ -311,6 +334,7 @@ return core.Func(func(ctx *core.Context) ui.Component {
 		section("Keyboard and accessibility",
 			prose("The tree is one stop in the Tab order. The up and down arrows move between the visible items, the right arrow expands or goes to the first child, the left arrow collapses or goes to the parent, Enter or Space selects. The children of a collapsed item are not mounted."),
 		),
+		section("Related components", related("accordion", "context-menu", "nav-menu")),
 	)
 }
 
@@ -518,15 +542,27 @@ func gridComponent() ui.Component {
 		)
 	}
 	three := reactive.NewSignalFunc(all[:3], func(a, b []account) bool { return false })
+	picked := ui.NewSelection[int]()
+	picked.Set(true, all[0].ID)
+	view := ui.NewDataView(nil, three).Text("name", func(a account) string { return a.Name }).Text("city", func(a account) string { return a.City })
+	basic := ui.DataGrid(view.Rows(), func(a account) int { return a.ID },
+		ui.GridColumn[account]{ID: "name", Title: "Customer", Cell: text(func(a account) string { return a.Name })},
+		ui.GridColumn[account]{ID: "city", Title: "City", Cell: text(func(a account) string { return a.City })},
+		ui.GridColumn[account]{ID: "orders", Title: "Orders", End: true, Cell: text(func(a account) string { return strconv.Itoa(a.Orders) })},
+	).Caption("Customers").Cards().Selection(picked).SelectionLabels("Select every customer", func(a account) string { return "Select " + a.Name }).
+		Toolbar(ui.Box(ui.FilterText(view.Search(), "Search customer or city")).Width(ui.Px(240)), ui.Button("Clear").Size(ui.Small).OnClick(view.ClearFilters))
+	ui.ColumnFooters(basic, ui.ColumnParts{"name": ui.Text("Total orders").Bold(), "orders": ui.TextFunc(view.Filtered(), func(rows []account) string {
+		total := 0
+		for _, a := range rows {
+			total += a.Orders
+		}
+		return strconv.Itoa(total)
+	}).Bold()})
 	return component("DataGrid",
 		"A table with what administrative lists need: pinned columns, columns the user can hide, row selection with bulk actions, rows that expand and a card layout for phones. Each feature is opt-in.",
 		section("Basic usage",
 			example(
-				ui.Box(ui.DataGrid(three, func(a account) int { return a.ID },
-					ui.GridColumn[account]{ID: "name", Title: "Customer", Cell: text(func(a account) string { return a.Name })},
-					ui.GridColumn[account]{ID: "city", Title: "City", Cell: text(func(a account) string { return a.City })},
-					ui.GridColumn[account]{ID: "orders", Title: "Orders", End: true, Cell: text(func(a account) string { return strconv.Itoa(a.Orders) })},
-				).Caption("Customers")).Attr("data-testid", "grid-basic"),
+				ui.Box(basic).Attr("data-testid", "grid-basic"),
 				`
 package main
 
@@ -549,7 +585,12 @@ func Customers() ui.Component {
         {2, "Brisa Logistics", "Porto", 17},
         {3, "Cais Trading", "Recife", 3},
     }, nil)
-    return ui.DataGrid(rows, func(c Customer) int { return c.ID },
+    picked := ui.NewSelection[int]()
+    picked.Set(true, 1)
+    view := ui.NewDataView(nil, rows).
+        Text("name", func(c Customer) string { return c.Name }).
+        Text("city", func(c Customer) string { return c.City })
+    grid := ui.DataGrid(view.Rows(), func(c Customer) int { return c.ID },
         ui.GridColumn[Customer]{ID: "name", Title: "Customer", Cell: func(c Customer) ui.Component {
             return ui.Text(c.Name)
         }},
@@ -559,7 +600,19 @@ func Customers() ui.Component {
         ui.GridColumn[Customer]{ID: "orders", Title: "Orders", End: true, Cell: func(c Customer) ui.Component {
             return ui.Text(strconv.Itoa(c.Orders))
         }},
-    ).Caption("Customers")
+    ).Caption("Customers").Cards().Selection(picked).
+        SelectionLabels("Select every customer", func(c Customer) string { return "Select " + c.Name }).
+        Toolbar(ui.Box(ui.FilterText(view.Search(), "Search customer or city")).Width(ui.Px(240)),
+            ui.Button("Clear").Size(ui.Small).OnClick(view.ClearFilters))
+    ui.ColumnFooters(grid, ui.ColumnParts{
+        "name": ui.Text("Total orders").Bold(),
+        "orders": ui.TextFunc(view.Filtered(), func(rows []Customer) string {
+            total := 0
+            for _, c := range rows { total += c.Orders }
+            return strconv.Itoa(total)
+        }).Bold(),
+    })
+    return grid
 }`),
 		),
 		section("Playground",
@@ -599,6 +652,7 @@ ui.GridColumn[Customer]{ID: "plan", Title: "Plan", Cell: func(c Customer) ui.Com
 			prose("A cell is any component, so the first column of an administrative list is usually a picture or an icon, the name, and a quieter line under it. The grid sorts, filters and exports by what `Value` returns, not by what the cell draws."),
 		),
 		columnsSection(),
+		gridSections(),
 		section("Properties and methods",
 			api("DataGrid GridEl",
 				prop{"MinWidth(length)", "The grid scrolls sideways below this width instead of squeezing its columns."},
@@ -639,7 +693,11 @@ ui.GridColumn[Customer]{ID: "plan", Title: "Plan", Cell: func(c Customer) ui.Com
 				prop{"VirtualRows(grid, rowHeight, height)", "Only the rows in view are built: see “Long lists”."},
 			),
 			api("NewSelection Selection SelectionBar"),
+			api("RowEditor FilterByText FilterByNumber FilterByChoice EndlessRows"),
 			prose("Like `Table`, the grid shows the page of rows it is given. Prefer `Table` when none of this is needed: it is lighter. What not every grid needs is a function that takes the grid and not a method, so that a grid without it does not carry its code."),
+		),
+		section("Keyboard and accessibility",
+			prose("The grid is a native table named by `Caption`. Checkboxes, sort buttons, menus and the buttons of rows are reached with Tab. Name the checkboxes with `SelectionLabels`. A title that can be moved takes Alt and the arrows, and the bar that resizes it takes the arrows."),
 		),
 		section("Related components", related("table", "dataview", "remote", "virtual", "pagination")),
 	)

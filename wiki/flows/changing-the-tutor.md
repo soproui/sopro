@@ -11,8 +11,9 @@ code_paths:
   - docs/site/static/i18n
 updated: 2026-12-27
 reviewed_sources:
-  - "docs/site/catalog.go@062e0862a57c"
-  - "docs/site/static/i18n@9212782eed0a"
+  - "docs/site/catalog.go@34a630835277"
+  - "docs/site/indexer@f1bada4c02d6"
+  - "docs/site/static/i18n@c874c2e12e98"
 verified_at: 2026-12-27
 ---
 
@@ -51,3 +52,4 @@ A new package with components is added to `apiPackages` in `docs/site/indexer/ap
 ## Evidence
 
 - Code: `docs/site/catalog.go`, `docs/site/indexer`. Test: `docs/site/indexer/extract_test.go`.
+- The indexer collects the literal first argument of playground pick, flag and text methods. Translate the caption while keeping field names, option values and copied Go examples stable. Check switching languages after typing.

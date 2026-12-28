@@ -47,36 +47,36 @@ Nothing is waiting for review.
 ## Recently reviewed
 
 <!-- opm:reviewed:start -->
-- 2026-12-27 `ui/styles/ui.css` `b83ccf19eb62` · reviewed, behavior unchanged · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
-- 2026-12-27 `ui/log_test.go` `de1dd58dbb9d` · notes updated
-- 2026-12-27 `ui/log.go` `20ee35253c80` · notes updated · [[domains/component-library]], [[plans/v0-4-5-log-viewer-and-example]]
-- 2026-12-27 `tests/browser/scenarios/console.js` `f53957593115` · notes updated · [[domains/testing]]
-- 2026-12-27 `examples/console/server.go` `20f21c58400c` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
-- 2026-12-27 `examples/console/main.go` `f424ec59b726` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
-- 2026-12-27 `examples/console/files.go` `391a8d04cad6` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
-- 2026-12-27 `examples/console/directory.go` `bd5e465af1b1` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
-- 2026-12-27 `examples/console/data.go` `e26962957096` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
-- 2026-12-27 `examples/console/dashboard.go` `55c9afd6153f` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
-- 2026-12-27 `examples/console/console.css` `f4f57e857116` · notes updated · [[plans/v0-4-5-log-viewer-and-example]], [[rules/project-stays-independent]]
-- 2026-12-27 `docs/limitations.md` `3b96a6aceaaf` · notes updated · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/open-api-decisions]], [[design/design-system]], [[design/geometry-and-density]], [[domains/component-library]], [[domains/data-grid]], [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]], [[rules/report-what-did-not-run]], [[rules/visual-work-starts-at-the-design-system]]
-- 2026-12-27 `docs/adr/0008-the-callback-stack-is-320-kb.md` `0e1e7aa2dc78` · notes updated · [[decisions/architecture-decision-records]]
-- 2026-12-27 `CHANGELOG.md` `d2e698406468` · reviewed, behavior unchanged · [[decisions/gaps-are-filled-in-v0-4-x]]
-- 2026-12-27 `tests/browser/browser_test.go` `7fdb4b6cbec3` · notes updated · [[domains/testing]]
-- 2026-12-27 `docs/limitations.md` `883003722285` · notes updated · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/open-api-decisions]], [[design/design-system]], [[design/geometry-and-density]], [[domains/component-library]], [[domains/data-grid]], [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]], [[rules/report-what-did-not-run]], [[rules/visual-work-starts-at-the-design-system]]
-- 2026-12-27 `docs/execution-model.md` `d485b9f49807` · notes updated · [[domains/reactive-engine]], [[flows/a-change-reaches-the-page]]
-- 2026-12-27 `docs/adr/0008-the-callback-stack-is-320-kb.md` `d1c6114e4cf8` · notes updated · [[decisions/architecture-decision-records]]
-- 2026-12-27 `cmd/sopro/build.go` `dfe94a0f1114` · notes updated · [[domains/build-and-cli]], [[flows/building-an-application]], [[rules/never-undo-with-git]]
-- 2026-12-27 `CHANGELOG.md` `08f8c243557b` · reviewed, behavior unchanged · [[decisions/gaps-are-filled-in-v0-4-x]]
-- 2026-12-27 `ui/styles/ui.css` `6c38b9c7387b` · reviewed, behavior unchanged · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
-- 2026-12-27 `ui/log_test.go` `460368a8b347` · notes updated
-- 2026-12-27 `ui/log.go` `9a87147678db` · notes updated · [[domains/component-library]], [[plans/v0-4-5-log-viewer-and-example]]
-- 2026-12-27 `ui/locale.go` `5906cac4bbed` · notes updated · [[domains/component-library]]
-- 2026-12-27 `tests/browser/scenarios/console.js` `35599cb67582` · notes updated · [[domains/testing]]
-- 2026-12-27 `tests/browser/browser_test.go` `9f0eff51f9f8` · notes updated · [[domains/testing]]
-- 2026-12-27 `sopro.go` `d043c0f899f2` · reviewed, behavior unchanged · [[flows/release]]
-- 2026-12-27 `scripts/check-budgets.sh` `0b7b8dd437df` · notes updated · [[domains/build-and-cli]], [[domains/testing]], [[rules/applications-pay-only-for-what-they-use]]
-- 2026-12-27 `locale/ptbr/ptbr.go` `8a3f47ea6138` · reviewed, behavior unchanged · [[domains/application-layer]]
-- 2026-12-27 `locale/es/es.go` `8dd6a1563886` · reviewed, behavior unchanged · [[domains/application-layer]]
+- 2026-12-27 `tests/browser/scenarios/homolog.js` `d185d9c0cfb7` · reviewed, behavior unchanged · [[domains/testing]]
+- 2026-12-27 `docs/benchmarks/v0.4.md` `692b54b65709` · reviewed, behavior unchanged · [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]]
+- 2026-12-27 `CHANGELOG.md` `d5dcca9fb010` · reviewed, behavior unchanged · [[decisions/gaps-are-filled-in-v0-4-x]]
+- 2026-12-27 `ui/styles/ui.css` `ab7913fd6fd4` · notes updated · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `ui/admin/styles/admin.css` `587579b29db9` · notes updated · [[design/geometry-and-density]], [[domains/admin-kit]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `tests/browser/scenarios/touchsite.js` `e32b1437bce4` · notes updated · [[domains/testing]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `tests/browser/scenarios/site.js` `9dd85c0fe3a1` · notes updated · [[domains/testing]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `tests/browser/scenarios/homolog.js` `172b007034dc` · notes updated · [[domains/testing]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/static/search/pt-BR.json` `eb087fd577aa` · notes updated · [[domains/tutor]], [[rules/tutor-texts-are-translated]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/static/search/es.json` `85cae85c0a14` · notes updated · [[domains/tutor]], [[rules/tutor-texts-are-translated]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/static/search/en.json` `37dff6aeaff6` · notes updated · [[domains/tutor]], [[rules/tutor-texts-are-translated]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/static/i18n/pt-BR.json` `45ab3485295d` · notes updated · [[domains/tutor]], [[flows/changing-the-tutor]], [[rules/tutor-texts-are-translated]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/static/i18n/es.json` `2ea5fd0cbf07` · notes updated · [[domains/tutor]], [[flows/changing-the-tutor]], [[rules/tutor-texts-are-translated]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/site.css` `f0952bc68790` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/pages_workspace.go` `dd97deb85f01` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/pages_dataview.go` `d9852ec9bb5e` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/pages_color.go` `5c30b3b6c1ee` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/comp_selection.go` `40f460d10baf` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/comp_new_navigation.go` `6dba5d56442c` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/comp_new_forms.go` `740d7cefbd19` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/comp_navigation.go` `9b9f9ba24d50` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/comp_forms.go` `00e779f5f2d4` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/comp_display.go` `a168827d6411` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/comp_dates.go` `9d931e5a618c` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/comp_data.go` `c3cc8bfb1cc2` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `docs/site/comp_admin.go` `ab1befe700f0` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-27 `ui/styles/ui.css` `0f28508cc550` · notes updated · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]] · Reviewed the shared styling, examples, translated playground controls, generated catalogs, search and browser checks against the design and tutor notes.
+- 2026-12-27 `tests/browser/scenarios/site.js` `4f9e3f48dcbe` · notes updated · [[domains/testing]] · Reviewed the shared styling, examples, translated playground controls, generated catalogs, search and browser checks against the design and tutor notes.
+- 2026-12-27 `tests/browser/scenarios/pwa.js` `4d537ec2fb6b` · notes updated · [[domains/testing]] · Reviewed the shared styling, examples, translated playground controls, generated catalogs, search and browser checks against the design and tutor notes.
+- 2026-12-27 `tests/browser/scenarios/homolog.js` `ef489b8df049` · notes updated · [[domains/testing]] · Reviewed the shared styling, examples, translated playground controls, generated catalogs, search and browser checks against the design and tutor notes.
 <!-- opm:reviewed:end -->
 
 ## Notes

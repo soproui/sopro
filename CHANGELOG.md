@@ -2,6 +2,26 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
+## v0.4.6 — 2026-12-27
+
+A page for each component, with what it can do, and the shared styles brought back in line with the design boards.
+
+### Added
+
+- The tutor has a page for each component, related ones side by side in the menu. Each shows its capabilities one by one, with a live example and its code, and most have a playground that turns them on and off.
+- New pages: Spacer, IconButton, Form, LineChart, BarChart, PieChart, RadarChart, SparkChart, Pager, Dot, Icons, Menu, SkipLink, PageHeader, Heading and Text. All in English, Spanish and Brazilian Portuguese.
+- A test that fails when a method in the table of a component's page is in none of its examples.
+
+### Changed
+
+- Tables and data grids have a surface and a stronger header. Selected rows, tree items, times, command palette entries and line tabs carry a 3px mark.
+- Date and time buttons sit inside the outline of their control; the list of times scrolls and marks the chosen one.
+- Badges, chips, table headers, step numbers and notification counts follow the 12/16 text size. A narrow `Pager` shows fewer controls.
+
+### Fixed
+
+- On a touched screen, a step of a `Stepper` that shows only its number answers on 44px; it was 38px wide.
+
 ## v0.4.5 — 2026-12-27
 
 The log of a server, and an example of an administrative application as a whole.

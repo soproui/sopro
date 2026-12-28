@@ -180,6 +180,7 @@ ui.EndlessRows(
 					"Every row asked for stays on the page. For a list read to its end by the thousands, pages are lighter.",
 				),
 			),
+			remoteSections(sc),
 			section("Properties and methods",
 				api("NewRemoteView RemoteView EndlessRows",
 					prop{"NewRemoteView(scope, load)", "A view of a list on a server."},
@@ -192,6 +193,9 @@ ui.EndlessRows(
 					prop{"More() / HasMore()", "The next page of an endless view."},
 					prop{"EndlessRows(grid, view, height)", "A grid that asks for more as its end is reached."},
 				),
+			),
+			section("Keyboard and accessibility",
+				prose("A RemoteView has no screen of its own. Give `Loading` to `Busy`, so that the change is told, and show `Err` in an `Alert`, which is announced."),
 			),
 			section("Related components", related("dataview", "grid", "virtual", "pagination")),
 		)

@@ -48,6 +48,16 @@ func pageOf(title []core.Component, lead string, body ...ui.Component) ui.Compon
 		html.H1(title...).Class("sopro-heading").Attr("data-testid", "page-title"),
 		html.P(said(lead)).Class("doc-lead"),
 	}
+	// A group of sections is put in the page as if they were written there.
+	var flat []ui.Component
+	for _, c := range body {
+		if g, ok := c.(sectionGroup); ok {
+			flat = append(flat, g...)
+		} else {
+			flat = append(flat, c)
+		}
+	}
+	body = flat
 	var sections []*sectionEl
 	taken := map[string]bool{}
 	for _, c := range body {
@@ -72,6 +82,17 @@ type sectionEl struct {
 	title, id string
 	body      []ui.Component
 }
+
+// sectionGroup is several sections returned by one function.
+type sectionGroup []ui.Component
+
+// Mount implements core.Component.
+//
+//go:noinline
+func (g sectionGroup) Mount(ctx *core.Context) dom.Node { return ui.VBox(g...).Gap(20).Mount(ctx) }
+
+// sections puts several sections where one component is expected.
+func sections(list ...ui.Component) ui.Component { return sectionGroup(list) }
 
 // section starts a part of a page with a level 2 heading. A section put
 // directly in a page gets an address of its own and a line in the index.

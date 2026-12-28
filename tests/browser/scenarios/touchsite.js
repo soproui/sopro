@@ -51,6 +51,12 @@ scenario(async () => {
     }
   };
   equal(w.getComputedStyle(d.documentElement).getPropertyValue("--sopro-control-base").trim(), "44px", "with no density chosen, a touched screen has controls of 44px");
+  await go(f, "/ui/time-picker");
+  all(".sopro-date .sopro-popover-trigger")[0].click();
+  await until(() => d.querySelector(".sopro-time"), "the time list opens");
+  const choices = [...d.querySelectorAll(".sopro-time")];
+  assert(choices.length === 65 && choices.every(b => b.getBoundingClientRect().height >= 44), "scrolling time choices keep a touch target");
+  choices[0].click();
   await expect("/ui/dataview", ".sopro-btn:not(.sopro-btn--sm):not(.sopro-head-tool *)", 44, 44, "a button");
   await expect("/ui/dataview", ".sopro-btn--sm", 44, 44, "a small button");
   await expect("/ui/dataview", ".sopro-filter", 44, 44, "a filter");

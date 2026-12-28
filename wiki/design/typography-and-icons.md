@@ -15,7 +15,7 @@ code_paths:
   - ui/styles/ui.css
 updated: 2026-12-27
 reviewed_sources:
-  - "ui/styles/ui.css@b83ccf19eb62"
+  - "ui/styles/ui.css@ab7913fd6fd4"
 verified_at: 2026-12-27
 ---
 

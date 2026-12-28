@@ -96,19 +96,22 @@ var catalog = []part{
 		{id: "grid-layout", path: "/ui/grid-layout", title: "Grid", summary: "Columns of the same width, fewer on a narrow screen.", render: gridLayoutPage, category: "layout"},
 		{id: "stack", path: "/ui/stack", title: "Stack", summary: "A column with the spacing of the scale, a row from a breakpoint on.", render: stackPage, category: "layout"},
 		{id: "center", path: "/ui/center", title: "Center", summary: "What it holds, in the middle of its room.", render: centerPage, category: "layout"},
+		{id: "spacer", path: "/ui/spacer", title: "Spacer", summary: "The empty room that pushes what follows to the other end.", render: spacerPage, category: "layout"},
 		{id: "aspect-ratio", path: "/ui/aspect-ratio", title: "AspectRatio", summary: "A box that keeps its proportion at any width.", render: aspectRatioPage, category: "layout"},
 		{id: "scroll-area", path: "/ui/scroll-area", title: "ScrollArea", summary: "A box that scrolls what does not fit in it.", render: scrollAreaPage, category: "layout"},
 		{id: "split-pane", path: "/ui/split-pane", title: "SplitPane", summary: "Two panes and a bar the user drags between them.", render: splitPanePage, category: "layout"},
 		// ---- end of layout ----
 
 		// ---- actions ----
-		// (the pages of this category; the menu puts them in alphabetical order)
+		// (in the order of the menu: related ones side by side)
 		{id: "button", path: "/ui/button", title: "Button", summary: "What the user presses: variants, sizes, an icon and a state that follows a value.", render: buttonPage, category: "actions",
 			preview: func() ui.Component { return ui.Button("Save").Variant(ui.Primary) }},
+		{id: "icon-button", path: "/ui/icon-button", title: "IconButton", summary: "A button that shows only an icon, with a name for who cannot see it.", render: iconButtonPage, category: "actions"},
 		// ---- end of actions ----
 
 		// ---- forms ----
-		// (the pages of this category; the menu puts them in alphabetical order)
+		// (in the order of the menu: related ones side by side)
+		{id: "form", path: "/ui/form", title: "Form", summary: "The fields of a form, their checks and the submission.", render: formPage, category: "forms"},
 		{id: "input", path: "/ui/input", title: "Input", summary: "A line of text, with its label, help, error, adornments and masks.", render: inputPage, category: "forms", old: []string{"/ui/inputs"}},
 		{id: "textarea", path: "/ui/textarea", title: "TextArea", summary: "Several lines of text.", render: textAreaPage, category: "forms"},
 		{id: "select", path: "/ui/select", title: "Select", summary: "One choice among a few, in the select of the browser.", render: selectPage, category: "forms"},
@@ -122,7 +125,7 @@ var catalog = []part{
 		// ---- end of forms ----
 
 		// ---- selection ----
-		// (the pages of this category; the menu puts them in alphabetical order)
+		// (in the order of the menu: related ones side by side)
 		{id: "checkbox", path: "/ui/checkbox", title: "Checkbox", summary: "A yes or a no.", render: checkboxPage, category: "selection",
 			preview: func() ui.Component { return ui.Checkbox(ui.NewField(ui.NewForm(), "preview", true)).Label("Accept") }},
 		{id: "switch", path: "/ui/switch", title: "Switch", summary: "Something turned on or off.", render: switchPage, category: "selection",
@@ -134,7 +137,7 @@ var catalog = []part{
 		// ---- end of selection ----
 
 		// ---- dates ----
-		// (the pages of this category; the menu puts them in alphabetical order)
+		// (in the order of the menu: related ones side by side)
 		{id: "calendar", path: "/ui/calendar", title: "Calendar", summary: "A month in the page, for a date that is always in sight.", render: calendarPage, category: "dates", old: []string{"/ui/dates"}},
 		{id: "date-picker", path: "/ui/date-picker", title: "DatePicker", summary: "A date typed or picked in a calendar.", render: datePickerPage, category: "dates"},
 		{id: "date-range-picker", path: "/ui/date-range-picker", title: "DateRangePicker", summary: "The two dates of a period, with ready-made periods.", render: dateRangePickerPage, category: "dates"},
@@ -145,10 +148,15 @@ var catalog = []part{
 		// ---- end of dates ----
 
 		// ---- data ----
-		// (the pages of this category; the menu puts them in alphabetical order)
+		// (in the order of the menu: related ones side by side)
 		{id: "table", path: "/ui/table", title: "Table", summary: "Rows and columns with sorting and paging.", render: tableComponent, category: "data"},
 		{id: "grid", path: "/ui/grid", title: "DataGrid", summary: "Pinned columns, selection, expandable rows and cards.", render: gridComponent, category: "data"},
 		{id: "chart", path: "/ui/chart", title: "Chart", summary: "Lines, areas, bars, pies and radar webs that follow their values, drawn as SVG.", render: chartPage, category: "data", pkg: "ui/chart"},
+		{id: "line-chart", path: "/ui/line-chart", title: "LineChart", summary: "Lines and areas of values over a sequence.", render: lineChartPage, category: "data", pkg: "ui/chart"},
+		{id: "bar-chart", path: "/ui/bar-chart", title: "BarChart", summary: "Bars, side by side or stacked, standing or lying.", render: barChartPage, category: "data", pkg: "ui/chart"},
+		{id: "pie-chart", path: "/ui/pie-chart", title: "PieChart", summary: "The parts of a whole, as a pie or a donut.", render: pieChartPage, category: "data", pkg: "ui/chart"},
+		{id: "radar-chart", path: "/ui/radar-chart", title: "RadarChart", summary: "Several measures of a few subjects, drawn as a web.", render: radarChartPage, category: "data", pkg: "ui/chart"},
+		{id: "spark-chart", path: "/ui/spark-chart", title: "SparkChart", summary: "A small line beside a number.", render: sparkChartPage, category: "data", pkg: "ui/chart"},
 		{id: "log", path: "/ui/log", title: "LogView", summary: "The last lines of a log, followed, searched and copied.", render: logPage, category: "data"},
 		{id: "tree", path: "/ui/tree", title: "Tree", summary: "A hierarchy that expands, with keyboard navigation.", render: treeComponent, category: "data"},
 		{id: "virtual", path: "/ui/virtual", title: "VirtualList", summary: "Thousands of rows, only the ones in view built.", render: virtualPage, category: "data"},
@@ -156,6 +164,7 @@ var catalog = []part{
 		{id: "remote", path: "/ui/remote", title: "RemoteView", summary: "Pages or endless scrolling over a list the server searches and sorts.", render: remotePage, category: "data"},
 		{id: "pagination", path: "/ui/pagination", title: "Pagination", summary: "The pages of a list: previous and next, or numbers to go to.", render: paginationComponent, category: "data",
 			preview: func() ui.Component { return ui.Pagination(reactive.NewSignal(2), reactive.NewSignal(5)) }},
+		{id: "pager", path: "/ui/pager", title: "Pager", summary: "The pages of a long list, with their size and the count of items.", render: pagerPage, category: "data"},
 		// ---- end of data ----
 
 		// ---- display ----
@@ -164,6 +173,7 @@ var catalog = []part{
 		{id: "card", path: "/ui/card", title: "Card", summary: "A surface with a border, for what belongs together.", render: cardPage, category: "display"},
 		{id: "badge", path: "/ui/badge", title: "Badge", summary: "A small label for a status or a count.", render: badgePage, category: "display",
 			preview: func() ui.Component { return ui.Badge("active").Variant(ui.Success) }},
+		{id: "dot", path: "/ui/dot", title: "Dot", summary: "A small colored mark for a state.", render: dotPage, category: "display"},
 		{id: "chip", path: "/ui/chip", title: "Chip", summary: "A short label with an icon or a count, that may be pressed as a filter.", render: chipPage, category: "display",
 			preview: func() ui.Component { return ui.Chip("Users").Count(14) }},
 		{id: "avatar", path: "/ui/avatar", title: "Avatar", summary: "A person, by initials or by a picture.", render: avatarPage, category: "display",
@@ -175,11 +185,13 @@ var catalog = []part{
 			preview: func() ui.Component { return ui.Skeleton().Width(ui.Px(96)).Height(ui.Px(14)) }},
 		{id: "empty-state", path: "/ui/empty-state", title: "EmptyState", summary: "What a list shows when it has nothing to show.", render: emptyStatePage, category: "display"},
 		{id: "divider", path: "/ui/divider", title: "Divider", summary: "A line between two parts of a page.", render: dividerPage, category: "display"},
+		{id: "icons", path: "/ui/icons", title: "Icons", summary: "The icons of the library, and how to draw your own.", render: iconsPage, category: "display"},
 		{id: "accordion", path: "/ui/accordion", title: "Accordion", summary: "Sections that open and close.", render: accordionModelPage, category: "display"},
 		// ---- end of display ----
 
 		// ---- navigation ----
-		// (the pages of this category; the menu puts them in alphabetical order)
+		// (in the order of the menu: related ones side by side)
+		{id: "menu", path: "/ui/menu", title: "Menu", summary: "The items of a menu: actions, keys, separators.", render: menuPage, category: "navigation"},
 		{id: "menu-bar", path: "/ui/menu-bar", title: "MenuBar", summary: "A bar of menus, with menus inside menus.", render: menuBarPage, category: "navigation", old: []string{"/ui/menus"}},
 		{id: "context-menu", path: "/ui/context-menu", title: "ContextMenu", summary: "A menu at the point of a click with the secondary button.", render: contextMenuPage, category: "navigation"},
 		{id: "sub-menu", path: "/ui/sub-menu", title: "SubMenu", summary: "A menu inside a menu.", render: subMenuPage, category: "navigation"},
@@ -187,6 +199,7 @@ var catalog = []part{
 		{id: "stepper", path: "/ui/stepper", title: "Stepper", summary: "The steps of a task, in order.", render: stepperPage, category: "navigation"},
 		{id: "palette", path: "/ui/palette", title: "CommandPalette", summary: "A dialog where the user types to find a command.", render: palettePage, category: "navigation"},
 		{id: "shortcut", path: "/ui/shortcut", title: "Shortcut", summary: "Keys heard anywhere in the page.", render: shortcutPage, category: "navigation"},
+		{id: "skip-link", path: "/ui/skip-link", title: "SkipLink", summary: "A link for the keyboard that jumps to the content.", render: skipLinkPage, category: "navigation", pkg: "ui/admin"},
 		// ---- end of navigation ----
 
 		// ---- feedback ----
@@ -196,7 +209,7 @@ var catalog = []part{
 		// ---- end of feedback ----
 
 		// ---- overlays ----
-		// (the pages of this category; the menu puts them in alphabetical order)
+		// (in the order of the menu: related ones side by side)
 		{id: "dialog", path: "/ui/dialog", title: "Dialog", summary: "A question or a short task, answered before going back to the page.", render: dialogPage, category: "overlays", old: []string{"/ui/overlays"}},
 		{id: "drawer", path: "/ui/drawer", title: "Drawer", summary: "A panel from any edge of the viewport, for a form or the details of a record.", render: drawerPage, category: "overlays", old: []string{"/ui/windows"}},
 		{id: "dropdown", path: "/ui/dropdown", title: "Dropdown", summary: "A button that opens a menu of actions.", render: dropdownPage, category: "overlays"},
@@ -207,13 +220,16 @@ var catalog = []part{
 		// ---- end of overlays ----
 
 		// ---- typography ----
-		// (the pages of this category; the menu puts them in alphabetical order)
+		// (in the order of the menu: related ones side by side)
 		// ---- end of typography ----
 
 		// ---- administration ----
-		// (the pages of this category; the menu puts them in alphabetical order)
+		// (in the order of the menu: related ones side by side)
+		{id: "heading", path: "/ui/heading", title: "Heading", summary: "Titles of a page and of its parts.", render: headingPage, category: "typography"},
+		{id: "text", path: "/ui/text", title: "Text", summary: "A piece of text, fixed or following a value.", render: textPage, category: "typography"},
 		{id: "sidebar", path: "/ui/sidebar", title: "Sidebar", summary: "The region of the navigation: collapsed to icons, on either side, a drawer on a phone.", render: sidebarPage, category: "administration", pkg: "ui/admin", old: []string{"/ui/admin"}},
 		{id: "app-bar", path: "/ui/app-bar", title: "AppBar", summary: "The bar at the top, and the regions of a page.", render: appBarPage, category: "administration", pkg: "ui/admin"},
+		{id: "page-header", path: "/ui/page-header", title: "PageHeader", summary: "The title of a screen and its actions.", render: pageHeaderPage, category: "administration", pkg: "ui/admin"},
 		{id: "nav-menu", path: "/ui/nav-menu", title: "NavMenu", summary: "Links and groups of links, with the current page marked.", render: navMenuPage, category: "administration", pkg: "ui/admin"},
 		{id: "breadcrumb", path: "/ui/breadcrumb", title: "Breadcrumb", summary: "The trail of pages that leads to the current one.", render: breadcrumbPage, category: "administration", pkg: "ui/admin"},
 		{id: "user-menu", path: "/ui/user-menu", title: "UserMenu", summary: "The avatar and the name of the user, opening a menu.", render: userMenuPage, category: "administration", pkg: "ui/admin"},
@@ -331,7 +347,8 @@ func loadCatalog() {
 		p := &parts[i]
 		if p.id == "library" {
 			// The components are read in the order of the menu: the page
-			// that lists them, then each category, by name.
+			// that lists them, then each category, in the order written
+			// here, so that related components stay together.
 			rank := func(e entry) int {
 				for n, c := range categories {
 					if c.id == e.category {
@@ -340,13 +357,7 @@ func loadCatalog() {
 				}
 				return -1
 			}
-			sort.SliceStable(p.entries, func(a, b int) bool {
-				x, y := p.entries[a], p.entries[b]
-				if rank(x) != rank(y) {
-					return rank(x) < rank(y)
-				}
-				return strings.ToLower(x.title) < strings.ToLower(y.title)
-			})
+			sort.SliceStable(p.entries, func(a, b int) bool { return rank(p.entries[a]) < rank(p.entries[b]) })
 		}
 		for _, e := range p.entries {
 			claim("id ", e.id, e.title)

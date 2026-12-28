@@ -37,6 +37,7 @@ follow := reactive.NewSignal(true)
 ui.LogView(log).Search(search).Levels(errors).Follow(follow)`),
 			prose("`Search` shows the lines that contain the text, whatever the case of its letters, and marks what was found. `Levels` shows the lines of the levels given, and all of them with an empty list. `Follow` is true while the view is at the end."),
 		),
+		logSections(),
 		section("Properties and methods",
 			api("LogView LogViewEl NewLog Log LogLine"),
 		),

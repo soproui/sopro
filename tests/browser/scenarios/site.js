@@ -1066,6 +1066,7 @@ scenario(async () => {
     equal(expanded().join(), "Forms,Data", "a group opened by hand");
     [...d.querySelectorAll("a.sopro-nav-item")].find((a) => a.getAttribute("href") === "/ui/number-input").click();
     equal(q("page-title", d).textContent, "NumberInput", "a page of it");
+    equal(w.scrollY, 0, "a new page opens at the top after reading a section");
     group("Data").click();
     equal(expanded().join(), "Forms", "a group closed by hand");
     w.history.back();
@@ -1339,6 +1340,8 @@ scenario(async () => {
     await until(() => /^Um botão nativo/.test(lead()), "the page in Portuguese: " + lead());
     equal(title(), "Button", "with the name the component has in the code");
     assert(q("page-title", d) === heading && q("button-demo", d) === demo, "the page was not built again");
+    assert(label.isConnected, "the playground keeps the original input");
+    equal(label.labels[0].textContent.trim(), "Rótulo", "the property label follows the language");
     equal(label.value, "Send", "what was typed stays");
     equal(q("button-demo", d).querySelector("button").textContent, "Send", "and so does what it made");
     assert(d.querySelector(".doc-code-box pre").textContent.startsWith('ui.Button("Send")'), "the code is the same in every language");
@@ -1391,15 +1394,15 @@ scenario(async () => {
     const code = demo.querySelector(".sopro-color-code");
     const color = () => q("color-sample", d).textContent;
     const rgb = (el) => w.getComputedStyle(el).backgroundColor;
-    equal(color(), "#1d4ed8", "the color the example starts with");
-    equal(code.value, "#1d4ed8", "shown in the field");
-    equal(rgb(q("color-sample", d)), "rgb(29, 78, 216)", "and painted");
-    equal(w.getComputedStyle(q("color-sample", d)).color, "rgb(255, 255, 255)", "with a text that is read over it");
+    equal(color(), "#00726e", "the color the example starts with");
+    equal(code.value, "#00726e", "shown in the field");
+    equal(rgb(q("color-status", d)), "rgb(0, 114, 110)", "and painted");
+    equal(w.getComputedStyle(q("color-status", d)).color, "rgb(255, 255, 255)", "with a text that is read over it");
 
     // The bar of the hue, then a point of the area: its corner is the pure color.
     hue.value = "0";
     hue.dispatchEvent(new w.Event("input", { bubbles: true }));
-    assert(/^#[0-9a-f]{6}$/.test(color()) && color() !== "#1d4ed8", "the hue changes the color: " + color());
+    assert(/^#[0-9a-f]{6}$/.test(color()) && color() !== "#00726e", "the hue changes the color: " + color());
     const box = area.getBoundingClientRect();
     assert(box.width > 150 && box.height > 100, "the area has room to choose in");
     area.dispatchEvent(new w.PointerEvent("pointerdown", { clientX: box.right + 5, clientY: box.top - 5, bubbles: true, cancelable: true }));
@@ -1418,7 +1421,7 @@ scenario(async () => {
     code.value = "#0f0";
     code.dispatchEvent(new w.Event("change", { bubbles: true }));
     equal(color(), "#00ff00", "a code typed in its short form");
-    equal(w.getComputedStyle(q("color-sample", d)).color, "rgb(0, 0, 0)", "a light color takes a dark text");
+    equal(w.getComputedStyle(q("color-status", d)).color, "rgb(0, 0, 0)", "a light color takes a dark text");
     code.value = "green";
     code.dispatchEvent(new w.Event("change", { bubbles: true }));
     equal(color(), "#00ff00", "what is not a color is left out");
@@ -1759,11 +1762,11 @@ scenario(async () => {
     press(multi, "ArrowDown");
     press(multi, "Enter");
     const chips = () => [...d.querySelectorAll(".sopro-chip")].map((c) => c.textContent.trim()).join();
-    equal(chips(), "Lisbon,Porto", "the multi-select adds a chip");
+    equal(chips(), "Lisbon,Recife,Porto", "the multi-select adds a chip");
     a11y("multi-select open", d);
     press(multi, "Escape");
     d.querySelector(".sopro-chip-remove").click();
-    equal(chips(), "Porto", "a chip can be removed");
+    equal(chips(), "Recife,Porto", "a chip can be removed");
 
     // Date picker: open, move with the keyboard, pick.
     f.remove();
@@ -1986,6 +1989,7 @@ scenario(async () => {
     const box = (el) => el.getBoundingClientRect();
     const put = (el, text, event = "input") => { el.value = text; el.dispatchEvent(new w.Event(event, { bubbles: true })); };
     const demo = q("dataview-demo", d);
+    const reais = (value) => Number(value.replace("R$ ", "").replaceAll(".", "").replace(",", "."));
     const rows = () => [...demo.querySelectorAll("tbody.sopro-datagrid-row")];
     const cells = (r) => [...r.querySelectorAll("td")].map((td) => td.textContent);
     const foot = () => [...demo.querySelectorAll("tfoot td")].map((td) => td.textContent).join("|");
@@ -1999,7 +2003,7 @@ scenario(async () => {
 
     equal(rows().length, 8, "a page of 8 rows");
     assert(pageOf().includes("1 of 63"), "of the 63 pages of 500 entries: " + pageOf());
-    equal(foot(), "|500 entries||1230750", "the totals are of every entry, not of the page");
+    equal(foot(), "|500 entries||R$ 1.230.750,00", "the totals are of every entry, not of the page");
     equal(demo.querySelector(".sopro-pagination-size select").value, "8", "a select starts on the value of its signal");
     const head = demo.querySelector("thead");
     equal(head.querySelectorAll("tr").length, 2, "the filters are a second row of the header");
@@ -2012,17 +2016,17 @@ scenario(async () => {
     put(city, "Recife", "change");
     assert(rows().length > 0 && rows().every((r) => cells(r)[2] === "Recife"), "two filters are both required");
     put(amount, ">2000");
-    assert(rows().every((r) => Number(cells(r)[3]) > 2000), "a filter of a number compares");
+    assert(rows().every((r) => reais(cells(r)[3]) > 2000), "a filter of a number compares");
     const count = Number(foot().split("|")[1].split(" ")[0]);
     assert(count > 0 && count < 72, "the count follows the filters: " + count);
     put(amount, "nonsense");
     equal(rows().length, 0, "a number filter that is not one keeps no row");
     assert(demo.querySelector(".sopro-table-empty").textContent.includes("No entry"), "and the grid says so");
-    equal(foot(), "|0 entries||0", "with the totals at zero");
+    equal(foot(), "|0 entries||R$ 0,00", "with the totals at zero");
 
     [...demo.querySelectorAll("button")].find((b) => b.textContent === "Clear").click();
     equal(account.value + city.value + amount.value, "", "clearing empties the controls");
-    equal(foot(), "|500 entries||1230750", "and brings every row back");
+    equal(foot(), "|500 entries||R$ 1.230.750,00", "and brings every row back");
 
     // Pages.
     const items = () => demo.querySelector(".sopro-pagination-items").textContent;
@@ -2086,7 +2090,7 @@ scenario(async () => {
       put(fields[1], "1000");
       put(fields[2], "3000");
       form().querySelector("button[type=submit]").click();
-      await until(() => !form() && trows().length > 0 && trows().every((r) => +r[3] >= 1000 && +r[3] <= 3000), "both filters at once: " + JSON.stringify(trows()[0]));
+      await until(() => !form() && trows().length > 0 && trows().every((r) => reais(r[3]) >= 1000 && reais(r[3]) <= 3000), "both filters at once: " + JSON.stringify(trows()[0]));
       a11y("a grid with filters in its titles", d);
       for (const name of ["Account", "Amount"]) {
         funnel(name).click();
@@ -2103,7 +2107,7 @@ scenario(async () => {
         found.click();
       };
       await menu("Amount", "Sort descending");
-      await until(() => +trows()[0][3] >= +trows()[7][3] && +trows()[0][3] > 2000, "the menu sorts: " + trows()[0][3]);
+      await until(() => reais(trows()[0][3]) >= reais(trows()[7][3]) && reais(trows()[0][3]) > 2000, "the menu sorts: " + trows()[0][3]);
       await menu("City", "Pin to the start");
       await until(() => t.querySelector("thead th").textContent.startsWith("City"), "a pinned column goes to the start");
       equal(w.getComputedStyle(t.querySelector("thead th")).position, "sticky", "and stays in view");
@@ -2124,7 +2128,7 @@ scenario(async () => {
       equal(chips(), "City", "the band says what the rows are grouped by");
       equal(names().join("|"), "City: Lisbon5|City: Porto5|City: Recife5|City: Curitiba5|City: Manaus5", "a group for each city of the page, with how many rows it has");
       equal(dataRows(), 25, "every row of the page under its group");
-      equal(g.querySelector("tbody.sopro-datagrid-group-foot").textContent, "2350", "each group has its total");
+      equal(g.querySelector("tbody.sopro-datagrid-group-foot").textContent, "R$ 2.350,00", "each group has its total");
       const body = [...g.querySelector("table").children].filter((b) => b.tagName === "TBODY");
       assert(body[0].classList.contains("sopro-datagrid-group") && body[6].classList.contains("sopro-datagrid-group-foot") && body[7].classList.contains("sopro-datagrid-group"),
         "a group is its title, its rows and its totals, in this order");
@@ -2246,8 +2250,8 @@ scenario(async () => {
     shift(title("Amount"));
     shift(title("Amount"));
     equal(sorts(), "- none ascending1 descending2", "Shift adds a column to the order and then reverses it");
-    equal(cells(rows()[0]).slice(2).join(" "), "Curitiba 5021", "the largest amount of the first city");
-    assert(rows().every((r, i, all) => i === 0 || Number(cells(all[i - 1])[3]) >= Number(cells(r)[3])), "in order inside the city");
+    equal(cells(rows()[0]).slice(2).join(" "), "Curitiba R$ 5.021,00", "the largest amount of the first city");
+    assert(rows().every((r, i, all) => i === 0 || reais(cells(all[i - 1])[3]) >= reais(cells(r)[3])), "in order inside the city");
     title("Account").click();
     equal(sorts(), "- ascending none none", "a plain click goes back to one column");
     a11y("a grid with filters and totals", d);
@@ -2716,7 +2720,15 @@ scenario(async () => {
       el.dispatchEvent(e);
       return e;
     };
-    equal(names(), "home*", "the pinned screen is open");
+    equal(names(), "home draft*", "an editable draft beside the pinned screen");
+    const reference = panel().querySelector("input");
+    reference.value = "Order #1043";
+    reference.dispatchEvent(new w.Event("input", { bubbles: true }));
+    await until(() => tab("draft").querySelector(".sopro-tab-unsaved"), "editing marks the draft");
+    panel().querySelector("button").click();
+    await until(() => !tab("draft").querySelector(".sopro-tab-unsaved"), "saving clears the mark");
+    tab("draft").parentElement.querySelector(".sopro-tab-close").click();
+    await until(() => names() === "home*", "closing the draft leaves the pinned screen");
     assert(!demo.querySelector(".sopro-tab-close"), "and has no button to close it");
     equal(demo.querySelector("[role=tablist]").getAttribute("aria-label"), "Open screens", "the row of tabs has a name");
     open("Customers");
@@ -2760,6 +2772,7 @@ scenario(async () => {
 
     f = await loadFrame(380, "/ui/workspace", "workspace-demo");
     d = f.contentDocument;
+    q("workspace-demo", d).querySelector(".sopro-tab-close").click();
     for (const b of q("workspace-menu", d).querySelectorAll("button")) b.click();
     await until(() => q("workspace-demo", d).querySelectorAll("[role=tab]").length === 5, "five tabs on a phone");
     assert(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "workspace tabs: no sideways scroll on a phone");
@@ -3415,6 +3428,7 @@ scenario(async () => {
     equal(input().value, "17:45", "and the text goes back");
     open();
     const times = () => [...d.querySelectorAll(".sopro-time")];
+    assert(times().every(b => b.getBoundingClientRect().height >= 32), "time choices keep their height in a scrolling list");
     equal(times().length, 65, "the list goes from the first to the last time in steps");
     equal(times()[0].textContent + "-" + times()[64].textContent, "06:00-22:00", "06:00 to 22:00");
     equal(d.querySelector(".sopro-time[aria-pressed=true]").textContent, "17:45", "the time held is marked");

@@ -12,6 +12,9 @@ code_paths:
   - ui/chart
   - docs/site/comp_chart.go
 updated: 2026-12-27
+reviewed_sources:
+  - "docs/site/comp_chart.go@22cb1797b2c4"
+verified_at: 2026-12-27
 ---
 
 # Charts

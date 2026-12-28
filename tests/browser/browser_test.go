@@ -73,15 +73,18 @@ func TestExamples(t *testing.T) {
 		list("SOPRO_COMPILERS", "tinygo,go"), os.Getenv("SOPRO_BUILD_FLAGS"))
 }
 
-// TestSmallStack runs the deepest applications with a quarter of the
-// goroutine stack `sopro build` gives them. Under TinyGo a stack has a fixed
-// size and an overflow stops the program without a message (docs/adr/0007),
-// so the margin is checked here instead of being found by a user.
+// TestSmallStack runs the deepest applications with less than the goroutine
+// stack `sopro build` gives them: the reference application with a quarter of
+// it, and the tutor, which links every component, with 112 KB (docs/adr/0008).
+// Under TinyGo a stack has a fixed size and an overflow stops the program
+// without a message (docs/adr/0007), so the margin is checked here instead of
+// being found by a user.
 func TestSmallStack(t *testing.T) {
 	if !slices.Contains(list("SOPRO_COMPILERS", "tinygo,go"), "tinygo") {
 		t.Skip("only TinyGo has fixed stacks")
 	}
-	runExamples(t, []string{"site", "reference"}, []string{"tinygo"}, "-stack-size=80kb")
+	runExamples(t, []string{"site"}, []string{"tinygo"}, "-stack-size=112kb")
+	runExamples(t, []string{"reference"}, []string{"tinygo"}, "-stack-size=80kb")
 }
 
 // TestHomologation keeps the findings of the audit of the visual identity

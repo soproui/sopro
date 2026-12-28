@@ -42,8 +42,9 @@ updated: 2026-12-27
 
 ## Decisions and plans
 
-- [[decisions/architecture-decision-records]], [[decisions/audit-fixes-of-v0-4-1]], [[decisions/gaps-are-filled-in-v0-4-x]], [[decisions/charts-are-svg-built-in-go]], [[decisions/open-api-decisions]]
-- [[plans/v0-4-4-tree-menu-and-query]], [[plans/v0-4-5-log-viewer-and-example]], [[plans/v0-5-candidates]]
+- [[decisions/architecture-decision-records]], [[decisions/audit-fixes-of-v0-4-1]], [[decisions/gaps-are-filled-in-v0-4-x]], [[decisions/charts-are-svg-built-in-go]], [[decisions/open-api-decisions]], [[decisions/no-new-components-until-v0-6]]
+- [[plans/v0-4-4-tree-menu-and-query]], [[plans/v0-4-5-log-viewer-and-example]], [[plans/v0-4-6-component-pages]], [[plans/v0-5-candidates]]
+- [[plans/v0-4-6-gaps|Component gaps]]: what the v0.4.6 pages showed to be missing or wrong.
 
 ## Provenance
 

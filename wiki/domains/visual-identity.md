@@ -16,7 +16,7 @@ code_paths:
 updated: 2026-12-27
 reviewed_sources:
   - "docs/design-system/implementation-progress.md@727390f31300"
-  - "ui/styles/ui.css@b83ccf19eb62"
+  - "ui/styles/ui.css@ab7913fd6fd4"
 verified_at: 2026-12-27
 ---
 
@@ -30,6 +30,8 @@ The look of v0.4, applied to the framework, the tutor and the examples. The sour
 - The default theme has the exact shades of the design file. A theme color set by an application gets its shades from `color-mix` in rules that match the style attribute. A stylesheet that sets only `--sopro-primary` keeps the default shades.
 - Densities by the height of a control: compact 32px, standard 36px, comfortable 44px. `ui.AutoDensity` gives 44px to a coarse pointer without growing the spacing.
 - Primary color teal `#00726E`; corners of 4 and 6px; shadows only on what floats. Inter is used only when installed.
+- The v0.4.6 alignment gives Table a surface and header, separates DataGrid toolbars from its stronger header, and marks selected rows, tree items, times, palette entries and line tabs with a 3px indicator. The focus outline remains independent. Date and time triggers sit within the input outline. Pager uses its own width to reduce the number of controls. Layout containers stay neutral so cards, labels and data establish the hierarchy.
+- The second v0.4.6 review aligned Badge, Chip, table headers, Stepper numbers and NotificationBell counts to the 12/16 scale. The step marker measures 24px including its border. Accordion uses a 16px chevron. TimePicker and DateTimePicker keep their time buttons at least 32px tall or 44px for automatic touch density. The list scrolls and the selected time has a check mark.
 
 ## State
 

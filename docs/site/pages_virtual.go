@@ -119,6 +119,7 @@ ui.VirtualRows(grid, 40, ui.Px(360)) // rows of 40px in a box of at most 360px`)
 				"Measured in Chrome: 10,000 rows mount in under 10 ms, where 1,000 ordinary rows take about 300.",
 			),
 		),
+		virtualSections(),
 		section("Properties and methods",
 			api("VirtualList VirtualEl VirtualRows",
 				prop{"Height(l)", "The height of the box, 320 pixels by default."},
@@ -127,6 +128,9 @@ ui.VirtualRows(grid, 40, ui.Px(360)) // rows of 40px in a box of at most 360px`)
 				prop{"Empty(c)", "What is shown when there are no items."},
 				prop{"Label(text)", "The accessible name of the list."},
 			),
+		),
+		section("Keyboard and accessibility",
+			prose("The box is a list named by `Label` that takes the focus and scrolls with the keyboard. Each item says its position and the size of the list. A row that leaves the view is unmounted, and the focus inside it is lost."),
 		),
 		section("Related components", related("grid", "dataview", "remote")),
 	)

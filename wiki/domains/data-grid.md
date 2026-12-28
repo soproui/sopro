@@ -31,6 +31,7 @@ updated: 2026-12-27
 - `DataView` (`ui/dataview.go`) filters, sorts and pages rows in memory. `RemoteView` and `EndlessRows` (`ui/remoteview.go`, `ui/endless.go`) do it with a server.
 - Options are functions over the grid: `HeaderFilters`, `ColumnMenu`, `GroupRows`, `GroupTotals`, `EditRows`, `VirtualRows`, `SortMany`, `ResizeColumns`, `ReorderColumns`; see [[rules/optional-grid-features-are-functions]].
 - `CSV` and `DownloadCSV` (`ui/csv.go`) export, and protect a value that a spreadsheet would run as a formula.
+- The default frame separates the toolbar surfaces from the shaded header. A 3px mark reinforces row selection. A numbered pager within a narrow container keeps the current page and arrows, dropping the outer arrows at the narrowest size. The active page is solid in a grid bar and subtle when standalone.
 
 ## Traps
 

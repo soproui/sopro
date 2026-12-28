@@ -10,8 +10,8 @@ Authoritative documents this memory relies on, the part of the project each one 
 
 | Document | Scope | Reviewed at | Reviewed against |
 | --- | --- | --- | --- |
-| [[current-state]] | `CHANGELOG.md`, `sopro.go` | 2026-12-27 | 9013d24 |
-| `docs/design-system/sopro-ui-design-system.md` | `ui/styles/ui.css`, `ui/theme.go`, `ui/icons/icons.go` | 2026-12-27 | 9013d24 |
+| [[current-state]] | `CHANGELOG.md`, `sopro.go` | 2026-12-27 | 647b6a2 |
+| `docs/design-system/sopro-ui-design-system.md` | `ui/styles/ui.css`, `ui/theme.go`, `ui/icons/icons.go` | 2026-12-27 | 647b6a2 |
 
 Document: a project-relative path in backticks, or a link to a note. Scope: comma-separated path patterns in backticks. Reviewed against: a commit hash, or `-` when the project has no history yet.
 

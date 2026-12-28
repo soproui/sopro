@@ -13,7 +13,7 @@ code_paths:
   - .github/workflows/ci.yml
 updated: 2026-12-27
 reviewed_sources:
-  - "tests/browser@ec5c1e36aa52"
+  - "tests/browser@8e990b91e998"
 verified_at: 2026-12-27
 ---
 
@@ -36,10 +36,11 @@ The full matrix in three browsers took about 13 minutes on 2026-12-27.
 
 ## Tests with a purpose of their own
 
-- `TestSmallStack`: 80 KB of stack, a quarter of the build. `TestHomologation`: every tutor page at 320px. `TestTouch`: a coarse pointer in Chrome.
+- `TestSmallStack`: the reference application with 80 KB of stack, a quarter of the build; the tutor with 112 KB since v0.4.6. `TestHomologation`: every tutor page at 320px. `TestTouch`: a coarse pointer in Chrome.
 - The `console` example has its own scenario and a budget of 500 KB in `scripts/check-budgets.sh`.
 - The dispatch frame grows with each component type the tutor links, so `TestSmallStack` can fail after a new component: [[troubleshooting]].
 - `hardening_test.go` in several packages: the defects of the audit of v0.4.0.
+- The tutor scenario checks that navigation starts at the top and translated properties retain their field IDs. Homologation checks a stacked sidebar preview and a single pager row at 320px. The PWA scenario checks that the invitation sits above the content without covering it.
 
 ## Traps
 
@@ -50,3 +51,4 @@ The full matrix in three browsers took about 13 minutes on 2026-12-27.
 ## Evidence
 
 - Last full run before v0.4.3: Chrome and Firefox passed. In Safari `TestHomologation` failed ("a table at 768px") and `TestBoot` failed once and passed three times when repeated.
+- The v0.4.6 Chrome scenarios measure the first examples against the design boards. Homologation checks line heights, sizes, filtering and mobile drawer navigation. The site scenario checks draft changes, color contrast and numeric ordering of formatted reais. The touch scenario checks all 65 time choices at 44px minimum.

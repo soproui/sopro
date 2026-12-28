@@ -17,23 +17,37 @@ func ledgerView(rows reactive.Value[[]ledgerEntry]) *ui.DataView[ledgerEntry] {
 		Number("amount", func(e ledgerEntry) int { return e.Amount })
 }
 
+// The sample ledger stores whole reais. Keep sorting and filters numeric.
+func ledgerAmount(reais int) string {
+	br := ui.Locale{Decimal: ",", Group: "."}
+	return "R$ " + br.FormatAmount(int64(reais)*100, 2)
+}
+
 func ledgerColumns() []ui.GridColumn[ledgerEntry] {
+	return ledgerColumnsWith(strconv.Itoa)
+}
+
+func ledgerColumnsWith(format func(int) string) []ui.GridColumn[ledgerEntry] {
 	return []ui.GridColumn[ledgerEntry]{
 		{ID: "entry", Title: "Entry", Width: "90px", Cell: func(e ledgerEntry) ui.Component { return ui.Text("#" + strconv.Itoa(e.ID)) }},
 		{ID: "account", Title: "Account", Sort: "account", Cell: func(e ledgerEntry) ui.Component { return ui.Text(e.Account) }},
 		{ID: "city", Title: "City", Sort: "city", Width: "170px", Cell: func(e ledgerEntry) ui.Component { return ui.Text(e.City) }},
-		{ID: "amount", Title: "Amount", Sort: "amount", Width: "150px", End: true, Cell: func(e ledgerEntry) ui.Component { return ui.Text(strconv.Itoa(e.Amount)) }},
+		{ID: "amount", Title: "Amount", Sort: "amount", Width: "150px", End: true, Cell: func(e ledgerEntry) ui.Component { return ui.Text(format(e.Amount)) }},
 	}
 }
 
 // ledgerParts returns the filters and the totals of a grid of the ledger.
 func ledgerParts(v *ui.DataView[ledgerEntry]) (filters, footers ui.ColumnParts) {
+	return ledgerPartsWith(v, strconv.Itoa)
+}
+
+func ledgerPartsWith(v *ui.DataView[ledgerEntry], format func(int) string) (filters, footers ui.ColumnParts) {
 	sum := reactive.NewComputed(nil, func() string {
 		total := 0
 		for _, e := range v.Filtered().Get() {
 			total += e.Amount
 		}
-		return strconv.Itoa(total)
+		return format(total)
 	}, v.Filtered())
 	filters = ui.ColumnParts{
 		"account": ui.FilterText(v.Filter("account"), "Filter the account"),
@@ -56,8 +70,8 @@ func dataViewPage() ui.Component {
 	// Pages.
 	paged := ledgerView(reactive.NewSignalFunc(ledger(500), never))
 	paged.PageSize().Set(8)
-	filters, footers := ledgerParts(paged)
-	grid := ui.DataGrid(paged.Rows(), func(e ledgerEntry) int { return e.ID }, ledgerColumns()...).
+	filters, footers := ledgerPartsWith(paged, ledgerAmount)
+	grid := ui.DataGrid(paged.Rows(), func(e ledgerEntry) int { return e.ID }, ledgerColumnsWith(ledgerAmount)...).
 		Caption("Ledger").Cards().Striped().Empty(ui.Text("No entry passes the filters.").Muted()).
 		Toolbar(
 			ui.Box(ui.FilterText(paged.Search(), "Search account or city")).Width(ui.Px(240)),
@@ -72,7 +86,7 @@ func dataViewPage() ui.Component {
 	// Filters and a menu in the titles.
 	titled := ledgerView(reactive.NewSignalFunc(ledger(500), never))
 	titled.PageSize().Set(8)
-	titledGrid := ui.DataGrid(titled.Rows(), func(e ledgerEntry) int { return e.ID }, ledgerColumns()...).
+	titledGrid := ui.DataGrid(titled.Rows(), func(e ledgerEntry) int { return e.ID }, ledgerColumnsWith(ledgerAmount)...).
 		Caption("Ledger with filters in its titles").Sort(titled.Sort()).Striped().Lines().MinWidth(ui.Px(720)).
 		Empty(ui.Text("No entry passes the filters.").Muted()).
 		Footer(ui.Pager(titled.Page(), titled.Pages()).Items(titled.Count(), titled.PageSize()))
@@ -89,7 +103,7 @@ func dataViewPage() ui.Component {
 	// Rows in groups.
 	grouped := ledgerView(reactive.NewSignalFunc(ledger(500), never))
 	grouped.PageSize().Set(25)
-	groupedGrid := ui.DataGrid(grouped.Rows(), func(e ledgerEntry) int { return e.ID }, ledgerColumns()...).
+	groupedGrid := ui.DataGrid(grouped.Rows(), func(e ledgerEntry) int { return e.ID }, ledgerColumnsWith(ledgerAmount)...).
 		Caption("Ledger in groups").Sort(grouped.Sort()).Striped().MinWidth(ui.Px(720)).MaxHeight(ui.Px(420)).
 		Footer(ui.Pager(grouped.Page(), grouped.Pages()).Items(grouped.Count(), grouped.PageSize()))
 	ui.GroupRows(groupedGrid, reactive.NewSignal("city"), map[string]func(ledgerEntry) string{
@@ -101,14 +115,14 @@ func dataViewPage() ui.Component {
 		for _, e := range rows {
 			total += e.Amount
 		}
-		return ui.ColumnParts{"amount": ui.Text(strconv.Itoa(total))}
+		return ui.ColumnParts{"amount": ui.Text(ledgerAmount(total))}
 	})
 	ui.ColumnMenu(groupedGrid)
 
 	// Virtual rows.
 	long := ledgerView(reactive.NewSignalFunc(ledger(20000), never))
-	longFilters, longFooters := ledgerParts(long)
-	longGrid := ui.DataGrid(long.Filtered(), func(e ledgerEntry) int { return e.ID }, ledgerColumns()...).Caption("Long ledger")
+	longFilters, longFooters := ledgerPartsWith(long, ledgerAmount)
+	longGrid := ui.DataGrid(long.Filtered(), func(e ledgerEntry) int { return e.ID }, ledgerColumnsWith(ledgerAmount)...).Caption("Long ledger")
 	ui.ColumnFilters(longGrid, longFilters)
 	ui.ColumnFooters(longGrid, longFooters)
 	ui.SortMany(longGrid, long.Sorts())
@@ -127,15 +141,13 @@ func dataViewPage() ui.Component {
 					ui.Table(small.Rows(), func(e ledgerEntry) int { return e.ID },
 						ui.Column[ledgerEntry]{Title: "Account", Cell: func(e ledgerEntry) ui.Component { return ui.Text(e.Account) }},
 						ui.Column[ledgerEntry]{Title: "City", Cell: func(e ledgerEntry) ui.Component { return ui.Text(e.City) }},
-						ui.Column[ledgerEntry]{Title: "Amount", End: true, Cell: func(e ledgerEntry) ui.Component { return ui.Text(strconv.Itoa(e.Amount)) }},
+						ui.Column[ledgerEntry]{Title: "Amount", End: true, Cell: func(e ledgerEntry) ui.Component { return ui.Text(ledgerAmount(e.Amount)) }},
 					).Caption("Ledger, searched").Empty(ui.Text("No entry passes the filters.").Muted()),
 				).Gap(10).Attr("data-testid", "dataview-basic"),
 				`
 package main
 
 import (
-    "strconv"
-
     "github.com/soproui/sopro/core"
     "github.com/soproui/sopro/reactive"
     "github.com/soproui/sopro/ui"
@@ -145,6 +157,11 @@ type Entry struct {
     ID            int
     Account, City string
     Amount        int
+}
+
+func ledgerAmount(reais int) string {
+    br := ui.Locale{Decimal: ",", Group: "."}
+    return "R$ " + br.FormatAmount(int64(reais)*100, 2)
 }
 
 func Ledger(entries reactive.Value[[]Entry]) ui.Component {
@@ -159,7 +176,7 @@ func Ledger(entries reactive.Value[[]Entry]) ui.Component {
                 ui.Column[Entry]{Title: "Account", Cell: func(e Entry) ui.Component { return ui.Text(e.Account) }},
                 ui.Column[Entry]{Title: "City", Cell: func(e Entry) ui.Component { return ui.Text(e.City) }},
                 ui.Column[Entry]{Title: "Amount", End: true, Cell: func(e Entry) ui.Component {
-                    return ui.Text(strconv.Itoa(e.Amount))
+                    return ui.Text(ledgerAmount(e.Amount))
                 }},
             ).Caption("Ledger, searched").Empty(ui.Text("No entry passes the filters.").Muted()),
         ).Gap(10)
@@ -264,8 +281,9 @@ ui.VirtualRows(grid, 40, ui.Px(360))`),
 		),
 		editingSection(),
 		rowEditingSection(),
+		dataViewSections(),
 		section("Properties and methods",
-			api("NewDataView DataView",
+			api("NewDataView DataView MatchText",
 				prop{"Text(field, get)", "A field of text: alphabetical order, a filter that looks for what was typed, and part of the search."},
 				prop{"Number(field, get)", "A field with a whole number: order by value, and a filter with comparisons and ranges."},
 				prop{"Compare(field, less)", "An order of your own for a field: a date, a status."},
@@ -284,6 +302,9 @@ ui.VirtualRows(grid, 40, ui.Px(360))`),
 				prop{"FilterText(value, label)", "A small search box bound to a signal."},
 				prop{"FilterSelect(value, label, all, options...)", "A small select bound to a signal; its first option does not filter."},
 			),
+		),
+		section("Keyboard and accessibility",
+			prose("A DataView has no screen of its own: what is reached with the keyboard are the controls bound to it, such as the filters, the titles that sort and the pager."),
 		),
 		section("Related components", related("grid", "remote", "virtual", "pagination")),
 	)

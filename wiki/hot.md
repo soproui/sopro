@@ -8,7 +8,7 @@ updated: 2026-12-27
 
 Sopro UI is a public, MIT, declarative Go framework for WebAssembly, TinyGo first, for **management systems**, not websites. No virtual DOM, no JavaScript libraries. Module `github.com/soproui/sopro`; tutor at `https://soproui.github.io/sopro/`.
 
-**Now:** v0.4.5 is published (tag `v0.4.5`, 2026-12-27), which ends the v0.4.x gaps. v0.5 is kept for a large change; the owner is preparing the next work.
+**Now:** v0.4.6 is published (tag `v0.4.6`, 2026-12-27): a page per component and the shared styles aligned with the design boards. Next: the owner audits the pages; findings join [[plans/v0-4-6-gaps]]. No new components until v0.6 ([[decisions/no-new-components-until-v0-6]]). v0.5 is kept for a large change.
 
 ## Must not break
 

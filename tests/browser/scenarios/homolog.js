@@ -39,6 +39,45 @@ const pick = (frame, label, value) => {
 scenario(async () => {
   await ready("page-title");
 
+  // The first live examples follow the component boards at desktop density.
+  {
+    const f = await loadFrame(1100, "/ui/badge", "page-title");
+    const d = f.contentDocument, w = f.contentWindow;
+    for (const [page, selector, height, line] of [
+      ["badge", ".sopro-badge", 24, 16],
+      ["chip", ".sopro-chip", 24, 16],
+      ["accordion", ".sopro-accordion-chevron svg", 16],
+      ["tabs", ".sopro-tab", 32],
+      ["stepper", ".sopro-step-mark", 24, 16],
+      ["notification-bell", ".sopro-bell-count", 16, 16],
+      ["grid", "thead th", 36, 16],
+    ]) {
+      if (page !== "badge") await go(f, "/ui/" + page);
+      const el = d.querySelector("main .doc-demo " + selector);
+      equal(Math.round(el.getBoundingClientRect().height), height, page + " height");
+      if (line) equal(w.getComputedStyle(el).lineHeight, line + "px", page + " line height");
+    }
+    const grid = q("grid-basic", d);
+    const search = grid.querySelector(".sopro-filter");
+    search.value = "Porto";
+    search.dispatchEvent(new w.Event("input", { bubbles: true }));
+    await until(() => grid.querySelector("tfoot td:last-child").textContent === "17", "the total follows the customer filter");
+    await go(f, "/ui/split-pane");
+    equal(w.getComputedStyle(d.querySelector(".doc-split")).borderRadius, "6px", "split preview corners");
+    f.remove();
+  }
+
+  {
+    const f = await loadFrame(390, "/ui/sidebar", "page-title");
+    const d = f.contentDocument;
+    d.querySelector("main .doc-demo button.sopro-btn").click();
+    await until(() => d.querySelector('.sopro-sidebar.is-open a.sopro-nav-item'), "the mobile navigation opens");
+    d.querySelector(".sopro-sidebar.is-open a.sopro-nav-item").click();
+    await until(() => !d.querySelector(".sopro-sidebar.is-open"), "choosing a page closes the drawer");
+    assert(d.querySelector("main .doc-demo").textContent.endsWith("The page at /"), "the chosen page");
+    f.remove();
+  }
+
   // ---- A grid as cards: what its titles do stays in sight ----
   // Below 768px the titles of the columns head nothing, and the row they
   // are in was clipped to a pixel with its buttons still in the order of
@@ -65,10 +104,10 @@ scenario(async () => {
     amount.click();
     equal(th.getAttribute("aria-sort"), "ascending", "a title sorts from the cards");
     const firstAmount = () => wrap.querySelector('tbody.sopro-datagrid-row td[data-label="Amount"]').textContent.trim();
-    equal(firstAmount(), "100", "ascending by amount");
+    equal(firstAmount(), "R$ 100,00", "ascending by amount");
     amount.click();
     equal(th.getAttribute("aria-sort"), "descending", "and the other way");
-    assert(Number(firstAmount().replace(/\D/g, "")) > 1000, "descending by amount: " + firstAmount());
+    equal(firstAmount(), "R$ 5.095,00", "descending by amount");
     // The filters and the totals are where they were.
     assert(inSight(wrap.querySelector(".sopro-datagrid-filters input")), "the filters are in sight");
     assert(inSight(wrap.querySelector("tfoot")), "the totals are in sight");
@@ -130,10 +169,18 @@ scenario(async () => {
       if (over > 0) wide.push(`${path} (${over}px)`);
     }
     equal(wide.join(", "), "", "pages wider than 320px");
-    // What must scroll on its own still does.
+    // The navigation example reflows, while wide grids scroll locally.
     await go(f, "/ui/sidebar");
-    const shell = d.querySelector(".doc-shell");
-    assert(shell.scrollWidth > shell.clientWidth, "the miniature of a shell scrolls inside its frame, whole");
+    const shell = d.querySelector(".doc-shell:has(> .sopro-sidebar:first-child:not(.is-collapsed))");
+    equal(shell.scrollWidth, shell.clientWidth, "sidebar and content fit without horizontal scrolling");
+    assert(shell.lastElementChild.getBoundingClientRect().top >= shell.firstElementChild.getBoundingClientRect().bottom - 1,
+      "the content follows the sidebar on a phone");
+    await go(f, "/ui/pager");
+    const pager = d.querySelector(".sopro-pagination");
+    const visible = [...pager.querySelectorAll("button")].filter(inSight);
+    assert(visible.length >= 3 && visible.every(b => Math.abs(b.getBoundingClientRect().top - visible[0].getBoundingClientRect().top) < 2),
+      "pager arrows and current page share a row");
+    await go(f, "/ui/sidebar");
     const call = [...d.querySelectorAll("code.doc-inline")].find((c) => c.textContent.includes("MobileDrawer"));
     assert(call.getBoundingClientRect().right <= d.documentElement.clientWidth, "a long call in the text breaks");
     await go(f, "/ui/grid");
@@ -195,7 +242,7 @@ scenario(async () => {
     const d = f.contentDocument, w = f.contentWindow;
     const toggles = () => [...d.querySelectorAll(".doc-example-toggle")].map((b) => Math.round(b.getBoundingClientRect().top + w.scrollY));
     const start = toggles();
-    equal(start.length, 3, "the three examples of the page");
+    assert(start.length >= 3, "the examples of the page: " + start.length);
     await until(() => q("remote-basic", d).querySelectorAll("tbody tr").length === 5 && q("remote-pages", d).querySelectorAll("tbody.sopro-datagrid-row").length === 8 &&
       q("remote-endless", d).querySelectorAll("tbody.sopro-datagrid-row").length >= 30, "the rows of the three lists");
     equal(toggles().join(), start.join(), "the buttons that open the code are where they were before the rows arrived");

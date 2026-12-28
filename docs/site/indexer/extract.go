@@ -347,7 +347,7 @@ func (w *walker) top(e ast.Expr) {
 			case name.Name == "section":
 				w.section(x, 0, true)
 				return
-			case name.Name == "append":
+			case name.Name == "append" || name.Name == "sections":
 				for _, a := range x.Args {
 					w.top(a)
 				}
@@ -562,6 +562,13 @@ func texts(src *source) ([]string, error) {
 		ast.Inspect(file, func(n ast.Node) bool {
 			switch x := n.(type) {
 			case *ast.CallExpr:
+				// Playground field names remain stable, only their visible labels change.
+				if sel, ok := x.Fun.(*ast.SelectorExpr); ok && len(x.Args) > 0 {
+					switch sel.Sel.Name {
+					case "pick", "flag", "text":
+						add(x.Args[0])
+					}
+				}
 				name, ok := x.Fun.(*ast.Ident)
 				if !ok {
 					return true

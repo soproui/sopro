@@ -159,6 +159,7 @@ ui.Card(
 )`, "ui", "ui/chart")),
 			prose("`Spark` is the line alone, with no axes, drawn between its lowest and its highest value: it shows a trend, and the number beside it says how much."),
 		),
+		chartOptionsSection(),
 		section("Properties and methods",
 			api("Line Bar El",
 				prop{"Label(text)", "The name of the chart for assistive technology."},
@@ -187,6 +188,26 @@ ui.Card(
 		section("Keyboard and accessibility",
 			prose("A chart of lines or of bars is read as a picture, named by `Label` and by the last, the lowest and the highest value of each series: a screen reader says the summary, not each point. A pie is read by the list beside it, and a radar by the value of each series on each axis. Moving the pointer over it, or the Left and Right arrows, Home and End when it has the focus, show the values of one point; Escape hides them. Do not let a chart be the only place where a number that matters is written."),
 		),
-		section("Related components", related("grid", "progress-bar", "card")),
+		section("Related components", related("line-chart", "bar-chart", "pie-chart", "radar-chart", "spark-chart", "grid", "progress-bar", "card")),
+	)
+}
+
+// chartOptionsSection shows the options of the overview that no other
+// example of the page calls.
+func chartOptionsSection() ui.Component {
+	quarters := reactive.NewSignalFunc([]string{"Q1", "Q2", "Q3"}, nil)
+	return section("Written values, names, size and class",
+		example(
+			chartWide(
+				chart.Bar(chart.Fixed("Sales", 1200, 1800, 1500)).Label("Sales by quarter").LabelsOf(quarters).Format(chartMoney).Class("doc-wide"),
+				chart.Pie(chart.Fixed("", 3, 1)).Label("Tickets").Labels("Closed", "Open").Size(120),
+			),
+			imported(`
+money := func(v float64) string { return "R$ " + strconv.Itoa(int(v)) }
+quarters := reactive.NewSignalFunc([]string{"Q1", "Q2", "Q3"}, nil)
+
+chart.Bar(sales).Label("Sales by quarter").LabelsOf(quarters).Format(money).Class("doc-wide")
+chart.Pie(tickets).Label("Tickets").Labels("Closed", "Open").Size(120)`, "reactive", "ui/chart")),
+		prose("Each kind has a page of its own with all of its options."),
 	)
 }

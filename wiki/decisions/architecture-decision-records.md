@@ -8,7 +8,7 @@ code_paths:
   - docs/adr
 updated: 2026-12-27
 reviewed_sources:
-  - "docs/adr@798766dc7854"
+  - "docs/adr@e4c390a3b7ab"
 verified_at: 2026-12-27
 ---
 

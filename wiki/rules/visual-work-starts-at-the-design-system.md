@@ -10,7 +10,8 @@ code_paths:
   - ui/admin/styles
 updated: 2026-12-27
 reviewed_sources:
-  - "ui/styles@c7648fc52bc7"
+  - "ui/admin/styles@4a019b69e850"
+  - "ui/styles@63bda6cf8007"
 verified_at: 2026-12-27
 ---
 

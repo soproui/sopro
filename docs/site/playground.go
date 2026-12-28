@@ -54,13 +54,28 @@ func (k *knobs) note(text string) { k.help(text) }
 
 func newKnobs() *knobs { return &knobs{form: ui.NewForm()} }
 
+// control keeps the field and its value when the reader changes languages.
+func (k *knobs) control(c *ui.Control, label string) {
+	k.controls = append(k.controls, core.Func(func(ctx *core.Context) ui.Component {
+		// Only the text changes. Replacing a control would lose its DOM ID,
+		// focus and any edit the browser has not committed yet.
+		class := ui.NewID("doc-knob")
+		ctx.OnMount(func() {
+			if caption, ok := dom.Query("." + class + " :is(.sopro-label, .sopro-check > span)"); ok {
+				reactive.NewEffect(ctx.Scope(), func() { caption.SetText(tr(label)) }, i18n.Language())
+			}
+		})
+		return c.Class(class).Label(tr(label))
+	}))
+}
+
 // flag adds a property that is on or off.
 func (k *knobs) flag(label string, on bool) *ui.Field[bool] {
 	f := ui.NewField(k.form, label, on)
 	k.sources = append(k.sources, f)
-	c := ui.Switch(f).Label(label)
+	c := ui.Switch(f)
 	k.disable, k.help = func(v reactive.Value[bool]) { c.Disabled(v) }, func(t string) { c.Help(t) }
-	k.controls = append(k.controls, c)
+	k.control(c, label)
 	return f
 }
 
@@ -72,9 +87,9 @@ func (k *knobs) pick(label string, values ...string) *ui.Field[string] {
 		options[i] = ui.Option{Value: v, Label: v}
 	}
 	k.sources = append(k.sources, f)
-	c := ui.Select(f, options...).Label(label)
+	c := ui.Select(f, options...)
 	k.disable, k.help = func(v reactive.Value[bool]) { c.Disabled(v) }, func(t string) { c.Help(t) }
-	k.controls = append(k.controls, c)
+	k.control(c, label)
 	return f
 }
 
@@ -82,9 +97,9 @@ func (k *knobs) pick(label string, values ...string) *ui.Field[string] {
 func (k *knobs) text(label, initial string) *ui.Field[string] {
 	f := ui.NewField(k.form, label, initial)
 	k.sources = append(k.sources, f)
-	c := ui.Input(f).Label(label)
+	c := ui.Input(f)
 	k.disable, k.help = func(v reactive.Value[bool]) { c.Disabled(v) }, func(t string) { c.Help(t) }
-	k.controls = append(k.controls, c)
+	k.control(c, label)
 	return f
 }
 

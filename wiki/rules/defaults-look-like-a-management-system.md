@@ -9,7 +9,7 @@ code_paths:
   - SOPRO-SPEC.md
 updated: 2026-12-27
 reviewed_sources:
-  - "SOPRO-SPEC.md@81a5470024f6"
+  - "SOPRO-SPEC.md@abb8945ccec0"
 verified_at: 2026-12-27
 ---
 

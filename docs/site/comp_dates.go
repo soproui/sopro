@@ -144,6 +144,7 @@ ui.Calendar(day, day.Set) // day.Set receives the date chosen`),
 		section("Dates and times",
 			prose("A calendar in the page, and controls for a date, a period, a month, a year, a time and a date with a time. Every one of them holds its value in the same form whatever the language: 2026-03-21, 2026-03, 14:30."),
 		),
+		calendarSections(),
 		section("Properties and methods",
 			api("Calendar CalendarEl",
 				prop{"Calendar(value, pick)", "A month in the page. `value` is the date marked, as `YYYY-MM-DD`; `pick` receives the date chosen."},
@@ -174,6 +175,7 @@ ui.DatePicker(due).Label("Due date")`),
 		),
 		datesPlayground("DatePicker", true, true, false),
 		dateInForm(),
+		datePickerSections(),
 		section("Properties and methods",
 			api("DatePicker DateEl",
 				prop{"DatePicker(field)", "A date that can be typed or picked. The field holds `YYYY-MM-DD`."},
@@ -191,7 +193,7 @@ func dateRangePickerPage() ui.Component {
 	from := ui.NewField(form, "from", "2026-03-09")
 	to := ui.NewField(form, "to", "2026-03-20")
 	return component("DateRangePicker",
-		"The start and the end of a period, each in its own field, chosen in one calendar.",
+		"Choose both dates in one calendar. One input displays the range and two fields store its start and end.",
 		section("Basic usage",
 			example(
 				ui.Box(ui.DateRangePicker(from, to).Label("Period")).MaxWidth(ui.Px(360)),
@@ -205,9 +207,10 @@ to := ui.NewField(form, "to", "2026-03-20")
 ui.DateRangePicker(from, to).Label("Period")`),
 		),
 		datesPlayground("DateRangePicker", true, true, true),
+		dateRangeSections(),
 		section("Properties and methods",
 			api("DateRangePicker DateRangeEl LastDays ThisMonth LastMonth",
-				prop{"DateRangePicker(from, to)", "Two dates in two fields. The first click is one end and the second the other, in either order. `Presets` offers ready-made periods: `LastDays`, `ThisMonth`, `LastMonth` or a `DatePreset` of your own."},
+				prop{"DateRangePicker(from, to)", "One input displays the two dates. The first click is one end and the second the other, in either order. `Presets` offers ready-made periods: `LastDays`, `ThisMonth`, `LastMonth` or a `DatePreset` of your own."},
 				prop{"Disable(fn)", "Dates that cannot be picked: `fn` receives each one as `YYYY-MM-DD`. Weekends, holidays, days already taken."},
 				prop{"Locale(l)", "Names and format, when they differ from the application's locale (`ui.SetLocale`)."},
 			),
@@ -234,6 +237,7 @@ month := ui.NewField(form, "month", "2026-03") // YYYY-MM, or "" for none
 ui.MonthPicker(month).Label("Competence")`),
 		),
 		datesPlayground("MonthPicker", true, false, false),
+		monthSections(),
 		section("Properties and methods",
 			api("MonthPicker MonthEl",
 				prop{"MonthPicker(field)", "A month of a year, as `YYYY-MM`."},
@@ -259,6 +263,7 @@ year := ui.NewField(form, "year", 2026) // a *ui.Field[int]; 0 is none
 
 ui.YearPicker(year).Label("Fiscal year").Min(2020)`),
 		),
+		yearSections(),
 		section("Properties and methods",
 			api("YearPicker YearEl",
 				prop{"YearPicker(field)", "A year, in a `*ui.Field[int]`; 0 is none."},
@@ -284,6 +289,7 @@ opens := ui.NewField(form, "opens", "09:30") // HH:MM, or "" for none
 ui.TimePicker(opens).Label("Opens at").Step(15).Min("06:00").Max("22:00")`),
 			list("Times are in 24 hours. There is no AM and PM yet."),
 		),
+		timeSections(),
 		section("Properties and methods",
 			api("TimePicker TimeEl",
 				prop{"TimePicker(field)", "A time of day in 24 hours, as `HH:MM`. It can be typed as `930` or `9:30`; `Step` is the interval of the list."},
@@ -296,21 +302,38 @@ ui.TimePicker(opens).Label("Opens at").Step(15).Min("06:00").Max("22:00")`),
 func dateTimePickerPage() ui.Component {
 	form := ui.NewForm()
 	appointment := ui.NewField(form, "when", "2026-03-21T14:30")
+	applied := reactive.NewSignal(appointment.Get())
 	return component("DateTimePicker",
 		"A date and a time joined on one field, which holds `YYYY-MM-DDTHH:MM`.",
 		section("Basic usage",
 			example(
-				ui.Box(ui.DateTimePicker(appointment).Label("Appointment")).MaxWidth(ui.Px(360)),
+				ui.VBox(ui.DateTimePicker(appointment).Label("Appointment"),
+					ui.HBox(ui.TextFunc(applied, func(v string) string {
+						if len(v) < 16 {
+							return "No appointment"
+						}
+						return "Scheduled: " + v[:10] + " " + v[11:]
+					}).Muted(),
+						ui.Button("Apply").Variant(ui.Primary).OnClick(func() { applied.Set(appointment.Get()) })).Wrap().Gap(12).Align(ui.AlignCenter),
+				).Gap(12).MaxWidth(ui.Px(360)),
 				`
-import "github.com/soproui/sopro/ui"
+import (
+    "github.com/soproui/sopro/reactive"
+    "github.com/soproui/sopro/ui"
+)
 
 form := ui.NewForm()
 when := ui.NewField(form, "when", "2026-03-21T14:30") // or "" for none
 
-ui.DateTimePicker(when).Label("Appointment")`),
+applied := reactive.NewSignal(when.Get())
+ui.VBox(ui.DateTimePicker(when).Label("Appointment"),
+    ui.TextValue[string](applied),
+    ui.Button("Apply").Variant(ui.Primary).OnClick(func() { applied.Set(when.Get()) }),
+).Gap(12)`),
 			list("Times are in 24 hours. There is no AM and PM yet."),
 		),
 		datesPlayground("DateTimePicker", true, true, false),
+		dateTimeSections(),
 		section("Properties and methods",
 			api("DateTimePicker DateTimeEl",
 				prop{"DateTimePicker(field)", "A date and a time on one field, as `YYYY-MM-DDTHH:MM`."},

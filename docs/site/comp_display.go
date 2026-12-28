@@ -33,10 +33,14 @@ ui.Card(
     ui.Badge("pro"),
 ).Class("sopro-h").Gap(12).Align(ui.AlignCenter)`, "ui")),
 		),
+		cardSections(),
 		section("Properties and methods",
 			api("Card",
 				prop{"Layout", "What it returns: its methods are on the page of `Box`."},
 			),
+		),
+		section("Keyboard and accessibility",
+			prose("A card is a plain block: it has no role, takes no focus and does nothing when pressed."),
 		),
 		section("Related components", related("box", "badge", "avatar")),
 	)
@@ -68,12 +72,16 @@ ui.HBox(ui.Dot(ui.Success), ui.Text("File service").Bold(), ui.Text("running").M
     Gap(8).Align(ui.AlignCenter)`, "ui")),
 			prose("A point is not announced to a screen reader, and a color alone says nothing to who does not tell colors apart: write the state beside it."),
 		),
+		badgeSections(),
 		section("Properties and methods",
 			api("Badge BadgeEl Dot",
 				prop{"Badge(text).Variant(v)", "A short status. Without a variant it is neutral."},
 				prop{"Dot()", "A point of the color of the badge before its text."},
 				prop{"Dot(v)", "The point alone, of the color of a variant; `\"\"` gives a neutral one."},
 			),
+		),
+		section("Keyboard and accessibility",
+			prose("A badge is text in the flow of the page. It takes no focus and is read where it stands. Its dot is not announced."),
 		),
 		section("Related components", related("chip", "alert", "avatar", "card")),
 	)
@@ -145,6 +153,7 @@ core.For(people, func(p string) string { return p }, func(p string) core.Compone
 })`, "core", "ui")),
 			prose("The chip does not remove itself: `OnRemove` is told, and the list the chips are drawn from is what changes."),
 		),
+		chipSections(),
 		section("Properties and methods",
 			api("Chip ChipEl",
 				prop{"Variant(v)", "The tone of a status. Without one the chip is neutral."},
@@ -178,10 +187,14 @@ func avatarPage() ui.Component {
 ui.Avatar("Ana Lima")
 ui.Avatar("Rui Costa").Size(ui.Large)`, "ui")),
 		),
+		avatarSections(),
 		section("Properties and methods",
 			api("Avatar AvatarEl",
 				prop{"Avatar(name).Size(s), Image(src)", "Initials on a color derived from the name, or a picture."},
 			),
+		),
+		section("Keyboard and accessibility",
+			prose("An avatar is an image named by the name given to it. It takes no focus."),
 		),
 		section("Related components", related("badge", "card")),
 	)
@@ -231,16 +244,17 @@ func alertPage() ui.Component {
 		section("Basic usage",
 			example(
 				ui.VBox(
-					ui.Alert(ui.Info, ui.Text("The report is being prepared.")),
+					ui.Alert(ui.Info, ui.VBox(ui.Text("Preparing report").Bold(), ui.Text("The download will start automatically.")).Gap(4)),
 					ui.Alert(ui.Danger, ui.Text("The report could not be generated.")),
 					ui.HBox(ui.Spinner("Loading"), ui.Text("Loading…").Muted()).Gap(10).Align(ui.AlignCenter),
 				).Gap(10),
 				imported(`
-ui.Alert(ui.Info, ui.Text("The report is being prepared."))
+ui.Alert(ui.Info, ui.VBox(ui.Text("Preparing report").Bold(), ui.Text("The download will start automatically.")).Gap(4))
 ui.Alert(ui.Danger, ui.Text("The report could not be generated."))
 ui.Spinner("Loading")`, "ui")),
 		),
 		alertPlayground(),
+		alertSections(),
 		section("Properties and methods",
 			api("Alert Widget",
 				prop{"Alert(variant, children...)", "`ui.Info`, `ui.Success`, `ui.Warning` or `ui.Danger`. Warnings and errors are announced at once (`role=\"alert\"`); the others politely."},
@@ -264,9 +278,10 @@ func spinnerPage() ui.Component {
 ui.HBox(ui.Spinner("Loading"), ui.Text("Loading…").Muted()).
     Gap(10).Align(ui.AlignCenter)`, "ui")),
 		),
+		spinnerSections(),
 		section("Properties and methods", api("Spinner Widget")),
 		section("Keyboard and accessibility",
-			prose("Danger and warning alerts use `role=\"alert\"` and interrupt a screen reader; the others use `role=\"status\"`. A spinner takes its accessible name as its argument."),
+			prose("A spinner has the role of a status, named by its argument. It takes no focus. It turns more slowly when the reader asked the system for less motion."),
 		),
 		section("Related components", related("progress-bar", "skeleton", "alert")),
 	)
@@ -282,7 +297,11 @@ func emptyStatePage() ui.Component {
 ui.EmptyState("No invoices yet", "Invoices appear here after the first sale.",
     ui.Button("Create invoice").Variant(ui.Primary))`, "ui")),
 		),
-		section("Properties and methods", api("EmptyState")),
+		emptyStateSections(),
+		section("Properties and methods", api("EmptyState Widget")),
+		section("Keyboard and accessibility",
+			prose("The title and the description are paragraphs; the actions are reached with Tab. An empty state is not announced when it appears."),
+		),
 		section("Related components", related("center", "skeleton", "button")),
 	)
 }
@@ -310,11 +329,15 @@ ui.Button("Advance").Size(ui.Small).
     OnClick(func() { done.Set((done.Get() + 20) % 120) })`, "reactive", "ui")),
 			prose("Always give it a `Label`: it is what a screen reader announces with the value."),
 		),
+		progressSections(),
 		section("Properties and methods",
 			api("ProgressBar ProgressEl",
 				prop{"ProgressBar(value)", "Follows a `reactive.Value[int]` from 0 to `Max` (100 by default). With `nil` it shows that work is going on without saying how much."},
 				prop{"Label(text)", "The accessible name: what is progressing."},
 			),
+		),
+		section("Keyboard and accessibility",
+			prose("The bar has the role of a progress bar, named by `Label`, with its value and maximum. Without a value it says none. It takes no focus."),
 		),
 		section("Related components", related("spinner", "skeleton", "alert")),
 	)
@@ -327,14 +350,15 @@ func skeletonPage() ui.Component {
 			example(
 				ui.HBox(
 					ui.Skeleton().Width(ui.Px(44)).Height(ui.Px(44)).Circle(),
-					ui.Box(ui.SkeletonText(3)).Grow(1),
+					ui.VBox(ui.Skeleton().Height(ui.Px(12)), ui.Skeleton().Height(ui.Px(12)).Width(ui.Pct(70))).Gap(8).Grow(1),
 				).Gap(12).Align(ui.AlignCenter),
 				imported(`
 ui.HBox(
     ui.Skeleton().Width(ui.Px(44)).Height(ui.Px(44)).Circle(),
-    ui.Box(ui.SkeletonText(3)).Grow(1),
+    ui.VBox(ui.Skeleton().Height(ui.Px(12)), ui.Skeleton().Height(ui.Px(12)).Width(ui.Pct(70))).Gap(8).Grow(1),
 ).Gap(12).Align(ui.AlignCenter)`, "ui")),
 		),
+		skeletonSections(),
 		section("Properties and methods",
 			api("Skeleton SkeletonText SkeletonEl",
 				prop{"Skeleton().Width, Height, Circle", "A placeholder with the shape of content that is loading. `SkeletonText(n)` is n lines."},
@@ -364,7 +388,11 @@ ui.VBox(
     ui.Text("Shipping"),
 ).Gap(12)`, "ui")),
 		),
-		section("Properties and methods", api("Divider")),
+		dividerSections(),
+		section("Properties and methods", api("Divider Widget")),
+		section("Keyboard and accessibility",
+			prose("A divider is a horizontal rule, which assistive technology reads as a separator."),
+		),
 		section("Related components", related("stack", "card")),
 	)
 }
@@ -403,11 +431,12 @@ ui.Accordion(
 ).Single()`, "ui")),
 		),
 		accordionKnobs(),
+		accordionSections(),
 		section("Properties and methods",
 			api("Accordion AccordionEl",
 				prop{"Single()", "Opening a section closes the others."},
 				prop{"Level(n)", "The heading level of the titles, so that they fit the outline of the page."},
-				prop{"AccordionItem.Open", "The section starts open. Content is built when a section is first opened."},
+				prop{"AccordionItem.Open", "The section starts open. Content is built each time a section opens, and removed when it closes."},
 			),
 		),
 		section("Keyboard and accessibility",

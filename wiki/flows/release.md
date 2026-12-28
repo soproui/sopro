@@ -13,7 +13,7 @@ code_paths:
   - sopro.go
 updated: 2026-12-27
 reviewed_sources:
-  - "sopro.go@d043c0f899f2"
+  - "sopro.go@788ca33ab660"
 verified_at: 2026-12-27
 ---
 

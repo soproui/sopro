@@ -6,7 +6,7 @@ updated: 2026-12-27
 
 # Current state
 
-As of 2026-12-27, the commit tagged `v0.4.5`. Taken from the changelog, the documents and the closing notes of earlier sessions; the features were not tested again for this note.
+As of 2026-12-27, the commit tagged `v0.4.6`. Taken from the changelog, the documents and the closing notes of earlier sessions; the features were not tested again for this note.
 
 ## Published
 
@@ -21,12 +21,13 @@ As of 2026-12-27, the commit tagged `v0.4.5`. Taken from the changelog, the docu
 | v0.4.3 | 2026-12-27 | [[domains/charts]], `ui.Every` |
 | v0.4.4 | 2026-12-27 | [[plans/v0-4-4-tree-menu-and-query]] |
 | v0.4.5 | 2026-12-27 | [[plans/v0-4-5-log-viewer-and-example]] |
+| v0.4.6 | 2026-12-27 | [[plans/v0-4-6-component-pages]] |
 
-`main` and the tag `v0.4.5` hold this version; its hash is in [[meta/commits]].
+`main` and the tag `v0.4.6` hold this version; its hash is in [[meta/commits]].
 
 ## In progress
 
-No code is in progress; v0.4.5 ([[plans/v0-4-5-log-viewer-and-example]]) was published, which ends the v0.4.x gaps.
+[[plans/v0-4-6-component-pages]] is published. The owner audits the pages next.
 
 ## Planned
 

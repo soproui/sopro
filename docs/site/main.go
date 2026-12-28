@@ -38,6 +38,9 @@ func navigate(href string) {
 	// A new page starts at its top, as a page load would.
 	if main, ok := dom.Query("#sopro-main"); ok {
 		main.Focus()
+		if root, ok := dom.Query("html"); ok {
+			root.SetScrollTop(0)
+		}
 	}
 }
 
@@ -148,12 +151,12 @@ func mount(root dom.Node) {
 			).Collapsed(collapsed).MobileDrawer(drawer).Width(ui.Px(250)),
 			ui.VBox(
 				core.Switch(shell, func(string) core.Component { return appBar() }),
+				pocket(),
 				admin.Content(app.Outlet()),
 			).Grow(1).MinWidth(ui.Px(0)),
 		).MinHeight(ui.VH(100)),
 		toasts.View(),
 		search(),
-		pocket(),
 	))
 	dom.SetTimeout(0, toAnchor)
 }

@@ -73,6 +73,7 @@ ui.Switch(active).Label("Active")
 ui.Checkbox(news).Label("Send the monthly newsletter")`),
 			prose("A field is a reactive value: `name.Get()` reads it, `name.Set` writes it, and it can be a dependency of an effect, as the last line of the example shows. Validators are functions from the value to a message: `Required`, `MinLen`, `MaxLen`, `Email`, or your own with `Check`."),
 		),
+		inputSections(),
 		section("Properties and methods",
 			api("Input Control WithFields",
 				prop{"Label(text)", "The visible label, tied to the control."},
@@ -98,6 +99,13 @@ ui.Checkbox(news).Label("Send the monthly newsletter")`),
 				prop{"locale/ptbr", "`CPF()`, `CNPJ()` (letters and digits, the format in force since July 2026), `CPFOrCNPJ()`, `CEP()` and `Phone()`; `ValidCPF`, `ValidCNPJ` and the validators `CheckCPF`, `CheckCNPJ` and `CheckCPFOrCNPJ` verify the check digits."},
 			),
 		),
+		section("Keyboard and accessibility",
+			list(
+				"The label is a `<label>` tied to the control in every position.",
+				"Help, counter and error are announced with the control (`aria-describedby`); an invalid value is `aria-invalid`.",
+				"The button of `Clearable` is reached with Tab, and clearing returns the focus to the control.",
+			),
+		),
 		section("Related components", related("textarea", "select", "number-input", "fieldset", "checkbox")),
 	)
 }
@@ -118,7 +126,14 @@ notes := ui.NewField(form, "notes", "")
 
 ui.TextArea(notes).Label("Notes").Rows(3)`),
 		),
+		textAreaSections(),
 		section("Properties and methods", api("TextArea Control")),
+		section("Keyboard and accessibility",
+			list(
+				"Enter starts a new line and does not submit the form. Tab leaves the control.",
+				"Help, counter and error are announced with the control.",
+			),
+		),
 		section("Related components", related("input", "fieldset")),
 	)
 }
@@ -144,7 +159,14 @@ ui.Select(plan,
     ui.Option{Value: "pro", Label: "Pro"},
 ).Label("Plan").Help("It can be changed later.")`),
 		),
+		selectSections(),
 		section("Properties and methods", api("Select Control")),
+		section("Keyboard and accessibility",
+			list(
+				"It is the `<select>` of the browser: arrows, typing the start of a label, Enter and Escape behave as the system does them.",
+				"A phone shows its own picker.",
+			),
+		),
 		section("Related components", related("combobox", "radio-group", "input")),
 	)
 }
@@ -182,9 +204,17 @@ ui.NumberInput(quantity).Label("Quantity").Min(1).Max(99)
 ui.CurrencyInput(price).Label("Price").Format(",", ".").Symbol("R$")`),
 			prose("Both fields are whole numbers. Money is held in the smallest unit of the currency, never as a float, and is formatted when the user leaves the control. The amount is an `int64`: in WebAssembly `int` has 32 bits, which would stop near 21 million."),
 		),
+		numberSections(),
 		section("Properties and methods",
 			api("NumberInput NumberEl",
 				prop{"Min, Max, Step", "Limits and the step of the arrow keys and buttons."},
+			),
+		),
+		section("Keyboard and accessibility",
+			list(
+				"The control is a number input of the browser: the up and down arrows change the value by `Step`, inside `Min` and `Max`.",
+				"A phone shows its numeric keyboard.",
+				"The label is tied to the control; help and error are announced with it.",
 			),
 		),
 		section("Related components", related("currency-input", "input")),
@@ -207,11 +237,19 @@ price := ui.NewField(form, "price", int64(123450)) // cents
 
 ui.CurrencyInput(price).Label("Price")`),
 		),
+		currencySections(),
 		currencyPlayground(),
 		section("Properties and methods",
 			api("CurrencyInput CurrencyEl",
 				prop{"Format(decimal, group)", "The separators, when they differ from those of the application's locale. The field holds an `int64` of the smallest unit (cents)."},
 				prop{"Decimals(n), Symbol(text)", "Digits after the separator (2 by default) and the symbol shown before the amount."},
+			),
+		),
+		section("Keyboard and accessibility",
+			list(
+				"A phone shows a keyboard with the decimal mark.",
+				"The symbol is hidden from assistive technology: say the currency in the label when it matters.",
+				"The text is formatted when the control is left.",
 			),
 		),
 		section("Related components", related("number-input", "input")),
@@ -221,27 +259,41 @@ ui.CurrencyInput(price).Label("Price")`),
 func formSectionPage() ui.Component {
 	form := ui.NewForm()
 	name := ui.NewField(form, "name", "")
-	email := ui.NewField(form, "email", "")
+	email := ui.NewField(form, "email", "", ui.Required[string]("Enter the billing email"))
+	sent := reactive.NewSignal("")
 	return component("FormSection",
 		"A part of a long form, under a heading.",
 		section("Basic usage",
 			example(
-				ui.FormSection("Contact",
-					ui.Input(name).Label("Name"),
-					ui.Input(email).Label("E-mail").Type("email"),
-				).Description("How we reach you about an order."),
+				form.View(func(done func(error)) { sent.Set("Confirmed for " + email.Get()); done(nil) },
+					ui.VBox(ui.FormSection("Billing contact",
+						ui.Input(name).Label("Name"),
+						ui.Input(email).Label("E-mail").Type("email").Required(),
+					).Description("How we reach you about an order."),
+						ui.HBox(ui.Text("Order #1042").Bold(), ui.TextFunc(email, func(v string) string {
+							if v == "" {
+								return "Awaiting billing email"
+							}
+							return "Invoice to: " + v
+						})).Gap(12).Wrap(),
+						ui.HBox(ui.SubmitButton(form, "Confirm order"), ui.TextValue[string](sent).Muted()).Gap(12).Wrap().Align(ui.AlignCenter),
+					).Gap(12)),
 				`
 import "github.com/soproui/sopro/ui"
 
 form := ui.NewForm()
 name := ui.NewField(form, "name", "")
-email := ui.NewField(form, "email", "")
+email := ui.NewField(form, "email", "", ui.Required[string]("Enter the billing email"))
 
-ui.FormSection("Contact",
+form.View(confirm, ui.VBox(ui.FormSection("Billing contact",
     ui.Input(name).Label("Name"),
-    ui.Input(email).Label("E-mail").Type("email"),
-).Description("How we reach you about an order.")`),
+    ui.Input(email).Label("E-mail").Type("email").Required(),
+).Description("How we reach you about an order."),
+    ui.TextFunc(email, func(v string) string { if v == "" { return "Awaiting billing email" }; return "Invoice to: " + v }),
+    ui.SubmitButton(form, "Confirm order"),
+).Gap(12))`),
 		),
+		formSectionSections(),
 		section("Properties and methods",
 			api("FormSection FormSectionEl",
 				prop{"Description(text)", "A text under the heading."},
@@ -250,6 +302,7 @@ ui.FormSection("Contact",
 				prop{"Columns(n)", "As in `Fieldset`."},
 			),
 		),
+		formSectionKeys(),
 		section("Related components", related("fieldset", "input-group")),
 	)
 }
@@ -281,12 +334,14 @@ ui.InputGroup(
     ui.Button("Call"),
 ).Label("Phone").Columns("6em", "1fr", "auto")`),
 		),
+		inputGroupSections(),
 		section("Properties and methods",
 			api("InputGroup InputGroupEl",
 				prop{"Label(text), Help(text), Required()", "One label for the row. The controls inside take an `aria-label` each and no `Label`."},
 				prop{"Columns(tracks...)", "The width of each control as grid tracks: `\"6em\"`, `\"1fr\"`, `\"auto\"`. Without it text controls share the row and buttons take what they need."},
 			),
 		),
+		inputGroupKeys(),
 		section("Related components", related("fieldset", "form-section", "input")),
 	)
 }
@@ -503,31 +558,5 @@ func masksPlayground() ui.Component {
 				)
 			}),
 		prose("The mask decides what can be typed, not whether the value exists: a CPF with correct check digits may still belong to nobody. Letters are the 26 of ASCII."),
-	)
-}
-
-// currencyPlayground tries the format of an amount.
-func currencyPlayground() ui.Component {
-	k := newKnobs()
-	format := k.pick("Amount format", "1,234.50", "1.234,50")
-	symbol := k.text("Currency symbol", "$")
-	return section("Playground",
-		playground("number-demo", k,
-			func() numberState { return numberState{format.Get(), symbol.Get()} },
-			func(s numberState) ui.Component {
-				form := ui.NewForm()
-				amount := ui.CurrencyInput(ui.NewField(form, "price", int64(123450))).Label("Price").Symbol(s.symbol)
-				if s.format == "1.234,50" {
-					amount.Format(",", ".")
-				}
-				return ui.Box(amount).Width(ui.Px(220))
-			},
-			func(s numberState) string {
-				return lines(
-					`price := ui.NewField(form, "price", int64(123450)) // cents`,
-					`ui.CurrencyInput(price).Label("Price").Symbol("`+s.symbol+`")`+
-						when(s.format == "1.234,50", `.Format(",", ".")`),
-				)
-			}),
 	)
 }

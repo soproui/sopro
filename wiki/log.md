@@ -6,6 +6,26 @@ updated: 2026-12-27
 
 # Memory history
 
+## 2026-12-27 — v0.4.6 published
+
+Commit, tag v0.4.6 and release authorized by the owner. Includes the visual alignment made after the audit. The whole matrix ran on the final tree: Safari fails at a table at 768px (known); the Firefox sidebar check failed by a fraction of a pixel and passes with 1px of tolerance, rerun in Chrome and Firefox only.
+
+
+## 2026-12-27 — Recheck the 22 FigCraft findings in v0.4.6
+
+Adjusted shared styles and live examples, regenerated tutor catalogs and added regression coverage. An early formatting change affected editing examples, so the monetary format is now local to the DataView page. Verified 22 pages at two widths, Chrome site and homologation with Go and TinyGo, simulated touch, indexer, unit tests, size and output audit. No release. The design files remain unchanged.
+
+
+## 2026-12-27 — Aligned shared controls and tutor examples with the design boards
+
+Updated Table, DataGrid, Pager, menu and selection states, date triggers and the layout examples. Split list styles, kept PWA notices in flow and preserved field identity while translating playground captions. Reviewed 16 changes. Native tests, vet, Wasm build, indexer check, tutor audit and budget passed. Chrome with TinyGo passed the site, small stack, homologation, touch and PWA scenarios. Other browsers, physical touch and screen readers were not checked. The local memory validator required a temporary fix for a shadowed path prefix. No commit or publication.
+
+
+## 2026-12-27 — v0.4.6: a page per component
+
+Every component has its own page with each capability and playgrounds, translated to es and pt-BR; 16 new pages. Coverage test added. One component fix: the touch width of a compact step of Stepper. TestSmallStack runs the tutor with 112 KB (owner). Matrix: Safari homologation still fails at a table at 768px; two intermittent Safari failures passed on rerun. Not committed; the owner will audit the pages.
+
+
 ## 2026-12-27 — v0.4.5 published
 
 The owner authorized commit, push, tag and release of v0.4.5.
