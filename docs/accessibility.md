@@ -1,10 +1,10 @@
 # Accessibility: what is checked and what is not
 
-**Status on 24/12/2026 (M4).** Sopro's components are built on native elements and are audited automatically for structural problems. They have **not** been tested with a screen reader, and no test presses real keys. Nothing here is a conformance claim.
+**Status on 27/12/2026 (v0.4.6).** Sopro's components are built on native elements and are audited automatically for structural problems. They have **not** been tested with a screen reader, and no test presses real keys. Nothing here is a conformance claim.
 
 ## Automated audit
 
-`tests/browser/harness.js` contains an audit that runs inside the real-browser scenarios, in Chrome and Safari, with both compilers. It runs at 33 points of the documentation site (every page; every ready-made theme in the light and dark schemes; a dialog and a toast open; a 380px viewport) and at chosen states of the examples (the three admin layouts, a list, an empty list, a failed load, a form showing validation errors, a confirmation dialog).
+`tests/browser/harness.js` contains an audit that runs inside the real-browser scenarios, in Chrome, Firefox and Safari, with both compilers. It runs on every page of the documentation site (and on every ready-made theme in the light and dark schemes; a dialog and a toast open; a 380px viewport), and at chosen states of the examples (the three admin layouts, a list, an empty list, a failed load, a form showing validation errors, a confirmation dialog).
 
 | Rule | WCAG 2.2 criterion it supports |
 |---|---|
@@ -53,7 +53,8 @@ These use synthetic events (`dispatchEvent`, `click()`, `focus()`). Activation o
 - **Visible focus.** Focus styles exist for every interactive widget; their presence is not asserted, because `:focus-visible` cannot be triggered reliably from script.
 - **Non-text contrast** (1.4.11), **reflow and zoom** to 400% (1.4.10), **text spacing** (1.4.12), **target size** (2.5.8).
 - **Motion.** `prefers-reduced-motion` sets the transition duration to zero; not asserted in a browser.
-- **Firefox**, and real mobile devices.
+- **Focus in Firefox.** The scenarios run headless there, without focus events of its own (see [limitations.md](limitations.md)).
+- **Real mobile devices.**
 
 ## Manual script (not yet executed)
 

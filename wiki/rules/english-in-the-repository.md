@@ -8,7 +8,7 @@ code_paths:
   - CONTRIBUTING.md
 updated: 2026-12-27
 reviewed_sources:
-  - "CONTRIBUTING.md@d1788bd45c60"
+  - "CONTRIBUTING.md@8dab1d67632f"
 verified_at: 2026-12-27
 ---
 

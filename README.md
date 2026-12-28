@@ -6,7 +6,7 @@ A lightweight, declarative Go UI framework for WebAssembly. TinyGo-first, reacti
 
 Sopro is for management systems: administrative, commercial and industrial applications that people work in all day. Its defaults and its data grid look and work the part.
 
-**[Open the tutor](https://soproui.github.io/sopro/)**, an interactive documentation written with Sopro itself: a tutorial, a playground for every component and recipes for complete screens, in English, Spanish and Brazilian Portuguese. It installs as the Sopro Pocket Guide and is read without a network.
+**[Open the tutor](https://soproui.github.io/sopro/)**, an interactive documentation written with Sopro itself: a tutorial, a page for each component with its capabilities live and most with a playground, and recipes for complete screens, in English, Spanish and Brazilian Portuguese. It installs as the Sopro Pocket Guide and is read without a network.
 
 > **Status: v0.4, an experimental release of a research project.** The engine, a catalog of components for administrative applications, a router, an HTTP client, a command line, the documentation and a reference application exist and are tested in Chrome, Firefox and Safari. **No API here is stable**: anything may change before v1.0. The components have not been tried with a screen reader, and touch was emulated in a browser, not tried on a phone. Read the [known limitations](docs/limitations.md) before building on it.
 
@@ -30,11 +30,11 @@ An application pays for what it uses. What the browser downloads for each exampl
 
 | Example | What it has | Transfer |
 |---|---|---|
-| [hello](examples/hello/main.go) | The counter above | 35.3 KB |
+| [hello](examples/hello/main.go) | The counter above | 35.4 KB |
 | [admin](examples/admin/main.go) | Three administrative layouts, a dialog, menus and themes changed at run time | 79.4 KB |
-| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 134.3 KB |
-| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 265.3 KB |
-| [console](examples/console/main.go) | An administrative application: live charts, a lazy tree kept in the address, data grids, a properties drawer and a log | 228.8 KB |
+| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 134.6 KB |
+| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 265.5 KB |
+| [console](examples/console/main.go) | An administrative application: live charts, a lazy tree kept in the address, data grids, a properties drawer and a log | 228.9 KB |
 
 `./scripts/check-budgets.sh` builds them and fails when one grows past its budget.
 
@@ -43,10 +43,10 @@ An application pays for what it uses. What the browser downloads for each exampl
 | Area | Components |
 |---|---|
 | Layout | Rows, columns and grids with responsive properties, a spacing scale, stack, center, aspect ratio, scroll area and split pane |
-| Display | Card, button, badge, avatar, alert, spinner, progress, skeleton, accordion, tree |
+| Display | Card, button and icon button, badge, chip, dot, avatar, alert, spinner, progress, skeleton, empty state, divider, accordion, line icons |
 | Forms | Input, text area, select, checkbox, radio, switch, number, currency, masks, combobox and multi-select; fieldsets and sections; validation, also asynchronous, and a guard for unsaved changes |
 | Dates and times | Calendar, and pickers for a date, a period, a month, a year and a time |
-| Data | Table; data grid with pinned columns, selection, rows that expand, cards on a phone, column filters, totals, sorting by several columns, columns the user resizes and moves, filters and a menu in the titles, rows in groups with totals, cells and whole rows edited in place, a pager with numbered pages and CSV export; a data view that filters, sorts and pages rows in memory; lists and grids with virtual rows; pagination |
+| Data | Table; data grid with pinned columns, selection, rows that expand, cards on a phone, column filters, totals, sorting by several columns, columns the user resizes and moves, filters and a menu in the titles, rows in groups with totals, cells and whole rows edited in place, a pager with numbered pages and CSV export; a data view that filters, sorts and pages rows in memory; a remote view over a list on a server; a tree that loads on demand; lists and grids with virtual rows; pagination; line, area, bar, pie, donut and radar charts and sparklines; a log viewer |
 | Navigation | Tabs, stepper, dropdown, menu bar, context menu, menus inside menus, command palette and keyboard shortcuts |
 | Overlays and feedback | Dialog, drawer on any edge, bottom sheet, floating window, popover, tooltip, toast and confirmation |
 | Admin kit | Sidebar, app bar, navigation, breadcrumb, user menu, notification bell and workspace tabs, where each open screen keeps its state |

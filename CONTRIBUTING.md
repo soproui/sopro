@@ -22,6 +22,7 @@ Start with the [wiki](wiki/getting-started.md): it explains the parts of the pro
 ## What a change needs
 
 - **Tests.** Behavior is tested natively on the in-memory DOM; anything that depends on layout, focus or a browser API also gets a check in `tests/browser/scenarios`.
+- **The tutor.** A new method of a component needs an example on its page (`go test ./docs/site/indexer` fails without one), and new text needs Spanish and Brazilian Portuguese: `go run ./docs/site/indexer -missing es`.
 - **TinyGo first.** The code must build with the pinned TinyGo. Reflection, `fmt` and `encoding/json` stay out of the packages an application imports.
 - **Size.** `scripts/check-budgets.sh` must pass. If a change grows an example, say by how much and why.
 - **No JavaScript dependencies.** The bridge is plain JavaScript written here. `sopro audit` enforces this on every build.

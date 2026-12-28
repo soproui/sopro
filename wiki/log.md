@@ -6,6 +6,11 @@ updated: 2026-12-27
 
 # Memory history
 
+## 2026-12-27 — Markdown brought up to v0.4.6
+
+README, limitations, accessibility, backlog, contributing and the v0.4 roadmap corrected against the published version. No code changed.
+
+
 ## 2026-12-27 — v0.4.6 published
 
 Commit, tag v0.4.6 and release authorized by the owner. Includes the visual alignment made after the audit. The whole matrix ran on the final tree: Safari fails at a table at 768px (known); the Firefox sidebar check failed by a fraction of a pixel and passes with 1px of tolerance, rerun in Chrome and Firefox only.

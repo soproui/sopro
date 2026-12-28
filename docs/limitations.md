@@ -2,6 +2,10 @@
 
 This is the list to read before deciding to build something with Sopro. The milestone reports in this directory describe each limitation where it was found; they are history and are not updated. This page is.
 
+## Found while writing the pages of the components
+
+Writing a page for each component in v0.4.6 turned up missing capabilities and likely defects, read from the source and mostly not reproduced. They are listed in [the gaps of v0.4.6](../wiki/plans/v0-4-6-gaps.md) and have not been decided or fixed. In Safari, the browser test of the visual identity fails on a table at 768px; the cause is not known.
+
 ## Stability
 
 - **No API is stable.** Names, signatures and behavior may change in any release before v1.0. There is no deprecation period.
@@ -14,12 +18,12 @@ This is the list to read before deciding to build something with Sopro. The mile
 - **Screen readers** were never used. The components are built on native elements and pass an automated structural audit; the manual script in [accessibility.md](accessibility.md) has not been executed.
 - **Real key presses and real devices.** Keyboard behavior is tested with synthetic events, phones with 380px frames on a desktop browser. No touch, no virtual keyboard, no IME.
 - **Linux and Windows.** Everything was developed and measured on one machine (macOS, arm64). The toolchain script has Linux entries that had not been executed when this was written; Windows is not supported by the script.
-- **Older browsers.** Only the current Chrome and Safari were run. There is no list of minimum versions.
+- **Older browsers.** Only the current Chrome, Firefox and Safari were run. There is no list of minimum versions.
 - `sopro dev` and `sopro serve` have no unit tests and were tested by hand; the build, the policy, the splash screen and the service worker have theirs.
 
 ## Engine
 
-- **The stack of a callback is limited.** TinyGo runs event handlers on a goroutine with a fixed stack; `sopro build` sets it to 320 KB. The pages of the tutor and the reference application mount with less than 80 KB, and a test keeps it so ([ADR 0007](adr/0007-mount-methods-are-not-inlined.md), [ADR 0008](adr/0008-the-callback-stack-is-320-kb.md)). Each component type an application links makes every level of nesting cost a little more. A recursion without limit can still overflow it, and the failure is silent: the page stops responding, with no message. A type of your own with a `Mount` method should be marked `//go:noinline`; components written as functions need nothing.
+- **The stack of a callback is limited.** TinyGo runs event handlers on a goroutine with a fixed stack; `sopro build` sets it to 320 KB. The reference application mounts with less than 80 KB and the tutor, which links every component, with less than 112 KB, and a test keeps it so ([ADR 0007](adr/0007-mount-methods-are-not-inlined.md), [ADR 0008](adr/0008-the-callback-stack-is-320-kb.md)). Each component type an application links makes every level of nesting cost a little more. A recursion without limit can still overflow it, and the failure is silent: the page stops responding, with no message. A type of your own with a `Mount` method should be marked `//go:noinline`; components written as functions need nothing.
 - **In WebAssembly `int` has 32 bits.** `NumberInput` holds an `int`; `CurrencyInput` holds an `int64` for that reason.
 - Effects declare their dependencies explicitly; a forgotten dependency is a stale screen, and nothing detects it.
 - Lists are keyed and move the fewest nodes; creating 1,000 rows at once takes about three frames. Page long lists or give them virtual rows.
@@ -173,7 +177,7 @@ The identity of `docs/design-system` is in the default theme. What differs from 
 - Outside a checkout the pinned Binaryen is not installed for you; TinyGo then uses whatever `wasm-opt` it finds, and sizes differ slightly from the published ones.
 - The colors of code in the tutor come from a tokenizer that tells a keyword from a string from a comment and does not parse: a type of your own has the color of any name. The language of a block is guessed from its text unless the page says it. There are no line numbers and no way to wrap long lines.
 - The Spanish and the Brazilian Portuguese of the tutor were written by a language model and not reviewed by a person. The code, what runs in the examples and the names of the properties of a playground are in English in every language; so are the texts of an example made by the components before the language was changed, until its page is opened again. A text of the tutor that changes in English is shown in English in the other languages until it is translated again, which a test requires before a release.
-- The tutor has no page for what is not a component drawn on its own: `Text`, `TextValue`, `TextFunc`, `Heading`, `Label`, `Fold`, `SubmitButton`, `LeaveGuard`, the focus helpers (`FocusFirst`, `MoveFocus`, `TrapTab`), `Debounce` and `NewID` have no table of their own, and the Typography category is empty for that reason. Forms (`NewForm`, `Field`, the validators), themes (`NewTheme`, `SetTheme`, `SetScheme`) and locales are explained in the guides, without generated tables. `go run ./docs/site/indexer -uncovered` lists what no table documents. `admin.PageHeader`, `admin.Footer`, `admin.Content` and `admin.SkipLink` are in the table of `AppBar` and have no example.
+- The tutor has a page for each component. What is not a component drawn on its own has no table of its own: `Label`, `Fold`, the focus helpers (`FocusFirst`, `MoveFocus`, `TrapTab`), `Debounce` and `NewID`. Themes (`NewTheme`, `SetTheme`, `SetScheme`) and locales are explained in the guides, without generated tables. `go run ./docs/site/indexer -uncovered` lists what no table documents.
 - A table of a component lists every method its type has in the code, including the ones that only do something for another control of the same type (`Rows` on a `Switch`, since both are a `Control`). A line that a page words for several members at once (`Min, Max`) shows those words on the first and the comment of the code on the others.
 - The search of the tutor finds words that are contained in a title or a text, not words that are like them: a typing mistake finds nothing. It does not look in the source of the examples. Its index is read from the source of the pages by their shape (`page`, `section`, `prose`, `list`, `prop`), so a text put together when the page runs is not in it, and a result leads to a section without putting it in the address. The tutor has no API reference generated from the source. Its code samples are written by hand beside the live examples (in a playground, beside the function that builds the component) and can drift from them.
 - Benchmarks cover the engine and, since v0.1, forms and data grids (`sopro bench -suite widgets`); no other framework was measured, and nothing was measured on a modest device or under throttling.

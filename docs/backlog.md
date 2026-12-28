@@ -1,4 +1,4 @@
-# Backlog after v0.1
+# Backlog
 
 The order of the larger work, with the reasons for it, is in [evolution-audit.md](evolution-audit.md), section 7. This page keeps the smaller, known items.
 
@@ -28,12 +28,11 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 - `Tabs`: reorder by dragging, a menu for the tabs that do not fit, a helper to keep the selected tab in the URL.
 - Layout: `SplitPane` with more than two panes, a pane that collapses and sizes in percent; shadows at the edges of a `ScrollArea`; move the paddings and gaps of the components to the spacing scale.
 - Virtual rows: rows of different heights, virtual columns, loading pages while scrolling, keeping focus in a row that leaves the view, keyboard navigation between rows.
-- `Tree` with lazy children and type-ahead.
+- `Tree` type-ahead.
 - Workspace tabs: tabs tied to routes, dragging a tab to another place.
 - Menus: checked and radio items, a menu that turns to the other side when it has no room.
 - Stepper with optional steps and a wizard that checks each step; a command palette with commands loaded as the user types, recent commands and a second level; shortcuts made of a sequence of keys, and a list of the shortcuts of a page.
-- File upload, charts.
-- Page numbers and a page-size selector in `Pagination`.
+- What the pages of the components showed to be missing: [the gaps of v0.4.6](../wiki/plans/v0-4-6-gaps.md).
 
 ## Application layer
 
@@ -43,7 +42,7 @@ What is known to be missing, in the order it is likely to be done. It is a list 
 
 ## Tooling and documentation
 
-- An API reference generated from the source; search in the text of the tutor (the menu can already be filtered); code samples checked against the live examples.
+- Code samples of the tutor checked against the live examples.
 - `sopro dev` that keeps state across rebuilds, if it can be done cheaply.
 - Install the pinned toolchain outside a checkout (`sopro toolchain install`).
 - Windows support in the toolchain script.

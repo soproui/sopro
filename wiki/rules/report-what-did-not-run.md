@@ -9,7 +9,7 @@ code_paths:
   - docs/limitations.md
 updated: 2026-12-27
 reviewed_sources:
-  - "docs/limitations.md@3b96a6aceaaf"
+  - "docs/limitations.md@ce957d948ef9"
 verified_at: 2026-12-27
 ---
 

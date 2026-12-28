@@ -47,6 +47,12 @@ Nothing is waiting for review.
 ## Recently reviewed
 
 <!-- opm:reviewed:start -->
+- 2026-12-27 `docs/v0.4-roadmap.md` `b2323004aed6` · reviewed, behavior unchanged
+- 2026-12-27 `docs/limitations.md` `ce957d948ef9` · reviewed, behavior unchanged · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/open-api-decisions]], [[design/design-system]], [[design/geometry-and-density]], [[domains/component-library]], [[domains/data-grid]], [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]], [[rules/report-what-did-not-run]], [[rules/visual-work-starts-at-the-design-system]]
+- 2026-12-27 `docs/backlog.md` `8be518020aad` · reviewed, behavior unchanged · [[plans/v0-5-candidates]]
+- 2026-12-27 `docs/accessibility.md` `3182f0b0a9d1` · reviewed, behavior unchanged
+- 2026-12-27 `README.md` `c5268649151f` · reviewed, behavior unchanged
+- 2026-12-27 `CONTRIBUTING.md` `8dab1d67632f` · reviewed, behavior unchanged · [[rules/english-in-the-repository]]
 - 2026-12-27 `tests/browser/scenarios/homolog.js` `d185d9c0cfb7` · reviewed, behavior unchanged · [[domains/testing]]
 - 2026-12-27 `docs/benchmarks/v0.4.md` `692b54b65709` · reviewed, behavior unchanged · [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]]
 - 2026-12-27 `CHANGELOG.md` `d5dcca9fb010` · reviewed, behavior unchanged · [[decisions/gaps-are-filled-in-v0-4-x]]
@@ -71,12 +77,6 @@ Nothing is waiting for review.
 - 2026-12-27 `docs/site/comp_forms.go` `00e779f5f2d4` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
 - 2026-12-27 `docs/site/comp_display.go` `a168827d6411` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
 - 2026-12-27 `docs/site/comp_dates.go` `9d931e5a618c` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/comp_data.go` `c3cc8bfb1cc2` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/comp_admin.go` `ab1befe700f0` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `ui/styles/ui.css` `0f28508cc550` · notes updated · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]] · Reviewed the shared styling, examples, translated playground controls, generated catalogs, search and browser checks against the design and tutor notes.
-- 2026-12-27 `tests/browser/scenarios/site.js` `4f9e3f48dcbe` · notes updated · [[domains/testing]] · Reviewed the shared styling, examples, translated playground controls, generated catalogs, search and browser checks against the design and tutor notes.
-- 2026-12-27 `tests/browser/scenarios/pwa.js` `4d537ec2fb6b` · notes updated · [[domains/testing]] · Reviewed the shared styling, examples, translated playground controls, generated catalogs, search and browser checks against the design and tutor notes.
-- 2026-12-27 `tests/browser/scenarios/homolog.js` `ef489b8df049` · notes updated · [[domains/testing]] · Reviewed the shared styling, examples, translated playground controls, generated catalogs, search and browser checks against the design and tutor notes.
 <!-- opm:reviewed:end -->
 
 ## Notes
