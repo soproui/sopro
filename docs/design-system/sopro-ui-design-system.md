@@ -10,6 +10,21 @@ Proposta visual para avaliação. Abra a página **00 · Pedidos | Desktop e mob
 
 Também em modo escuro para [desktop](previas/desktop-Escuro.png), [consulta móvel](previas/lista-Escuro.png) e [conferência móvel](previas/detalhe-Escuro.png).
 
+## Pasta de identidade visual
+
+A marca Sopro UI tem agora uma pasta própria, **ManualMarcaSoproUI**, separada deste repositório e mantida pelo responsável do projeto. Antes de desenhar no FigCraft, use os materiais dela em vez de redesenhar ou recortar a logo de uma prancha.
+
+| Pasta | Material | Uso no FigCraft |
+| --- | --- | --- |
+| `01-Logo` | Horizontal, vertical, símbolo e tipográfica, em seis versões de cor | Importar o SVG, que abre como vetor |
+| `02-Icones` | Ícones de aplicativo, maskable e favicon | Telas de instalação e de início |
+| `03-Divulgacao` | Imagem social, avatar e logos para README | Peças de divulgação |
+| `04-Cores` | Paleta em CSS e JSON | Conferir com as variáveis do arquivo |
+| `05-Manual` | Manual da marca, com 11 páginas | Área de proteção, tamanho mínimo e usos incorretos |
+| `06-Fontes` | Inter e JetBrains Mono | Instalar antes de abrir as pranchas |
+
+As logos desta pasta (`sopro-logo-light.png` e `sopro-logo-dark.png`), as do arquivo do FigCraft e as das prévias já vêm desse desenho. Para telas e componentes, esta especificação continua sendo a referência. O manual trata da marca.
+
 ## Coleção de interfaces
 
 | Página | Conteúdo | Uso |

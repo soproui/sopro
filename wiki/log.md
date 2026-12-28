@@ -6,6 +6,21 @@ updated: 2026-12-27
 
 # Memory history
 
+## 2026-12-28 — Logo, favicon and icons redrawn from a vector
+
+**Why:** the logo existed only as PNG files, with a darker green in `docs/assets` than on the tutor. The owner asked for the images to be replaced.
+
+**Done:** nine PNG files in `docs/assets` and `docs/site/static`, with the same names and framing. `logo.png` and `logo-dark.png` went from 300x64 to 900x192: the page of the splash screen shows them 96px tall, and a screen of double density needs 192. The other sizes are the same. No code changed.
+
+The owner then asked for the design folder too: `sopro-logo-light.png`, `sopro-logo-dark.png`, the two images inside the `.figcraft` file (40 uses each) and the logo of 80 previews. The boards were exported before and after with the command line of FigCraft: the earlier export equals the previews pixel by pixel, and only the rectangle of the logo changed. The six previews without a logo were left alone. The specification has a new section on the brand folder.
+
+**Evidence:** `go test ./...` passed; the tutor was built with TinyGo within its budget and audited; `TestExamples` (site) and `TestPWA` passed in Chrome with TinyGo. The first page was looked at in both schemes.
+
+**Not run:** Safari, Firefox and the other browser tests. `brief` and `sync` of the memory toolkit stop with a TypeError in `validate.py` (`drift`), so the review queue does not have these files.
+
+**Remains:** not published. The thumbnail inside the `.figcraft` file still shows the earlier logo; it was not redrawn.
+
+
 ## 2026-12-27 — Markdown brought up to v0.4.6
 
 README, limitations, accessibility, backlog, contributing and the v0.4 roadmap corrected against the published version. No code changed.

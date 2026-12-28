@@ -13,12 +13,12 @@ code_paths:
   - docs/design-system/index.html
   - docs/design-system/sopro-logo-light.png
   - docs/design-system/sopro-logo-dark.png
-updated: 2026-12-27
+updated: 2026-12-28
 reviewed_sources:
   - "docs/design-system/index.html@cb2b19d57352"
-  - "docs/design-system/sopro-logo-dark.png@5856e75ab4c6"
-  - "docs/design-system/sopro-logo-light.png@16f278e9d67f"
-verified_at: 2026-12-27
+  - "docs/design-system/sopro-logo-dark.png@a11ddfb97da6"
+  - "docs/design-system/sopro-logo-light.png@b72b6589dd99"
+verified_at: 2026-12-28
 ---
 
 # Design system
@@ -50,6 +50,10 @@ The map of `docs/design-system/`: the visual identity of Sopro, drawn in FigCraf
 | `implementation-progress.md` | What was applied, the choices made and the QA of v0.4 |
 | `qa-sopro-04.md`, `qa-*.csv`, `qa-evidence/` | The audit of v0.4 and its evidence |
 | `estudo-inicial.md` | The first study. **History**: its 13px text, 28px and 32px controls, 34px rows, 240px sidebar and 2px badges were replaced |
+
+## The brand folder
+
+Since 2026-12-28 the brand has a folder of its own, `ManualMarcaSoproUI`, kept by the owner outside this repository: the logo as vectors in six color versions, icons, social images, the palette, the fonts and an 11-page brand manual. For work in FigCraft, take the logo from there and do not redraw it. The specification lists what each subfolder is for. The specification rules screens and components; the manual rules the brand.
 
 ## Which one wins
 

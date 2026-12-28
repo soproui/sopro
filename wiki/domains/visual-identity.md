@@ -32,6 +32,7 @@ The look of v0.4, applied to the framework, the tutor and the examples. The sour
 - Primary color teal `#00726E`; corners of 4 and 6px; shadows only on what floats. Inter is used only when installed.
 - The v0.4.6 alignment gives Table a surface and header, separates DataGrid toolbars from its stronger header, and marks selected rows, tree items, times, palette entries and line tabs with a 3px indicator. The focus outline remains independent. Date and time triggers sit within the input outline. Pager uses its own width to reduce the number of controls. Layout containers stay neutral so cards, labels and data establish the hierarchy.
 - The second v0.4.6 review aligned Badge, Chip, table headers, Stepper numbers and NotificationBell counts to the 12/16 scale. The step marker measures 24px including its border. Accordion uses a 16px chevron. TimePicker and DateTimePicker keep their time buttons at least 32px tall or 44px for automatic touch density. The list scrolls and the selected time has a check mark.
+- The images of the logo in `docs/assets` and `docs/site/static` are drawn from one vector master since 2026-12-28: waves `#00726E` (`#007A75` in the dark file), leaf `#4FD1AC`, word `#04302E` (`#E6EDF3` in the dark file). The logos of `docs/design-system/`, in the `.figcraft` file and in the previews come from the same master. It is in the brand folder, outside the repository: [[design/design-system]].
 
 ## State
 
