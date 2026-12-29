@@ -6,6 +6,11 @@ updated: 2026-12-27
 
 # Memory history
 
+## 2026-12-29 — Release of v0.4.7
+
+Authorized by the owner on 2026-12-29. Version, changelog, README, limits, sizes, migration notes and the tutor brought to v0.4.7. Native tests, budgets, and the whole matrix in Chrome and Firefox passed on the code of 16d4de1. Safari: every scenario passed at least once on 2026-12-28, before the colors of Success, Warning and Info in a button; not run after. Not tested: a real phone, a screen reader.
+
+
 ## 2026-12-29 — A look for every variant of a button (item 121)
 
 ConfirmDialog.Variant(ui.Warning) drew its button as one without a variant: ui.css had no rule for sopro-btn--warning, --success and --info. The three exist now, also with Outlined, in both schemes. Checks: tests/conventions/variants_test.go, the panels scenario with the contrast of the five variants in light and dark, the tutor in Chrome and Firefox. Not run in Safari.

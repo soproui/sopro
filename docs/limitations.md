@@ -4,7 +4,7 @@ This is the list to read before deciding to build something with Sopro. The mile
 
 ## Found while writing the pages of the components
 
-Writing a page for each component in v0.4.6 turned up missing capabilities and likely defects, read from the source and mostly not reproduced. They are listed in [the gaps of v0.4.6](../wiki/plans/v0-4-6-gaps.md) and have not been decided or fixed. In Safari, the browser test of the visual identity has not passed on a table at 768px: Safari does not paint a window that is covered, and the test was not run again with the window in sight.
+Writing a page for each component in v0.4.6 turned up missing capabilities and likely defects, read from the source and mostly not reproduced. They are listed in [the gaps of v0.4.6](../wiki/plans/v0-4-6-gaps.md) and have not been decided or fixed. v0.4.7 filled part of them. In Safari, when scroll bars are always shown, the bar is left out of the width a media query sees, so a breakpoint comes 17px later than in the other browsers.
 
 ## Stability
 

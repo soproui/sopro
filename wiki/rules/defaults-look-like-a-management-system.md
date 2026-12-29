@@ -9,8 +9,8 @@ code_paths:
   - SOPRO-SPEC.md
 updated: 2026-12-27
 reviewed_sources:
-  - "SOPRO-SPEC.md@abb8945ccec0"
-verified_at: 2026-12-27
+  - "SOPRO-SPEC.md@1f89fd8cb49a"
+verified_at: 2026-12-29
 ---
 
 # Defaults look like a management system

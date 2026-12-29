@@ -2,7 +2,7 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
-## Unreleased (v0.4.7)
+## v0.4.7 — 2026-12-29
 
 What a first real application missed: the client, the language and the tools; forms and dialogs; cards and lists; the grid, the log and the charts; and the frame of an administrative application.
 

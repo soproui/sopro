@@ -1,12 +1,12 @@
 ---
 type: meta
 title: "Current state"
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # Current state
 
-As of 2026-12-27, the commit tagged `v0.4.6`. Taken from the changelog, the documents and the closing notes of earlier sessions; the features were not tested again for this note.
+As of 2026-12-29, the commit tagged `v0.4.7`. Taken from the changelog, the documents and the closing notes of earlier sessions; the features were not tested again for this note.
 
 ## Published
 
@@ -22,12 +22,13 @@ As of 2026-12-27, the commit tagged `v0.4.6`. Taken from the changelog, the docu
 | v0.4.4 | 2026-12-27 | [[plans/v0-4-4-tree-menu-and-query]] |
 | v0.4.5 | 2026-12-27 | [[plans/v0-4-5-log-viewer-and-example]] |
 | v0.4.6 | 2026-12-27 | [[plans/v0-4-6-component-pages]] |
+| v0.4.7 | 2026-12-29 | [[plans/v0-4-7-gaps-of-a-real-application]] |
 
-`main` and the tag `v0.4.6` hold this version; its hash is in [[meta/commits]].
+`main` and the tag `v0.4.7` hold this version; its hash is in [[meta/commits]].
 
 ## In progress
 
-[[plans/v0-4-6-component-pages]] is published. The owner audits the pages next. [[plans/v0-4-7-gaps-of-a-real-application]] is in progress: the five stages and a second round (items 79 to 120 of the same list) are built, being tested and not released.
+Nothing. The first real application goes on being built with v0.4.7; what it finds is corrected in v0.4.x.
 
 ## Planned
 

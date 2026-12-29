@@ -43,13 +43,13 @@ An application pays for what it uses. What the browser downloads for each exampl
 | Area | Components |
 |---|---|
 | Layout | Rows, columns and grids with responsive properties, a spacing scale, stack, center, aspect ratio, scroll area and split pane |
-| Display | Card, button and icon button, badge, chip, dot, avatar, alert, spinner, progress, skeleton, empty state, divider, accordion, line icons |
-| Forms | Input, text area, select, checkbox, radio, switch, number, currency, masks, combobox and multi-select; fieldsets and sections; validation, also asynchronous, and a guard for unsaved changes |
+| Display | Card, button and icon button, list, names and values, badge, chip, dot, avatar, alert, spinner, progress, skeleton, empty state, divider, accordion, line icons |
+| Forms | Input, password, text area, select, joined options, checkbox, radio, switch, number, currency, masks, combobox and multi-select; fieldsets and sections; validation, also asynchronous, and a guard for unsaved changes |
 | Dates and times | Calendar, and pickers for a date, a period, a month, a year and a time |
 | Data | Table; data grid with pinned columns, selection, rows that expand, cards on a phone, column filters, totals, sorting by several columns, columns the user resizes and moves, filters and a menu in the titles, rows in groups with totals, cells and whole rows edited in place, a pager with numbered pages and CSV export; a data view that filters, sorts and pages rows in memory; a remote view over a list on a server; a tree that loads on demand; lists and grids with virtual rows; pagination; line, area, bar, pie, donut and radar charts and sparklines; a log viewer |
 | Navigation | Tabs, stepper, dropdown, menu bar, context menu, menus inside menus, command palette and keyboard shortcuts |
-| Overlays and feedback | Dialog, drawer on any edge, bottom sheet, floating window, popover, tooltip, toast and confirmation |
-| Admin kit | Sidebar, app bar, navigation, breadcrumb, user menu, notification bell and workspace tabs, where each open screen keeps its state |
+| Overlays and feedback | Dialog, drawer on any edge, bottom sheet, floating window, popover, tooltip, toast, confirmation and a form in a dialog |
+| Admin kit | Sidebar, app bar, navigation, breadcrumb, user menu, notification bell, the bottom navigation of a phone and workspace tabs, where each open screen keeps its state |
 | Look | A theme of tokens changed at run time, light and dark schemes, ready-made themes and original line icons |
 | Localization | One place for texts, dates and numbers; Brazilian Portuguese with its masks and document checks, and Spanish; the texts of the application in several languages, changed at run time |
 | Platform | A splash screen with the real progress of the start, the state of the network, storage in the browser, and an application that is installed and works offline, written by the build |
@@ -73,7 +73,8 @@ An application pays for what it uses. What the browser downloads for each exampl
 | `locale/ptbr`, `locale/es` | What the components say, dates and numbers in Brazilian Portuguese and in Spanish |
 | `i18n` | The texts of the application in several languages: JSON catalogs loaded on demand, plurals, and a change of language at run time |
 | `router` | Client-side routes over the History API: parameters, redirects, guards, not-found |
-| `client` | JSON requests with cancellation, a timeout and typed errors; `Resource`, a reactive asynchronous load; upload with progress and download |
+| `client` | JSON requests with cancellation, a timeout and typed errors; `Resource`, a reactive asynchronous load; `Events`, a stream of server-sent events; upload with progress and download |
+| `serve` | A handler that serves a build from a Go program, embedded in it or not |
 | `json` | Reflection-free JSON with explicit codecs |
 | `bridge` | The bootstrap script shipped with every app, without the parts the app does not use (vanilla JS) |
 | `cmd/sopro` | `new`, `dev`, `build`, `serve`, `size`, `audit`, `generate`, `test`, `bench` and `version` commands |
@@ -99,7 +100,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 Requires Go 1.27 and [TinyGo 0.45.0](https://tinygo.org/getting-started/install/) on `PATH` (or its path in `SOPRO_TINYGO`). Node.js is not needed.
 
 ```sh
-go install github.com/soproui/sopro/cmd/sopro@v0.4.6
+go install github.com/soproui/sopro/cmd/sopro@v0.4.7
 sopro new myapp && cd myapp
 sopro dev                             # rebuilds and reloads on save, http://127.0.0.1:8080
 sopro build && sopro size             # production build into dist/, and what the browser downloads

@@ -88,7 +88,7 @@ func lessonEnvironment() ui.Component {
 		),
 		section("Install the command and create an application",
 			code(`
-go install github.com/soproui/sopro/cmd/sopro@v0.4.6
+go install github.com/soproui/sopro/cmd/sopro@v0.4.7
 
 sopro new hello
 cd hello

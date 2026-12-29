@@ -12,8 +12,8 @@ code_paths:
   - docs/limitations.md
 updated: 2026-12-27
 reviewed_sources:
-  - "docs/limitations.md@ab99d7a474e4"
-verified_at: 2026-12-28
+  - "docs/limitations.md@ef571dd4a478"
+verified_at: 2026-12-29
 ---
 
 # Audit fixes of v0.4.1

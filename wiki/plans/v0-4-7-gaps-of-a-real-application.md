@@ -1,12 +1,12 @@
 ---
 type: plan
 title: "v0.4.7: what a real application missed"
-status: active
+status: done
 aliases:
   - v0.4.7
   - gaps of a real application
-phase: in-progress
-updated: 2026-12-28
+phase: done
+updated: 2026-12-29
 ---
 
 # v0.4.7: what a real application missed

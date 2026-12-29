@@ -61,3 +61,14 @@ v0.4.2 adds `Chip`, a point of state, outlined buttons and a header of its own i
 
 - **The elements inside a dialog changed.** `Dialog`, `Drawer` and `BottomSheet` now hold `.sopro-dialog-panel`, with `.sopro-dialog-head`, `.sopro-dialog-body` and `.sopro-dialog-foot` in it, and the title and the footer are bands of the subtle color. CSS that reached into a dialog through `.sopro-v` or `.sopro-h`, or that counted on the padding being on the element around everything, must name the new classes. The body has the padding of 20px, and scrolls on its own in a `Dialog` too.
 - **`Badge` returns `*BadgeEl`**, where it returned `*Widget`. Only a variable or a function that named the type changes.
+
+## From v0.4.6 to v0.4.7
+
+v0.4.7 adds a great deal and most applications compile as they are. Build with the command line of the same version: the styles are inside it. What may have to change:
+
+- **`Card`, `Alert` and `FilterText` return types of their own.** Only a variable or a function that named the type changes. An `Alert` no longer has `Variant` and `Size`: its variant is the first argument.
+- **`chart.Series`** has a field that is not exported: a literal without the names of its fields stops compiling. Use `chart.Of`.
+- **A `ToolbarRow` with nothing but a `SelectionBar`** is always shown, and calls the function of its text with 0.
+- **A button of `Success`, `Warning` or `Info`** has the color of its variant, where it looked like one without a variant.
+- **The width of a `Dialog` or `Drawer`** counts its border.
+- **`SetThemes` and `Sidebar.Scheme`:** a part of the page with its own scheme takes the theme given to that scheme. A theme written again for that part can go.

@@ -138,6 +138,17 @@ Source changes waiting for a person or an agent to compare them with the notes t
 ## Recently reviewed
 
 <!-- opm:reviewed:start -->
+- 2026-12-29 `sopro.go` `82a022548299` · reviewed, behavior unchanged · [[flows/release]]
+- 2026-12-29 `docs/v0.4-roadmap.md` `17d4ef6a78c9` · reviewed, behavior unchanged
+- 2026-12-29 `docs/site/pages_tutorial.go` `3024595af4df` · reviewed, behavior unchanged · [[domains/tutor]], [[flows/release]]
+- 2026-12-29 `docs/site/pages_learn.go` `3a03c07d775e` · reviewed, behavior unchanged · [[domains/tutor]], [[flows/release]]
+- 2026-12-29 `docs/migrating-to-v0.4.md` `ae2c6d497aa9` · reviewed, behavior unchanged · [[flows/release]]
+- 2026-12-29 `docs/limitations.md` `ef571dd4a478` · reviewed, behavior unchanged · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/open-api-decisions]], [[design/design-system]], [[design/geometry-and-density]], [[domains/component-library]], [[domains/data-grid]], [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]], [[plans/v0-4-7-gaps-of-a-real-application]], [[rules/report-what-did-not-run]], [[rules/visual-work-starts-at-the-design-system]]
+- 2026-12-29 `docs/benchmarks/v0.4.md` `2585b7796a57` · reviewed, behavior unchanged · [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]]
+- 2026-12-29 `docs/accessibility.md` `a63a4ad5b3b8` · reviewed, behavior unchanged
+- 2026-12-29 `SOPRO-SPEC.md` `1f89fd8cb49a` · reviewed, behavior unchanged · [[rules/defaults-look-like-a-management-system]]
+- 2026-12-29 `README.md` `ed0f79f54487` · reviewed, behavior unchanged
+- 2026-12-29 `CHANGELOG.md` `64a61ab45fc6` · reviewed, behavior unchanged · [[decisions/gaps-are-filled-in-v0-4-x]]
 - 2026-12-29 `ui/styles/ui.css` `202b0cff60a4` · notes updated · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
 - 2026-12-29 `tests/conventions/variants_test.go` `283c4eedc8b7` · notes updated · [[domains/testing]]
 - 2026-12-29 `tests/browser/scenarios/panels.js` `f0d8b5bc446e` · notes updated · [[domains/testing]]
@@ -157,17 +168,6 @@ Source changes waiting for a person or an agent to compare them with the notes t
 - 2026-12-28 `ui/timepicker.go` `7b845fbf7070` · notes updated · [[domains/component-library]]
 - 2026-12-28 `ui/theme.go` `9eb8a20b4c2d` · notes updated · [[design/geometry-and-density]], [[domains/component-library]], [[domains/visual-identity]]
 - 2026-12-28 `ui/styles/ui.css` `ed96551e4ee5` · notes updated · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
-- 2026-12-28 `ui/overlay.go` `842529926a5b` · notes updated · [[domains/component-library]]
-- 2026-12-28 `ui/locale.go` `67a47a59bc42` · notes updated · [[domains/component-library]]
-- 2026-12-28 `ui/list.go` `3e975f8da6da` · notes updated · [[domains/component-library]]
-- 2026-12-28 `ui/inputs.go` `0be2fb73da3e` · notes updated · [[domains/forms]]
-- 2026-12-28 `ui/icons/icons.go` `3029e382988c` · notes updated · [[design/typography-and-icons]], [[domains/component-library]], [[rules/visual-work-starts-at-the-design-system]]
-- 2026-12-28 `ui/group.go` `65e307f7d7b7` · notes updated
-- 2026-12-28 `ui/gridrow.go` `126690c831ca` · notes updated · [[domains/data-grid]]
-- 2026-12-28 `ui/grid.go` `4a9b1bc5501f` · notes updated · [[domains/data-grid]]
-- 2026-12-28 `ui/formdialog.go` `ca60f41f3624` · notes updated · [[domains/component-library]], [[domains/forms]]
-- 2026-12-28 `ui/format.go` `af8eff45e956` · notes updated
-- 2026-12-28 `ui/feedback.go` `e025593792f1` · notes updated
 <!-- opm:reviewed:end -->
 
 ## Notes

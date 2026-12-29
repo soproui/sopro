@@ -1,14 +1,14 @@
 ---
 type: meta
 title: "Project context"
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Project context
 
 Sopro UI is a public, MIT, declarative Go framework for WebAssembly, TinyGo first, for **management systems**, not websites. No virtual DOM, no JavaScript libraries. Module `github.com/soproui/sopro`; tutor at `https://soproui.github.io/sopro/`.
 
-**Now:** v0.4.6 is published (tag `v0.4.6`, 2026-12-27): a page per component and the shared styles aligned with the design boards. Next: the owner audits the pages; findings join [[plans/v0-4-6-gaps]]. No new components until v0.6, except six in v0.4.7 ([[decisions/no-new-components-until-v0-6]]). v0.5 is kept for a large change.
+**Now:** v0.4.7 is released (tag `v0.4.7`, 2026-12-29): what a first real application missed. Next: that application goes on with it, and what it finds is corrected in v0.4.x; the gaps seen before are in [[plans/v0-4-6-gaps]]. No new components until v0.6, except six in v0.4.7 ([[decisions/no-new-components-until-v0-6]]). v0.5 is kept for a large change.
 
 ## Must not break
 
@@ -29,6 +29,6 @@ Sopro UI is a public, MIT, declarative Go framework for WebAssembly, TinyGo firs
 
 ## Active threads
 
-- [ ] v0.4.7 is in progress, the five stages and the second round (items 79 to 121) are built, on `main` up to 120; the Safari run is done; the use by the real application and the yes of the owner come before the release: [[plans/v0-4-7-gaps-of-a-real-application]].
-- [x] Safari: every scenario of v0.4.7 passed at least once, over several runs, not all in one (2026-12-28).
+- [ ] Follow what the first real application finds in v0.4.7: [[plans/v0-4-7-gaps-of-a-real-application]].
+- [ ] Safari: every scenario of v0.4.7 passed at least once on 2026-12-28; the colors of the buttons came after and were not run there.
 - [ ] Waiting for the owner: [[decisions/open-api-decisions]].

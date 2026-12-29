@@ -9,7 +9,7 @@ code_paths:
   - CHANGELOG.md
 updated: 2026-12-27
 reviewed_sources:
-  - "CHANGELOG.md@b3905af34415"
+  - "CHANGELOG.md@64a61ab45fc6"
 verified_at: 2026-12-29
 ---
 
