@@ -592,19 +592,28 @@ a.sopro-card--press.sopro-card--stack { display: flex; }
   background: color-mix(in srgb, var(--sopro-danger-solid) 84%, #000);
   border-color: transparent;
 }
+.sopro-btn--success { --fill: var(--sopro-success); --tint: var(--sopro-success-subtle); --line: var(--sopro-success-border); }
+.sopro-btn--warning { --fill: var(--sopro-warning); --tint: var(--sopro-warning-subtle); --line: var(--sopro-warning-border); }
+.sopro-btn--info { --fill: var(--sopro-info); --tint: var(--sopro-info-subtle); --line: var(--sopro-info-border); }
+/* The color of a state is dark in the light scheme and light in the dark
+   one: the surface is read over both. */
+:is(.sopro-btn--success, .sopro-btn--warning, .sopro-btn--info) { background: var(--fill); border-color: transparent; color: var(--sopro-surface); }
+:is(.sopro-btn--success, .sopro-btn--warning, .sopro-btn--info):is(:hover, :active) { background: color-mix(in srgb, var(--fill) 84%, #000); border-color: transparent; }
 /* An outlined button says its intent with a line and a text, and leaves the
    filled shape to the action that weighs more beside it. */
 .sopro-btn--outlined.sopro-btn--primary { background: var(--sopro-surface); border-color: var(--sopro-primary-border); color: var(--sopro-primary-text); }
 .sopro-btn--outlined.sopro-btn--primary:hover, .sopro-btn--outlined.sopro-btn--primary:active { background: var(--sopro-primary-subtle); border-color: var(--sopro-primary-text); }
 .sopro-btn--outlined.sopro-btn--danger { background: var(--sopro-surface); border-color: var(--sopro-danger-border); color: var(--sopro-danger); }
 .sopro-btn--outlined.sopro-btn--danger:hover, .sopro-btn--outlined.sopro-btn--danger:active { background: var(--sopro-danger-subtle); border-color: var(--sopro-danger); }
+.sopro-btn--outlined:is(.sopro-btn--success, .sopro-btn--warning, .sopro-btn--info) { background: var(--sopro-surface); border-color: var(--line); color: var(--fill); }
+.sopro-btn--outlined:is(.sopro-btn--success, .sopro-btn--warning, .sopro-btn--info):is(:hover, :active) { background: var(--tint); border-color: var(--fill); }
 .sopro-btn--outlined:focus-visible { outline-offset: -2px; }
 .sopro-btn--ghost { background: transparent; border-color: transparent; color: var(--sopro-muted); }
 .sopro-btn--ghost:hover { border-color: transparent; color: var(--sopro-foreground); }
 /* The ring of a control is drawn inside its edge, where its border is. Over
    the brand color it would not be seen, so there it stands a pixel away. */
 .sopro-btn:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
-.sopro-btn--primary:focus-visible { outline-offset: 1px; }
+:is(.sopro-btn--primary, .sopro-btn--success, .sopro-btn--warning, .sopro-btn--info):focus-visible { outline-offset: 1px; }
 /* What cannot be used is flat and faded, whatever it was. */
 .sopro-btn:disabled {
   background: var(--sopro-disabled-background);

@@ -133,13 +133,19 @@ scenario(async () => {
     assert(all.indeterminate, "one row selected: the box of all is in between");
     all.focus();
     equal(d.activeElement, all, "focus on the box of all");
-    f.style.width = "768px";
+    // Safari leaves a scroll bar that takes room out of the width a media
+    // query sees; the other browsers count it. The frame makes up for it.
+    const bar = w.matchMedia(`(width: ${w.innerWidth}px)`).matches ? 0 : w.innerWidth - d.documentElement.clientWidth;
+    f.style.width = `${767 + bar}px`;
+    await until(() => w.matchMedia("(width: 767px)").matches, "the frame at 767px");
+    assert(wrap.classList.contains("is-cards"), "still cards at exactly 767px");
+    f.style.width = `${768 + bar}px`;
     await until(() => !wrap.classList.contains("is-cards"), "a table at 768px");
     assert(all.isConnected && d.activeElement === all && inSight(all), "the focus stays where it was, in sight, when the cards become a table");
     assert(first.isConnected && first.checked && all.indeterminate, "and so does the selection");
     equal(written(), "none", "in a table the box stands alone in its column");
     equal(w.getComputedStyle(wrap.querySelector("tbody.sopro-datagrid-row td")).height, "44px", "rows of 44px at 768px");
-    f.style.width = "767px";
+    f.style.width = `${767 + bar}px`;
     await until(() => wrap.classList.contains("is-cards"), "cards again at 767px");
     assert(d.activeElement === all && inSight(all) && first.checked, "and back, with the focus and the selection");
     f.remove();

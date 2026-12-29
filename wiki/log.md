@@ -6,6 +6,21 @@ updated: 2026-12-27
 
 # Memory history
 
+## 2026-12-29 — A look for every variant of a button (item 121)
+
+ConfirmDialog.Variant(ui.Warning) drew its button as one without a variant: ui.css had no rule for sopro-btn--warning, --success and --info. The three exist now, also with Outlined, in both schemes. Checks: tests/conventions/variants_test.go, the panels scenario with the contrast of the five variants in light and dark, the tutor in Chrome and Firefox. Not run in Safari.
+
+
+## 2026-12-28 — Safari run of v0.4.7, finished
+
+The site with the small stack passed with the machine left alone. Homologation failed again, this time with the window in sight: Safari does not count an always visible scroll bar in the width of a media query. The scenario tests/browser/scenarios/homolog.js now measures the bar; it passes in Chrome, Firefox and Safari with both compilers. No code of the framework changed. Every Safari scenario has passed at least once, over several runs.
+
+
+## 2026-12-28 — Safari run of v0.4.7, incomplete
+
+The matrix ran in Safari on the tree of d2c7cd5: 30 scenarios passed and 6 failed (site and console with TinyGo, shell with Go, site with the small stack, homologation with both compilers). All 6 reported a covered window; the machine was in use during the run. They are not validated: run those again with the machine left alone. TestTouch and TestMeasure were skipped.
+
+
 ## 2026-12-28 — v0.4.7 round 2: items 79 to 120
 
 What dialogs, drawers, fields, cards, lists, the grid, the client, the router, the server package and the themes still lacked for a real application, without a new component; the plan lists each by item. Behavior that changed: a line with only a SelectionBar keeps its room, a FormDialog hangs from the top, a list stops at the footer of its dialog, a message is not over the buttons of a drawer. New browser scenario TestPanels. Found by the tests: the tutor example of Caption jumped a heading level. Validation: go test, vet, gofmt, the tutor index and the budgets clean; Chrome and Firefox pass, the tutor and TestSmallStack in a second run after that example was fixed. The application of the owner compiles unchanged. Not run: Safari in this round, a real phone, a screen reader, a review of the translations. Not committed.

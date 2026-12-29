@@ -23,7 +23,7 @@ type item struct {
 }
 
 func main() {
-	ui.SetThemes(ui.NewTheme().Primary("#0b5cad").Surface("#FFF"), ui.NewTheme().Primary("#5aa9f5"))
+	ui.SetThemes(ui.NewTheme().Primary("#0b5cad").Surface("#FFF"), ui.NewTheme().Primary("#5aa9f5").PrimaryForeground("#0d1117"))
 	said := reactive.NewSignal("")
 	toasts := ui.NewToaster()
 	toasts.Duration = 0
@@ -85,7 +85,8 @@ func main() {
 			ui.Button("Tell").Icon(icons.Info()).IconBelow(ui.MD).Attr("data-testid", "tell").OnClick(func() { toasts.Success("The properties were saved.") }),
 		).Gap(8).Wrap(),
 		html.P(html.TextOf(said)).Attr("data-testid", "said"),
-		ui.Box(ui.Text("Always dark")).Scheme(ui.Dark).Padding(8).Attr("data-testid", "dark"),
+		variants("light"),
+		ui.Box(ui.Text("Always dark"), variants("dark")).Scheme(ui.Dark).Padding(8).Attr("data-testid", "dark"),
 		ui.HBox(
 			ui.VBox(ui.FilterText(filter, "Find an account").Icon(icons.Search()).Attr("data-testid", "filter"), ui.Text("one")).Grow(1),
 			ui.Box().Height(ui.Px(240)),
@@ -96,4 +97,14 @@ func main() {
 		).Gap(16),
 	).Gap(12).Padding(16)), record, picker, toasts.View()))
 	select {}
+}
+
+// variants is a button of each variant, filled and as a line, after one
+// without a variant.
+func variants(where string) ui.Component {
+	row := []ui.Component{ui.Button("default")}
+	for _, v := range []ui.Variant{ui.Primary, ui.Danger, ui.Success, ui.Warning, ui.Info} {
+		row = append(row, ui.Button(string(v)).Variant(v), ui.Button(string(v)+" line").Variant(v).Outlined())
+	}
+	return ui.HBox(row...).Gap(8).Wrap().Attr("data-testid", "variants-"+where)
 }

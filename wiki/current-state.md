@@ -36,6 +36,5 @@ As of 2026-12-27, the commit tagged `v0.4.6`. Taken from the changelog, the docu
 ## Not verified
 
 - A real phone or tablet, a virtual keyboard, a screen reader.
-- The tutor's homologation in Safari.
 - Comparison with other frameworks: nothing here supports one.
 - ER diagrams do not apply: the framework has no database schema.

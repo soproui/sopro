@@ -109,6 +109,7 @@ An outside evaluation on 2026-12-27 listed these as missing and they exist: `Tre
 - `SetThemes(light, dark)` follows `SetScheme` and the system; `SetTheme` takes its place. A mounted part with `Scheme` gets the theme of its scheme (`dressPart`, `schemed`), and its own `Theme` wins. A color the document already has is not written: the rules `[style*="--sopro-..."]` derive shades from any color on the element.
 - `ui.Fragment` is a `span` with `display: contents`; `Layout.As` changes the tag of any container. `Drawer.Sticky` keeps a docked drawer in view.
 - `SearchPages` of `Combobox` and `MultiSelect` counts pages from 1.
+- A button has a look for each variant, filled and outlined. The design draws only the primary, the secondary, the discreet and the destructive one; `Success`, `Warning` and `Info` take the color of the state, with the surface as text. A variant is a class made of names, so one without a rule compiles and draws the default.
 
 ## Known gaps
 

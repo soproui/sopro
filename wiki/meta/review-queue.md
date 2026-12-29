@@ -138,6 +138,19 @@ Source changes waiting for a person or an agent to compare them with the notes t
 ## Recently reviewed
 
 <!-- opm:reviewed:start -->
+- 2026-12-29 `ui/styles/ui.css` `202b0cff60a4` · notes updated · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
+- 2026-12-29 `tests/conventions/variants_test.go` `283c4eedc8b7` · notes updated · [[domains/testing]]
+- 2026-12-29 `tests/browser/scenarios/panels.js` `f0d8b5bc446e` · notes updated · [[domains/testing]]
+- 2026-12-29 `tests/browser/panels/main.go` `a95b5dd1c0b9` · notes updated · [[domains/testing]]
+- 2026-12-29 `docs/site/static/search/pt-BR.json` `43b8b73b66d3` · reviewed, behavior unchanged · [[domains/tutor]], [[domains/visual-identity]], [[rules/tutor-texts-are-translated]]
+- 2026-12-29 `docs/site/static/search/es.json` `76cc4b0fa81e` · reviewed, behavior unchanged · [[domains/tutor]], [[domains/visual-identity]], [[rules/tutor-texts-are-translated]]
+- 2026-12-29 `docs/site/static/search/en.json` `97a8fdfbbe6c` · reviewed, behavior unchanged · [[domains/tutor]], [[domains/visual-identity]], [[rules/tutor-texts-are-translated]]
+- 2026-12-29 `docs/site/static/i18n/pt-BR.json` `11b3990ad6da` · reviewed, behavior unchanged · [[domains/tutor]], [[domains/visual-identity]], [[flows/changing-the-tutor]], [[rules/tutor-texts-are-translated]]
+- 2026-12-29 `docs/site/static/i18n/es.json` `4b9b3041afa4` · reviewed, behavior unchanged · [[domains/tutor]], [[domains/visual-identity]], [[flows/changing-the-tutor]], [[rules/tutor-texts-are-translated]]
+- 2026-12-29 `docs/site/pages_ui.go` `09a8fc0b2a02` · reviewed, behavior unchanged · [[domains/tutor]]
+- 2026-12-29 `docs/site/comp_new_actions.go` `a34cf694e816` · reviewed, behavior unchanged · [[domains/tutor]]
+- 2026-12-29 `CHANGELOG.md` `b3905af34415` · notes updated · [[decisions/gaps-are-filled-in-v0-4-x]]
+- 2026-12-28 `tests/browser/scenarios/homolog.js` `f5852e049cb9` · notes updated · [[domains/testing]]
 - 2026-12-28 `ui/widgets.go` `fcdca646e56c` · notes updated · [[domains/component-library]]
 - 2026-12-28 `ui/v047_round2_test.go` `8be4f2302532` · notes updated · [[domains/data-grid]]
 - 2026-12-28 `ui/ui.go` `b1fc16aca7c2` · notes updated · [[domains/component-library]]
@@ -155,19 +168,6 @@ Source changes waiting for a person or an agent to compare them with the notes t
 - 2026-12-28 `ui/formdialog.go` `ca60f41f3624` · notes updated · [[domains/component-library]], [[domains/forms]]
 - 2026-12-28 `ui/format.go` `af8eff45e956` · notes updated
 - 2026-12-28 `ui/feedback.go` `e025593792f1` · notes updated
-- 2026-12-28 `ui/datepicker.go` `6239275d9954` · notes updated · [[domains/component-library]]
-- 2026-12-28 `ui/controls.go` `7341e7042b6e` · notes updated
-- 2026-12-28 `ui/combobox.go` `59e4fd02ee18` · notes updated · [[domains/forms]]
-- 2026-12-28 `ui/card.go` `73db69e8e3cc` · notes updated · [[domains/component-library]]
-- 2026-12-28 `ui/admin/styles/admin.css` `01fae6cb3605` · notes updated · [[design/geometry-and-density]], [[domains/admin-kit]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
-- 2026-12-28 `ui/admin/sidebar.go` `5d1f55c29cd3` · notes updated · [[domains/admin-kit]]
-- 2026-12-28 `tests/browser/scenarios/shell.js` `8b010eebda8f` · notes updated · [[domains/testing]]
-- 2026-12-28 `tests/browser/scenarios/panels.js` `f970ad1ec6c5` · notes updated · [[domains/testing]]
-- 2026-12-28 `tests/browser/panels/main.go` `744e9521c3e6` · notes updated · [[domains/testing]]
-- 2026-12-28 `tests/browser/browser_test.go` `7ec5192e1ca2` · notes updated · [[domains/testing]]
-- 2026-12-28 `serve/serve_test.go` `15019aa127ec` · notes updated
-- 2026-12-28 `serve/serve.go` `e6e4521ee918` · notes updated · [[domains/application-layer]]
-- 2026-12-28 `router/query_test.go` `1047d7de405a` · notes updated · [[domains/application-layer]]
 <!-- opm:reviewed:end -->
 
 ## Notes

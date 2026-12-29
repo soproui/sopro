@@ -13,8 +13,8 @@ updated: 2026-12-27
 reviewed_sources:
   - "docs/site/catalog.go@311656a66813"
   - "docs/site/indexer@f1bada4c02d6"
-  - "docs/site/static/i18n@2c487f09e311"
-verified_at: 2026-12-28
+  - "docs/site/static/i18n@17ff7956af6a"
+verified_at: 2026-12-29
 ---
 
 # Changing the tutor

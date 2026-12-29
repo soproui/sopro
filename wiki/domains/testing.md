@@ -14,8 +14,9 @@ code_paths:
 updated: 2026-12-28
 reviewed_sources:
   - ".github/workflows/ci.yml@8446423bae2b"
-  - "tests/browser@d81eaa3be2c6"
-verified_at: 2026-12-28
+  - "tests/browser@18c3887bfc56"
+  - "tests/conventions@94da8c0b0ebf"
+verified_at: 2026-12-29
 ---
 
 # Testing
@@ -48,6 +49,7 @@ The full matrix in three browsers took about 13 minutes on 2026-12-27. One proce
 - The dispatch frame grows with each component type the tutor links, so `TestSmallStack` can fail after a new component: [[troubleshooting]].
 - `hardening_test.go` in several packages: the defects of the audit of v0.4.0.
 - The tutor scenario checks that navigation starts at the top and translated properties retain their field IDs. Homologation checks a stacked sidebar preview and a single pager row at 320px. The PWA scenario checks that the invitation sits above the content without covering it.
+- `tests/conventions/variants_test.go` checks that `ui.css` has a rule for each state of each widget that takes a `Variant`; the panels scenario checks the buttons in both schemes, contrast included.
 
 ## Traps
 

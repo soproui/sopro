@@ -26,6 +26,18 @@ async function wideOf(w) {
   const d = w.document, css = (el, name) => w.getComputedStyle(el).getPropertyValue(name).trim();
   a11y("the panels", d);
 
+  // ---- A button of each variant ----
+  // Each has its own look, none that of a button without a variant; the
+  // audit above read their texts over them.
+  for (const where of ["light", "dark"]) {
+    const looks = [...q("variants-" + where, d).querySelectorAll("button")].map((b) => {
+      const s = w.getComputedStyle(b);
+      return [s.backgroundColor, s.color, s.borderTopColor].join(" ");
+    });
+    equal(new Set(looks).size, 11, `eleven looks, ${where}: ${looks.join(" | ")}`);
+    equal(new Set(looks.filter((_, i) => i % 2 === 1).map((l) => l.split(") ")[0])).size, 5, `five fills, ${where}`);
+  }
+
   // ---- Themes ----
   equal(css(q("dark", d), "--sopro-primary"), "#5aa9f5", "a part that is dark has the dark theme");
   equal(css(d.documentElement, "--sopro-primary"), "#0b5cad", "the page has the light one");

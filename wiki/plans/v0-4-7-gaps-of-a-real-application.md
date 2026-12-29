@@ -243,6 +243,8 @@ Theme.FontMono ; Scheme.Apply(element) ; a part with its own scheme has the them
 
 `TestPanels` is the scenario of what depends on measures and focus.
 
+- Item 121, found while the application adopted the round (2026-12-29): the button of `ConfirmDialog.Variant(ui.Warning)` had no look. `Success`, `Warning` and `Info` now have one in every button.
+
 ## Read in the source on 2026-12-28
 
 - `precompressDir` (`cmd/sopro/build.go`) does not skip hidden files (25).

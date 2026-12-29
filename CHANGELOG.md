@@ -51,6 +51,7 @@ What a first real application missed: the client, the language and the tools; fo
 - `DataGrid`: `OnRowClickIf`, for the rows that open something; `GridColumn.CardTitle` and `CardSkipEmpty`, and `CardsSkipEmpty`.
 - `Resource.RefreshThen`, `OnRefreshError`, `Quiet` and `LastError`. `Router.PushQuery`.
 - `ui.FormatTime`, `FormatTimeSeconds`, `FormatDateTimeSeconds`, `FormatWeekday` and `FormatNumberUpTo`; `dom.Now`; `DateLocale.DayNames`.
+- `Button` and `Dropdown` have a look for `Success`, `Warning` and `Info`, also with `Outlined`; they drew the default one, and so did `ConfirmDialog.Variant(ui.Warning)`.
 - `Theme.FontMono`. `Scheme.Apply` puts a scheme on an element.
 - `serve.Missing` answers while a build has no `index.html`.
 - `File.Text`, `TextAs` and `Bytes` return a function that gives up.

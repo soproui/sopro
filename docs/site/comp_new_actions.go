@@ -24,7 +24,6 @@ ui.IconButton(icons.Pencil()).
 		),
 		iconButtonPlayground(),
 		section("Variants",
-			prose("Only `ui.Primary`, `ui.Danger` and `ui.Ghost` change a button."),
 			example(
 				ui.HBox(
 					ui.IconButton(icons.Pencil()).Label("Edit"),
@@ -138,11 +137,11 @@ type iconButtonState struct {
 func iconButtonPlayground() ui.Component {
 	k := newKnobs()
 	icon := k.pick("Icon", "Pencil", "Trash", "Plus", "Search")
-	variant := k.pick("Variant", "Default", "Primary", "Danger", "Ghost")
+	variant := k.pick("Variant", "Default", "Primary", "Danger", "Success", "Warning", "Info", "Ghost")
 	size := k.pick("Size", "Medium", "Small", "Large")
 	radius := k.pick("Corner radius", "theme", "0", "99")
 	outlined := k.flag("Outlined", false)
-	k.only(variant, "Primary", "Danger")
+	k.only(variant, "Primary", "Danger", "Success", "Warning", "Info")
 	disabled := k.flag("Disabled", false)
 	drawn := map[string]func() core.Component{
 		"Pencil": func() core.Component { return icons.Pencil() },
@@ -158,7 +157,7 @@ func iconButtonPlayground() ui.Component {
 			func(s iconButtonState) ui.Component {
 				b := ui.IconButton(drawn[s.icon]()).Label(s.icon).OnClick(func() { toasts.Info("Clicked") })
 				buttonLook(b, s.variant, s.size, s.radius)
-				if s.outlined && (s.variant == "Primary" || s.variant == "Danger") {
+				if s.outlined && s.variant != "Default" && s.variant != "Ghost" {
 					b.Outlined()
 				}
 				if s.disabled {
@@ -169,7 +168,7 @@ func iconButtonPlayground() ui.Component {
 			func(s iconButtonState) string {
 				return "ui.IconButton(icons." + s.icon + "()).Label(\"" + s.icon + "\")" +
 					buttonLookSource(s.variant, s.size, s.radius) +
-					when(s.outlined && (s.variant == "Primary" || s.variant == "Danger"), ".Outlined()") +
+					when(s.outlined && s.variant != "Default" && s.variant != "Ghost", ".Outlined()") +
 					when(s.disabled, ".Disabled(saving)") +
 					".\n    OnClick(run)"
 			}),
@@ -183,6 +182,12 @@ func buttonLook(b *ui.ButtonEl, variant, size, radius string) {
 		b.Variant(ui.Primary)
 	case "Danger":
 		b.Variant(ui.Danger)
+	case "Success":
+		b.Variant(ui.Success)
+	case "Warning":
+		b.Variant(ui.Warning)
+	case "Info":
+		b.Variant(ui.Info)
 	case "Ghost":
 		b.Variant(ui.Ghost)
 	}
@@ -207,7 +212,7 @@ func buttonLookSource(variant, size, radius string) string {
 func buttonSections() ui.Component {
 	return sections(
 		section("Variants",
-			prose("`ui.Primary`, `ui.Danger` and `ui.Ghost` change a button. `ui.Success`, `ui.Warning` and `ui.Info` draw the default one."),
+			prose("A page has one `ui.Primary`. `ui.Danger` is for what cannot be undone, and `ui.Warning` for what can but reaches many."),
 			example(
 				ui.HBox(
 					ui.Button("Default"),
@@ -215,13 +220,19 @@ func buttonSections() ui.Component {
 					ui.Button("Danger").Variant(ui.Danger),
 					ui.Button("Ghost").Variant(ui.Ghost),
 					ui.Button("Success").Variant(ui.Success),
+					ui.Button("Warning").Variant(ui.Warning),
+					ui.Button("Info").Variant(ui.Info),
+					ui.Button("Outlined").Variant(ui.Warning).Outlined(),
 				).Gap(8).Wrap(),
 				`
 ui.Button("Default")
 ui.Button("Primary").Variant(ui.Primary)
 ui.Button("Danger").Variant(ui.Danger)
 ui.Button("Ghost").Variant(ui.Ghost)
-ui.Button("Success").Variant(ui.Success) // looks like the default`),
+ui.Button("Success").Variant(ui.Success)
+ui.Button("Warning").Variant(ui.Warning)
+ui.Button("Info").Variant(ui.Info)
+ui.Button("Outlined").Variant(ui.Warning).Outlined()`),
 		),
 		section("Sizes and shape",
 			example(

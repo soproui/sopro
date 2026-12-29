@@ -13,8 +13,8 @@ code_paths:
   - ui/styles/ui.css
 updated: 2026-12-27
 reviewed_sources:
-  - "ui/styles/ui.css@ed96551e4ee5"
-verified_at: 2026-12-28
+  - "ui/styles/ui.css@202b0cff60a4"
+verified_at: 2026-12-29
 ---
 
 # Design tokens

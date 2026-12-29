@@ -29,6 +29,6 @@ Sopro UI is a public, MIT, declarative Go framework for WebAssembly, TinyGo firs
 
 ## Active threads
 
-- [ ] v0.4.7 is in progress, the five stages and the second round (items 79 to 120) are built and on `main`; the Safari run and the use by the real application come before the release: [[plans/v0-4-7-gaps-of-a-real-application]].
-- [ ] Safari: run the whole matrix with the machine left alone. A covered window is not painted and fails several scenarios, "a table at 768px" among them: [[troubleshooting]].
+- [ ] v0.4.7 is in progress, the five stages and the second round (items 79 to 121) are built, on `main` up to 120; the Safari run is done; the use by the real application and the yes of the owner come before the release: [[plans/v0-4-7-gaps-of-a-real-application]].
+- [x] Safari: every scenario of v0.4.7 passed at least once, over several runs, not all in one (2026-12-28).
 - [ ] Waiting for the owner: [[decisions/open-api-decisions]].

@@ -19,12 +19,12 @@ type buttonState struct {
 func buttonPage() ui.Component {
 	k := newKnobs()
 	label := k.text("Label", "Save changes")
-	variant := k.pick("Variant", "Default", "Primary", "Danger", "Ghost")
+	variant := k.pick("Variant", "Default", "Primary", "Danger", "Success", "Warning", "Info", "Ghost")
 	size := k.pick("Size", "Medium", "Small", "Large")
 	icon := k.flag("Icon", false)
 	disabled := k.flag("Disabled", false)
 	outlined := k.flag("Outlined", false)
-	k.only(variant, "Primary", "Danger")
+	k.only(variant, "Primary", "Danger", "Success", "Warning", "Info")
 	radius := k.pick("Corner radius", "theme", "0", "99")
 	busy := reactive.NewSignal(false)
 	return component("Button",
@@ -47,7 +47,7 @@ ui.Button("Save changes").
 				func(s buttonState) ui.Component {
 					b := ui.Button(s.label).OnClick(func() { toasts.Info("Clicked") })
 					buttonLook(b, s.variant, s.size, s.radius)
-					if s.outlined && (s.variant == "Primary" || s.variant == "Danger") {
+					if s.outlined && s.variant != "Default" && s.variant != "Ghost" {
 						b.Outlined()
 					}
 					if s.icon {
@@ -61,7 +61,7 @@ ui.Button("Save changes").
 				func(s buttonState) string {
 					return `ui.Button("` + s.label + `")` +
 						buttonLookSource(s.variant, s.size, s.radius) +
-						when(s.outlined && (s.variant == "Primary" || s.variant == "Danger"), ".Outlined()") +
+						when(s.outlined && s.variant != "Default" && s.variant != "Ghost", ".Outlined()") +
 						when(s.icon, ".Icon(icons.Plus())") +
 						when(s.disabled, ".Disabled(saving)") +
 						".\n    OnClick(save)"
