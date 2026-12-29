@@ -2,6 +2,7 @@ package ui
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
@@ -16,11 +17,21 @@ type ComboEl struct {
 	single  *Field[string]
 	multi   *Field[[]string]
 	options []Option
+	source  reactive.Value[[]Option] // set by OptionsOf
 	search  func(query string, done func([]Option)) (cancel func())
 	delay   int
 	empty   string
 	remove  func(label string) string
 	known   reactive.Value[[]Option]
+	free    bool
+
+	// Set by SearchPages: the page shown last, what it was searched for,
+	// whether there is another and whether it is on its way.
+	pages   func(query string, page int, done func(options []Option, more bool)) (cancel func())
+	page    int
+	query   string
+	hasMore bool
+	waiting bool
 }
 
 // Combobox returns a text control with a list of suggestions: the user
@@ -55,6 +66,15 @@ func (c *ComboEl) init() *ComboEl {
 	return c
 }
 
+// OptionsOf makes the options follow a value, in the place of those given at
+// construction: what a server sent, or what another field allows. The field
+// keeps its value while no option has it, so the options may arrive after
+// the record.
+func (c *ComboEl) OptionsOf(options reactive.Value[[]Option]) *ComboEl {
+	c.source = options
+	return c
+}
+
 // Search makes the suggestions come from fn instead of from the options
 // given at construction. fn is called with what the user typed, after a
 // short pause, and answers by calling done, now or later; it returns the
@@ -66,11 +86,38 @@ func (c *ComboEl) Search(fn func(query string, done func([]Option)) (cancel func
 	return c
 }
 
+// SearchPages is Search for a list too long to be answered at once: fn is
+// also told which page is wanted, from 1 on, and done says whether there is
+// another after it. The next one is asked for as the user comes near the end
+// of the list, by scrolling or with the arrows.
+//
+//	ui.Combobox(account).SearchPages(func(query string, page int, done func([]ui.Option, bool)) func() {
+//		return client.Get(api, url(query, page), func(r Page, err error) { done(r.Options(), r.More) })
+//	})
+func (c *ComboEl) SearchPages(fn func(query string, page int, done func(options []Option, more bool)) (cancel func())) *ComboEl {
+	c.pages = fn
+	c.search = func(query string, done func([]Option)) func() {
+		c.query, c.page, c.hasMore = query, 1, false
+		return fn(query, 1, func(found []Option, more bool) {
+			c.hasMore = more
+			done(found)
+		})
+	}
+	return c
+}
+
 // Known gives the control options whose labels it should know although no
 // search has returned them yet: typically the option of a value that came
 // from the URL or from a saved record, loaded on its own. Until it is
 // known, a value is shown as it is.
 func (c *ComboEl) Known(v reactive.Value[[]Option]) *ComboEl { c.known = v; return c }
+
+// Free accepts what the user types although no option has it: the options
+// are suggestions. A Combobox then holds the text, or the Value of the
+// option whose label was typed. In a MultiSelect Enter adds what was typed,
+// and so does leaving the control. A list without options, and without
+// Search, is a field for several texts: addresses, folders, words.
+func (c *ComboEl) Free() *ComboEl { c.free = true; return c }
 
 // EmptyText sets what the list shows when nothing matches (default "No
 // results").
@@ -85,6 +132,9 @@ func (c *ComboEl) RemoveLabel(fn func(label string) string) *ComboEl { c.remove 
 //go:noinline
 func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 	sc := ctx.Scope()
+	if c.source != nil {
+		c.options = c.source.Get()
+	}
 	labels := map[string]string{}
 	for _, o := range c.options {
 		labels[o.Value] = o.Label
@@ -121,7 +171,10 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 		}
 		results = found
 		reactive.Batch(func() {
-			if len(found) > 0 {
+			if c.free {
+				open.Set(len(found) > 0) // nothing to suggest is not an answer
+			}
+			if len(found) > 0 && !c.free {
 				active.Set(0)
 			} else {
 				active.Set(-1)
@@ -131,6 +184,7 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 	}
 	var cancelSearch, cancelDelay func()
 	stopSearch := func() {
+		c.waiting = false
 		if cancelDelay != nil {
 			cancelDelay()
 			cancelDelay = nil
@@ -141,7 +195,9 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 		}
 	}
 	ctx.OnCleanup(stopSearch)
+	asked := "" // what the list was filtered by, which is not always the text
 	find := func(query string, wait bool) {
+		asked = query
 		stopSearch()
 		if c.search == nil {
 			var found []Option
@@ -164,6 +220,34 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 			cancelDelay = dom.SetTimeout(c.delay, run)
 		} else {
 			run()
+		}
+	}
+
+	// next asks for the page after the ones shown and puts it under them.
+	next := func() {
+		if !c.hasMore || c.waiting || !open.Get() {
+			return
+		}
+		stopSearch()
+		c.waiting = true
+		over := false
+		cancel := c.pages(c.query, c.page+1, func(found []Option, more bool) {
+			over = true
+			cancelSearch = nil
+			c.waiting = false
+			c.page++
+			c.hasMore = more
+			for _, o := range found {
+				labels[o.Value] = o.Label
+			}
+			results = append(results[:len(results):len(results)], found...)
+			n, _ := list.Node()
+			top := n.ScrollTop()
+			rev.Set(rev.Get() + 1)
+			n.SetScrollTop(top)
+		})
+		if !over {
+			cancelSearch = cancel
 		}
 	}
 
@@ -193,7 +277,9 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 	openList := func() {
 		if !open.Get() {
 			find("", false)
-			open.Set(true)
+			if !c.free {
+				open.Set(true)
+			}
 		}
 	}
 	pick := func(i int) {
@@ -229,8 +315,33 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 			return
 		}
 		if n := len(results); n > 0 {
-			active.Set(((active.Get()+delta)%n + n) % n)
+			at := active.Get()
+			if at < 0 && delta < 0 {
+				at = n
+			}
+			if at += delta; at >= n-1 && c.hasMore {
+				next()
+				at = min(at, n-1) // the list goes on: it does not turn back to the start
+			}
+			active.Set((at + n) % n)
 		}
+	}
+	// typed is the value of what is in the control: that of the option with
+	// this label, or the text.
+	typed := func() string {
+		v := strings.TrimSpace(text())
+		for value, label := range labels {
+			if label == v {
+				return value
+			}
+		}
+		return v
+	}
+	add := func() {
+		if v := typed(); v != "" && !chosen(v) {
+			c.multi.Set(append(append([]string(nil), c.multi.Get()...), v))
+		}
+		setText("")
 	}
 	touch := func() {
 		if c.multi != nil {
@@ -259,10 +370,22 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 			Attr("role", "combobox").Attr("autocomplete", "off").
 			Attr("aria-autocomplete", "list").Attr("aria-controls", listID).
 			BindAttr("aria-expanded", expanded).BindAttr("aria-activedescendant", activeID).
-			OnClick(openList).
+			OnClick(func() {
+				if c.multi != nil && open.Get() && text() == "" {
+					closeList() // a second press puts away a list that stays open
+					return
+				}
+				openList()
+			}).
 			On("input", func(e dom.Event) {
+				if c.free && c.multi == nil {
+					open.Set(true) // the text is the user's while it is typed
+					c.single.Set(typed())
+				}
 				find(e.Value(), true)
-				open.Set(true)
+				if !c.free {
+					open.Set(true)
+				}
 			}).
 			On("keydown", func(e dom.Event) {
 				switch e.Key() {
@@ -271,10 +394,18 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 				case "ArrowUp":
 					move(-1)
 				case "Enter":
-					if !open.Get() || active.Get() < 0 {
+					switch {
+					case e.Composing():
+						return
+					case open.Get() && active.Get() >= 0:
+						pick(active.Get())
+					case c.free && c.multi != nil && text() != "":
+						add()
+						closeList()
+					default:
+						closeList()
 						return // let the form submit
 					}
-					pick(active.Get())
 				case "Escape":
 					if !open.Get() {
 						return
@@ -295,7 +426,9 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 				e.PreventDefault()
 			}).
 			On("blur", func(dom.Event) {
-				if c.multi == nil && text() == "" {
+				if c.free && c.multi != nil {
+					add()
+				} else if c.multi == nil && text() == "" {
 					c.single.Set("")
 				}
 				closeList()
@@ -323,6 +456,9 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 						// Keep focus in the control: the click must not blur it.
 						On("mousedown", func(e dom.Event) { e.PreventDefault() }).
 						OnClick(func() { pick(i) }))
+				}
+				if c.hasMore {
+					box.Add(html.Div(html.Text(locale.Loading)).Class("sopro-combo-empty").Attr("aria-hidden", "true"))
 				}
 				return box
 			})
@@ -394,6 +530,23 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 			}
 		}, open)
 		ctx.OnCleanup(hide)
+		if c.pages != nil {
+			near := func() {
+				if node.ScrollEnd() < 120 {
+					next()
+				}
+			}
+			ctx.OnCleanup(node.On("scroll", func(dom.Event) { near() }))
+			// A page that does not fill the list brings the next one.
+			// It is looked at once the options are on the page.
+			reactive.NewEffect(sc, func() {
+				dom.SetTimeout(0, func() {
+					if !sc.Disposed() {
+						near()
+					}
+				})
+			}, rev, open)
+		}
 		// The option the arrows are on stays in view.
 		reactive.NewEffect(sc, func() {
 			if id := activeID.Get(); id != "" {
@@ -405,6 +558,25 @@ func (c *ComboEl) Mount(ctx *core.Context) dom.Node {
 				}
 			}
 		}, activeID)
+		if c.source != nil {
+			first := true
+			reactive.NewEffect(sc, func() {
+				if first {
+					first = false
+					return
+				}
+				c.options = c.source.Get()
+				for _, o := range c.options {
+					labels[o.Value] = o.Label
+				}
+				if !open.Get() {
+					settle()
+				} else if c.search == nil {
+					find(asked, false)
+				}
+				learned.Set(learned.Get() + 1)
+			}, c.source)
+		}
 		if c.known != nil {
 			reactive.NewEffect(sc, func() {
 				for _, o := range c.known.Get() {

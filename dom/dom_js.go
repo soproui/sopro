@@ -2,7 +2,10 @@
 
 package dom
 
-import "syscall/js"
+import (
+	"math"
+	"syscall/js"
+)
 
 var (
 	document      = js.Global().Get("document")
@@ -106,6 +109,18 @@ func (n Node) ToggleClass(name string, on bool) {
 	n.v.Get("classList").Call("toggle", name, on)
 }
 
+// Style returns the value of an inline style property, or "" when the
+// element does not set it itself.
+func (n Node) Style(property string) string {
+	return n.v.Get("style").Call("getPropertyValue", property).String()
+}
+
+// ComputedStyle returns the value a style property has on the element,
+// wherever it comes from.
+func (n Node) ComputedStyle(property string) string {
+	return js.Global().Call("getComputedStyle", n.v).Call("getPropertyValue", property).String()
+}
+
 // SetStyle sets one inline style property. An empty value removes it.
 // Custom properties (--name) are supported.
 func (n Node) SetStyle(property, value string) {
@@ -150,6 +165,10 @@ func (e Event) StopPropagation() { e.v.Call("stopPropagation") }
 
 // Key returns the key of a keyboard event, such as "Enter" or "Escape".
 func (e Event) Key() string { return e.v.Get("key").String() }
+
+// Composing reports whether a keyboard event belongs to a text being
+// composed, as Enter that accepts a word in Japanese does.
+func (e Event) Composing() bool { return e.v.Get("isComposing").Truthy() }
 
 // Value returns the current value of the event target (inputs, selects).
 func (e Event) Value() string { return e.v.Get("target").Get("value").String() }
@@ -425,6 +444,10 @@ func (n Node) ShowModal() {
 	}
 }
 
+// Raise shows n, which must have the attribute popover="manual", over
+// everything else in the page, a dialog that is open included.
+func (n Node) Raise() { js.Global().Call("soproRaise", n.v) }
+
 // CloseDialog closes a <dialog> element; the browser returns focus to the
 // element that had it before and fires a "close" event.
 func (n Node) CloseDialog() {
@@ -437,6 +460,36 @@ func (n Node) CloseDialog() {
 func Today() (year, month, day int) {
 	now := js.Global().Get("Date").New()
 	return now.Call("getFullYear").Int(), now.Call("getMonth").Int() + 1, now.Call("getDate").Int()
+}
+
+// Now returns the current moment, in seconds since 1970. It costs nothing;
+// package time, for the same number, weighs on the application.
+func Now() (unix int64) { return int64(js.Global().Get("Date").Call("now").Float() / 1000) }
+
+// LocalTime returns the date and the time of a moment, in seconds since
+// 1970, where the user is.
+func LocalTime(unix int64) (year, month, day, hour, minute, second int) {
+	t := js.Global().Get("Date").New(float64(unix) * 1000)
+	return t.Call("getFullYear").Int(), t.Call("getMonth").Int() + 1, t.Call("getDate").Int(),
+		t.Call("getHours").Int(), t.Call("getMinutes").Int(), t.Call("getSeconds").Int()
+}
+
+// ParseTime reads a date or a time as servers write them in JSON, such as
+// "2026-03-01T14:30:00Z", and returns the moment in seconds since 1970. A
+// text without a time zone is a time where the user is.
+func ParseTime(text string) (unix int64, ok bool) {
+	ms := js.Global().Get("Date").Call("parse", isoTime(text)).Float()
+	if ms != ms {
+		return 0, false
+	}
+	return int64(math.Floor(ms / 1000)), true
+}
+
+// Cookie returns the value of a cookie the page may read, with its percent
+// encoding undone, such as the token a server wants back in a header. A
+// cookie marked HttpOnly is not visible to the page.
+func Cookie(name string) (value string, ok bool) {
+	return cookieIn(js.Global().Get("document").Get("cookie").String(), name)
 }
 
 // MatchMedia reports whether the media query matches right now. Use it for
@@ -473,6 +526,22 @@ func (e Event) Editable() bool {
 		return true
 	}
 	return target.Get("isContentEditable").Truthy()
+}
+
+// OnControl reports whether the event happened on, or inside, something the
+// user presses or types in: a link, a button, a field or its label. Who
+// makes a whole row or card answer a click uses it to leave those alone.
+func (e Event) OnControl() bool {
+	target := e.v.Get("target")
+	return target.Get("closest").Truthy() && target.Call("closest",
+		"a,button,input,select,textarea,label,summary,[role=button],[role=menu],[contenteditable]").Truthy()
+}
+
+// TextSelected reports whether some text of the page is selected: a click
+// that ends a selection is not one that presses.
+func TextSelected() bool {
+	s := js.Global().Call("getSelection")
+	return s.Truthy() && !s.Get("isCollapsed").Bool()
 }
 
 // Apple reports whether the device is a Mac, an iPhone or an iPad, where
@@ -767,6 +836,38 @@ func Fetch(req Request, done func(Response, error)) (abort func()) {
 	})
 }
 
+// Events opens a stream of server-sent events and calls on for what happens
+// to it, in order: "open"; "event" with the name, the data and the ID;
+// "retry" with the milliseconds the server asks to wait before trying again;
+// and, once, "end" with the status, the body of an answer that is not a
+// stream, and what went wrong. It does not connect again: package client
+// does. After close, on is never called.
+func Events(req Request, on func(kind, a, b, c string)) (close func()) {
+	var tell js.Func
+	over := false
+	end := func() {
+		over = true
+		pendingFetches--
+		tell.Release()
+	}
+	tell = js.FuncOf(func(_ js.Value, args []js.Value) any {
+		kind := args[0].String()
+		if kind == "end" {
+			end()
+		}
+		on(kind, args[1].String(), args[2].String(), args[3].String())
+		return nil
+	})
+	pendingFetches++
+	stop := js.Global().Call("soproEvents", req.URL, fetchOptions(req), tell)
+	return func() {
+		if !over {
+			stop.Invoke()
+			end()
+		}
+	}
+}
+
 // Save sends a request as Fetch does and gives the answer to the user as a
 // file called name, through the browser's own downloads. The body of the
 // response is empty then; an answer outside 2xx is not saved and comes with
@@ -904,6 +1005,79 @@ func (f File) URL() string {
 
 // RevokeURL gives back an address made by File.URL.
 func RevokeURL(url string) { js.Global().Get("URL").Call("revokeObjectURL", url) }
+
+// Text reads the file as UTF-8, which is what most programs write, and
+// calls done once. A file in another encoding gives ErrEncoding, and no text
+// with letters lost; TextAs reads it.
+//
+// The function returned gives up: done is then not called. Call it when the
+// user chooses another file before this one is read.
+func (f File) Text(done func(text string, err error)) (cancel func()) {
+	return f.TextAs("utf-8", done)
+}
+
+// TextAs reads the file as text in an encoding known by its name on the web,
+// such as "windows-1252", which spreadsheets still write:
+//
+//	file.Text(func(text string, err error) {
+//		if err == dom.ErrEncoding {
+//			file.TextAs("windows-1252", load)
+//			return
+//		}
+//		load(text, err)
+//	})
+func (f File) TextAs(encoding string, done func(text string, err error)) (cancel func()) {
+	return f.read(encoding, func(v js.Value, err error) {
+		if err != nil {
+			done("", err)
+			return
+		}
+		done(v.String(), nil)
+	})
+}
+
+// Bytes reads the whole file into the memory of the application and calls
+// done once. The function returned gives up, as that of Text.
+func (f File) Bytes(done func(data []byte, err error)) (cancel func()) {
+	return f.read("", func(v js.Value, err error) {
+		if err != nil {
+			done(nil, err)
+			return
+		}
+		data := make([]byte, v.Get("length").Int())
+		js.CopyBytesToGo(data, v)
+		done(data, nil)
+	})
+}
+
+func (f File) read(encoding string, done func(js.Value, error)) (cancel func()) {
+	canceled := false
+	var answer js.Func
+	answer = js.FuncOf(func(_ js.Value, args []js.Value) any {
+		answer.Release()
+		liveCallbacks--
+		if canceled {
+			return nil
+		}
+		if problem := args[1]; problem.Type() == js.TypeString {
+			if text := problem.String(); text != "encoding" {
+				done(js.Null(), readError(text))
+			} else {
+				done(js.Null(), ErrEncoding)
+			}
+			return nil
+		}
+		done(args[0], nil)
+		return nil
+	})
+	liveCallbacks++
+	js.Global().Call("soproRead", f.v, encoding, answer)
+	return func() { canceled = true }
+}
+
+type readError string
+
+func (e readError) Error() string { return "file: " + string(e) }
 
 // Files returns the files of the event: the ones chosen in a file input
 // for "change", the ones dropped for "drop".
@@ -1051,8 +1225,10 @@ func (d Database) Ask(op, key string, put [][2]string, done func(values []string
 func (d Database) Close() { d.v.Call("close") }
 
 // CopyText puts text on the clipboard and then calls done, which may be nil,
-// with whether the browser allowed it. Browsers allow it in a secure context
-// (HTTPS or localhost) and, usually, only in response to a user's action.
+// with whether the browser allowed it. Browsers usually allow it only in
+// response to a user's action. A page that is not in a secure context (HTTPS
+// or localhost), such as one over plain HTTP in a local network, copies in
+// an older way that browsers still keep.
 func CopyText(text string, done func(ok bool)) {
 	finish := func(ok bool) {
 		if done != nil {
@@ -1061,7 +1237,7 @@ func CopyText(text string, done func(ok bool)) {
 	}
 	clipboard := js.Global().Get("navigator").Get("clipboard")
 	if !clipboard.Truthy() {
-		finish(false)
+		finish(js.Global().Call("soproCopy", text).Bool())
 		return
 	}
 	var onOK, onError js.Func

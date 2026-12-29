@@ -2,6 +2,86 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
+## Unreleased (v0.4.7)
+
+What a first real application missed: the client, the language and the tools; forms and dialogs; cards and lists; the grid, the log and the charts; and the frame of an administrative application.
+
+### Added
+
+- `client.Events` reads a stream of server-sent events and opens it again when it falls.
+- `Client.OnResponse` sees the status and the headers of every answer; `dom.Cookie` reads a cookie. `StatusError` also reads the `errors` object, with a list for each field.
+- `Resource.Refresh` and `Refreshing`: load again without leaving the state `Ready`.
+- `File.Text`, `File.TextAs` and `File.Bytes` read a file the user chose.
+- `DataGridFunc`, `TableFunc`, `VirtualListFunc`, `core.ForFunc` and `core.SwitchFunc`, for data that cannot be compared with `==`.
+- `RouteDef.RemountOn` and `Router.SetQuery`.
+- `ui.FormatNumber`, `FormatDate`, `FormatDateTime`, `ParseTime` and `Below`; `DataView.Int64` and `Decimal`.
+- `pwa.AutoUpdate` keeps an application on its newest build.
+- Package `serve`: `serve.FS` answers with a build embedded in a Go program.
+- `sopro generate codec` writes maps with text keys, and the tag option `null`.
+- `sopro dev -load-time 4s` makes the application arrive slowly, to look at the splash screen.
+- `ui.FormDialog`: a form in a dialog, busy while it is sent, which closes when the server accepts it and shows what the server refused.
+- `ui.PasswordInput`: a password with a button that shows it.
+- `ConfirmDialog.Wait` keeps the question open until the server answers; `Typed` and `TypedOf` ask for a name before the button works.
+- `Dialog`: `Width`, `Icon`, `TitleOf` and `Persistent`, one that only the application closes. `Drawer`: `Icon`, `TitleOf` and `Docked`, a column beside the page from a breakpoint on.
+- `Button.Busy`, `LabelOf` and `HeadingOf`; `Disabled` may be called more than once, and any of the values disables it.
+- `Combobox.Free` and `MultiSelect.Free` take what was typed.
+- `OptionsOf` for `Select`, `RadioGroup` and `CheckboxGroup`; `Select.Empty`; `RadioGroup.Extra`; `TreeOf`, a tree whose items change.
+- `LabelOf`, `PlaceholderOf`, `HideLabel` and `Autofocus` for fields; `OnEnter`; `NumberInput.EmptyAt`; `Switch.Variant`; `Chip.Attr`; `Form.ClearError`.
+- `Locale.ShowPassword` and `TypeToConfirm`.
+- `Card`: `Title`, `Subtitle`, `Icon`, `Actions`, `Footer`, `Gap`, `Flush`, `Collapsible` below a breakpoint, and `Href` or `OnClick` for one that is pressed as a whole.
+- `ui.List`, items with a second line, something at each end, and a click or a link; `ui.KeyValues`, names and values to read; `ui.Segmented`, joined options of which one is always chosen.
+- `Alert.Title` and `Icon`; `ProgressBar.Variant`, `Thresholds` and `Indeterminate`; `Button.Block`, `AlignStart` and a tone for a ghost button; `Heading.Size`; `Avatar.Icon`, `Square` and `Variant`; `MenuLabel`; `Subtitle`, `Leading` and `Trailing` of an `AccordionItem`.
+- `FilterText`: `Icon`, `Clearable`, `Width`, `MinWidth`, `MaxWidth`, `Grow` and `Class`.
+- `ui/icons` has 115 icons.
+- `DataGrid`: `OnRowClick`, `RowClass`, `Current`, which marks the record open beside the grid, and `ToolbarRow`; `ui.RowMenu` gives each row a menu.
+- `Log.Replace` and `Log.Tail`, with `ui.LogLines`, for a source that is read whole or by its last lines.
+- Charts: `Series.Color`, `AtLeast` and `Window`.
+- `CommandPalette`: `Placeholder`, `Grouped` and `Footer`.
+- `Combobox.SearchPages` and `MultiSelect.SearchPages` ask the server for the next page as the user reaches the end of the list.
+- `Dropdown.Variant` and `Outlined`.
+- `ui.SetThemes`: a theme for the light and another for the dark. `Theme.Apply` puts a theme on an element.
+- `Sidebar`: `Scheme`, `Theme`, `Class`, `Attr`, `ExpandOnHover` and `Remember`. `NavMenu.Size`.
+- `admin.BottomNav`, the navigation of a phone, and `admin.NavAction`, an item that does something instead of going somewhere.
+- `AppBar.Busy` shows a line while the page waits, and `Client.Busy` says when it does.
+- `ConfirmDialog`: `LabelsOf`, `Variant`, `Disabled`, `Icon`, `CloseLabel`, and for `Typed` the methods `IgnoreCase` and `TypedLabel`. `FormDialog`: `LabelsOf`, `Variant`, `Disabled` and `CloseLabel`. `ui.ErrKeepOpen` leaves either open without a message.
+- `Drawer.Sticky` keeps a docked drawer in view, with a scroll of its own; `Drawer.Class`.
+- `Combobox.OptionsOf` and `MultiSelect.OptionsOf`. `Width` and `Grow` for every field.
+- `Card.SubtitleOf` and `Open`, the signal of a card that closes; `Alert.TitleOf`; `ListItem.Beside`, `Under` and `End`; `Text.Caption`; `Button.IconBelow`, only the icon on a narrow viewport.
+- `ui.Fragment`, several components as one without a box, and `As`, the tag of any container.
+- `DataGrid`: `OnRowClickIf`, for the rows that open something; `GridColumn.CardTitle` and `CardSkipEmpty`, and `CardsSkipEmpty`.
+- `Resource.RefreshThen`, `OnRefreshError`, `Quiet` and `LastError`. `Router.PushQuery`.
+- `ui.FormatTime`, `FormatTimeSeconds`, `FormatDateTimeSeconds`, `FormatWeekday` and `FormatNumberUpTo`; `dom.Now`; `DateLocale.DayNames`.
+- `Theme.FontMono`. `Scheme.Apply` puts a scheme on an element.
+- `serve.Missing` answers while a build has no `index.html`.
+- `File.Text`, `TextAs` and `Bytes` return a function that gives up.
+
+### Changed
+
+- `static/` takes `.ttf` and `.otf`, and the icon of the page is also looked for in `static/icons/`.
+- `sopro build` warns when it is not of the release the application uses.
+- `sopro dev` removes the service worker a build had left at the same address.
+  Chrome may take half a minute to do it.
+- `Form.SetError` shows the message of a field the form does not have without the name of the field before it.
+- The messages of a `Toaster` are shown over an open dialog.
+- The width of a `Dialog` or `Drawer` counts its border: 400 pixels are 400, and not 402.
+- `Card`, `Alert` and `FilterText` return types of their own. An `Alert` no longer has the methods `Variant` and `Size`: its variant is the first argument.
+- `chart.Series` has a field that is not exported: a literal without the names of its fields stops compiling. Use `chart.Of`.
+- An item of a `NavMenu` without an icon shows its first letter only in a collapsed sidebar, and a long name takes two lines.
+- `Gap` of `admin.Content` stacks what is in it.
+- A part of the page with its own scheme has the theme `SetThemes` gave to that scheme. `SetThemes` leaves out a color the document already has, so that its shades do not move.
+- A `ToolbarRow` with nothing but a `SelectionBar` is always there, and says that none is selected: the rows no longer move when the first one is.
+- A `FormDialog` hangs from the top of the window, and in a dialog the message of a field keeps its room once shown: what is below no longer moves while the user corrects it.
+- The list of a `Combobox` in a dialog leaves the buttons at the bottom in reach. A second press on a `MultiSelect` puts its list away.
+- The messages of a `Toaster` are not over the buttons of an open drawer.
+- A collapsed sidebar shown whole over the page has a line on the side of the content.
+
+### Fixed
+
+- `dom.CopyText` works in a page over plain HTTP.
+- `sopro build -precompress` leaves hidden files alone.
+- `FilterText` with an icon no longer grows in height inside a `VBox`.
+- In Safari an installed application at times never learned that it was ready to work without a network, because the page waited for a registration that Safari did not answer before speaking to its service worker.
+
 ## v0.4.6 — 2026-12-27
 
 A page for each component, with what it can do, and the shared styles brought back in line with the design boards.

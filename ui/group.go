@@ -168,6 +168,7 @@ type CheckGroupEl struct {
 	fieldBase[*CheckGroupEl]
 	f       *Field[[]string]
 	options []Option
+	follow  *followed
 	inline  bool
 }
 
@@ -177,6 +178,14 @@ type CheckGroupEl struct {
 func CheckboxGroup(f *Field[[]string], options ...Option) *CheckGroupEl {
 	g := &CheckGroupEl{f: f, options: options}
 	g.self = g
+	return g
+}
+
+// OptionsOf makes the options follow a value, in the place of those given
+// at construction. What is checked and is not among the options stays in the
+// field until the user changes one of them.
+func (g *CheckGroupEl) OptionsOf(options reactive.Value[[]Option]) *CheckGroupEl {
+	g.follow = followOptions(options)
 	return g
 }
 
@@ -196,24 +205,26 @@ func (g *CheckGroupEl) Mount(ctx *core.Context) dom.Node {
 		}
 		return "false"
 	}, f.shown)
-	group := html.El("fieldset", html.El("legend", g.labelParts()...).Class("sopro-label")).
+	group := html.El("fieldset", g.legend()).
 		Class("sopro-radio-group").Attr("aria-describedby", described).
 		On("focusout", func(dom.Event) { f.Touch() })
 	if g.inline {
 		group.Class("sopro-radio-group--inline")
 	}
-	for _, a := range g.attrs {
-		group.Attr(a[0], a[1])
-	}
+	g.dress(group)
 	var control html.Ref
-	for i, o := range g.options {
+	g.addOptions(group, &control, g.options, g.follow, nil, func(o Option) *html.Element {
 		box := html.Input("checkbox").Class("sopro-checkbox").Attr("value", o.Value).
 			Attr("aria-describedby", id+"-error").BindAttr("aria-invalid", invalid).
 			On("change", func(e dom.Event) {
 				// Rebuilt in the order of the options, whatever the order of the clicks.
 				had := f.Get()
 				next := make([]string, 0, len(had)+1)
-				for _, opt := range g.options {
+				options := g.options
+				if g.follow != nil {
+					options = g.follow.options.Get()
+				}
+				for _, opt := range options {
 					on := opt.Value == o.Value && e.Checked() || opt.Value != o.Value && holds(had, opt.Value)
 					if on {
 						next = append(next, opt.Value)
@@ -231,14 +242,11 @@ func (g *CheckGroupEl) Mount(ctx *core.Context) dom.Node {
 		if g.disabled != nil {
 			box.BindBoolProp("disabled", g.disabled)
 		}
-		if i == 0 {
-			box.Ref(&control)
-		}
-		group.Add(html.Label(box, html.Span(html.Text(o.Label))).Class("sopro-check"))
-	}
+		return box
+	})
 	attach(ctx, f, &control, g.disabled)
 	return html.Div(group, help,
-		html.P(html.TextOf(f.shown)).ID(id+"-error").Class("sopro-field-error").Attr("aria-live", "polite"),
+		errorLine(id+"-error", f.shown),
 	).Class("sopro-field").Class(g.classes...).Mount(ctx)
 }
 

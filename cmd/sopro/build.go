@@ -175,6 +175,9 @@ func cmdBuild(args []string) error {
 	if err != nil {
 		return err
 	}
+	if !*quiet {
+		warnVersion(pkgDir)
+	}
 	var pwa *pwaConfig
 	switch *pwaMode {
 	case "auto":
@@ -314,6 +317,13 @@ func precompressDir(dir string) error {
 		fmt.Fprintln(os.Stderr, "sopro: brotli tool not found; writing .gz only")
 	}
 	return filepath.WalkDir(dir, func(p string, d iofs.DirEntry, err error) error {
+		if err == nil && p != dir && strings.HasPrefix(d.Name(), ".") {
+			// Not of the build: a .gitkeep, a .git, what an editor leaves.
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
 		if err != nil || d.IsDir() || strings.HasSuffix(p, ".gz") || strings.HasSuffix(p, ".br") {
 			return err
 		}

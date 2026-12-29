@@ -129,6 +129,12 @@ core.If(pwa.Update(), ui.Alert(ui.Info,
 				prop{"Supported()", "Whether the page has a service worker to count on."},
 			),
 		),
+		section("Always the newest build",
+			code(`
+pwa.AutoUpdate(func() bool { return !form.Dirty().Get() })`),
+			prose("A new build normally waits until every window of the application is closed. With `AutoUpdate`, called once when the application starts, it is used as soon as the function says that nothing would be lost, and the page loads again."),
+			prose("`sopro dev` writes no service worker, and removes the one a build served at the same address before had left there. Chrome may take half a minute to change them, because it waits for the old one to be idle."),
+		),
 		section("One build at a time",
 			prose("The worker keeps a build whole and apart from any other: a page reads the files of the build it started with and of no other, whatever was published since. That is what keeps a page from running the application of one build with the texts of another."),
 			list(

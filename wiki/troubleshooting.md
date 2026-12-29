@@ -23,9 +23,13 @@ Failures met in earlier sessions, with the cause and what worked.
 
 | Symptom | Cause and fix |
 |---|---|
+| A test that starts a command never ends when run in the background | A shell makes its background processes ignore an interrupt, and what they start inherits it. Use `Process.Kill`, not `os.Interrupt` |
 | "no result from chrome within 120 s" | Often a syntax error in the scenario, such as a repeated `const`. Join `harness.js` and the scenario and run `node --check` |
 | Safari hangs or times out | Screen locked, window covered or many tabs left open. Unlock, keep it in front, close the test tabs |
-| Safari `TestHomologation`, "a table at 768px" | Fails in every run since 2026-12-27, also on code that passed before. Guess, not proven: the window is not painted while the machine is in use |
+| Safari `TestHomologation`, "a table at 768px"; a drawer that stays outside the page; a sidebar that does not collapse; "no result" | The window is covered by the one in use. Measured on 2026-12-28: 72 frames a second in sight and 0 when covered. Leave the machine alone while Safari runs; the failure now says when the window was covered |
+| Safari `TestPWA`, "kept whole, as the page says" | Fixed in v0.4.7. In Safari `serviceWorker.register` at times never settles, and the page spoke to its worker only after it. Now it speaks at once (`bridge/bridge.js`) |
+| Safari `TestPWA`, "the scenario did not end within 110 s" | `await reg.update()` never settled after the scenario removed a page that was still registering its worker. It waits a second before removing one; 8 runs of 8 passed |
+| Safari fails where a wide page is expected, or never becomes a table at 768px | The tabs went to the window that was open, narrow or behind another. Since v0.4.7 each run opens a window of its own (`internal/browser`), which needs the permission to control Safari |
 | Safari stops after many navigations | It refuses more than 100 address changes in 30 seconds; the tests pause |
 | Focus checks fail in Firefox | Headless Firefox has no focus events; guard with `focusIsReal()` |
 | Contrast fails right after a color change | It was read during a transition; wait with `until` |

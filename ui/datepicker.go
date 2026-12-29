@@ -16,6 +16,7 @@ import (
 type DateLocale struct {
 	Months   [12]string
 	Weekdays [7]string // short names, Sunday first
+	DayNames [7]string // whole names, Sunday first
 	// FirstDay is the day the week starts on: 0 for Sunday, 1 for Monday.
 	FirstDay int
 	// Order is the order of the parts in the text control: "dmy", "mdy"

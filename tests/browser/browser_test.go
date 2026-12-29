@@ -21,8 +21,12 @@ import (
 	"embed"
 	"encoding/json"
 	"io"
+	"log"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"os/exec"
 	"path"
@@ -55,6 +59,7 @@ var packages = map[string]string{
 	"counter": "./examples/counter", "hello": "./examples/hello", "layout": "./examples/layout",
 	"admin": "./examples/admin", "crud": "./examples/crud", "site": "./docs/site",
 	"reference": "./examples/reference", "console": "./examples/console",
+	"platform": "./tests/browser/platform", "forms": "./tests/browser/forms", "display": "./tests/browser/display", "shell": "./tests/browser/shell", "panels": "./tests/browser/panels",
 	// Scenarios that are not the walk through an example: the findings of
 	// the audit of the identity, and the two that need a coarse pointer.
 	"homolog": "./docs/site", "touchsite": "./docs/site", "touchadmin": "./examples/admin",
@@ -71,6 +76,65 @@ func list(env, def string) []string {
 func TestExamples(t *testing.T) {
 	runExamples(t, list("SOPRO_EXAMPLES", "counter,hello,layout,admin,crud,site,reference,console"),
 		list("SOPRO_COMPILERS", "tinygo,go"), os.Getenv("SOPRO_BUILD_FLAGS"))
+}
+
+// TestPlatform checks what the client and the DOM layer do only in a
+// browser: see scenarios/platform.js.
+func TestPlatform(t *testing.T) {
+	runExamples(t, []string{"platform"}, list("SOPRO_COMPILERS", "tinygo,go"), os.Getenv("SOPRO_BUILD_FLAGS"))
+}
+
+// TestForms checks the dialogs and the fields whose behavior is the browser's:
+// see scenarios/forms.js.
+func TestForms(t *testing.T) {
+	runExamples(t, []string{"forms"}, list("SOPRO_COMPILERS", "tinygo,go"), os.Getenv("SOPRO_BUILD_FLAGS"))
+}
+
+// TestDisplay checks the measures and the keys of cards, lists and small
+// parts, on a wide and on a narrow window: see scenarios/display.js.
+func TestDisplay(t *testing.T) {
+	runExamples(t, []string{"display"}, list("SOPRO_COMPILERS", "tinygo,go"), os.Getenv("SOPRO_BUILD_FLAGS"))
+}
+
+// TestShell runs the frame of an administrative application and the rows,
+// logs and lists under a pointer and a scroll: see scenarios/shell.js.
+func TestShell(t *testing.T) {
+	runExamples(t, []string{"shell"}, list("SOPRO_COMPILERS", "tinygo,go"), os.Getenv("SOPRO_BUILD_FLAGS"))
+}
+
+// TestPanels checks what stays in reach and what does not move: a form in a
+// dialog, a list over its buttons, a drawer beside the page, a message, the
+// cards of a grid.
+func TestPanels(t *testing.T) {
+	runExamples(t, []string{"panels"}, list("SOPRO_COMPILERS", "tinygo,go"), os.Getenv("SOPRO_BUILD_FLAGS"))
+}
+
+// platformAPI is the server of the scenario of TestPlatform.
+func platformAPI() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/live", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-From") != "platform" || r.Header.Get("Accept") != "text/event-stream" {
+			http.Error(w, "without the headers of the client", http.StatusBadRequest)
+			return
+		}
+		if r.Header.Get("Last-Event-ID") == "7" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		for _, piece := range []string{": hello\r", "\nretry: 100\r\ndata: ol\xc3", "\xa1\r\n\r", "\nid: 7\nevent: tick\ndata: one\nda",
+			"ta:two\n\n", "data: after\n\ndata: cut before its end\n"} {
+			io.WriteString(w, piece)
+			w.(http.Flusher).Flush()
+			time.Sleep(30 * time.Millisecond)
+		}
+	})
+	mux.HandleFunc("POST /api/refused", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Left", "3")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		io.WriteString(w, `{"message":"invalid","errors":{"email":["already taken","and long"]}}`)
+	})
+	return mux
 }
 
 // TestSmallStack runs the deepest applications with less than the goroutine
@@ -137,7 +201,7 @@ func runExamples(t *testing.T, examples, compilers []string, flags string) {
 			for _, browser := range list("SOPRO_BROWSERS", "chrome") {
 				name := example + "-" + compiler + "-" + browser
 				t.Run(name, func(t *testing.T) {
-					res := runInBrowser(t, dist, script, browser, example == "reference")
+					res := runInBrowser(t, dist, script, browser, example)
 					if !res.OK {
 						t.Fatalf("browser reported failure: %s", res.Error)
 					}
@@ -330,6 +394,61 @@ func TestPWA(t *testing.T) {
 	served(t, "scenarios/pwa.js", append([]string{"-revision", "one"}, options...), host)
 }
 
+// TestDevRemovesTheWorker puts `sopro dev` at the address where a build with
+// a service worker was: see scenarios/devworker.js.
+func TestDevRemovesTheWorker(t *testing.T) {
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	command := filepath.Join(t.TempDir(), "sopro")
+	build := exec.Command("go", "build", "-o", command, "./cmd/sopro")
+	build.Dir = root
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	free, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := free.Addr().String()
+	free.Close()
+	dev := exec.Command(command, "dev", "-addr", addr, "./examples/hello")
+	dev.Dir = root
+	if err := dev.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		dev.Process.Kill() // a test in the background of a shell would ignore an interrupt
+		dev.Wait()
+	}()
+	for start := time.Now(); ; time.Sleep(200 * time.Millisecond) {
+		if res, err := http.Get("http://" + addr + "/"); err == nil {
+			res.Body.Close()
+			break
+		}
+		if time.Since(start) > 90*time.Second {
+			t.Fatal("sopro dev did not start")
+		}
+	}
+	served(t, "scenarios/devworker.js", []string{"-pwa", "auto", "-revision", "one"}, func(dist string) http.HandlerFunc {
+		var developing atomic.Bool
+		files := static.Handler(dist)
+		proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: addr})
+		proxy.ErrorLog = log.New(io.Discard, "", 0) // the page closes its connection
+		return func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case r.URL.Path == "/__mode":
+				developing.Store(true)
+			case developing.Load():
+				proxy.ServeHTTP(w, r)
+			default:
+				files.ServeHTTP(w, r)
+			}
+		}
+	})
+}
+
 // served builds the tutor with the given options, serves it with what
 // host returns and runs a scenario from a page of its own, outside the
 // application.
@@ -394,7 +513,7 @@ func served(t *testing.T, scenarioFile string, options []string, host func(dist 
 	}
 }
 
-func runInBrowser(t *testing.T, dist string, script []byte, browser string, secured bool) result {
+func runInBrowser(t *testing.T, dist string, script []byte, browser, example string) result {
 	t.Helper()
 	index, err := os.ReadFile(filepath.Join(dist, "index.html"))
 	if err != nil {
@@ -405,9 +524,12 @@ func runInBrowser(t *testing.T, dist string, script []byte, browser string, secu
 	results := make(chan result, 1)
 	var started atomic.Bool
 	files := static.Handler(dist)
-	backend := api.New() // the example API, with fresh data for every run
-	if secured {
+	var backend http.Handler = api.New() // the example API, with fresh data for every run
+	switch example {
+	case "reference":
 		backend = api.NewSecured()
+	case "platform":
+		backend = platformAPI()
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {

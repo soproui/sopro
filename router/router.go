@@ -100,6 +100,8 @@ type RouteDef struct {
 	// layers are the layouts a route is inside, the outermost first. New
 	// fills it in.
 	layers []layer
+	// remount are the parameters of the query the page is built again for.
+	remount []string
 }
 
 // layer is one layout around a route.
@@ -120,6 +122,16 @@ type layer struct {
 // path, slashes included: "/files/*path".
 func Route(pattern string, render func(Params) core.Component) RouteDef {
 	return RouteDef{pattern: pattern, segments: split(pattern), render: render}
+}
+
+// RemountOn builds the page again when one of these parameters of the query
+// changes, as it is when one of the path does. Without it a page stays
+// mounted when only the query changes, and follows it with Router.Query.
+//
+//	router.Route("/dns", dnsPage).RemountOn("zone")
+func (d RouteDef) RemountOn(names ...string) RouteDef {
+	d.remount = append(append([]string(nil), d.remount...), names...)
+	return d
 }
 
 // Redirect sends a path pattern to another URL, replacing the history entry.
@@ -470,7 +482,8 @@ func (r *Router) Outlet() core.Component { return r.outlet(0) }
 func (r *Router) outlet(depth int) core.Component {
 	return core.Func(func(ctx *core.Context) core.Component {
 		key := reactive.NewComputed(ctx.Scope(), func() string {
-			path := r.location.Get().Path
+			at := r.location.Get()
+			path := at.Path
 			route, values := r.find(path)
 			switch {
 			case route == nil:
@@ -479,7 +492,11 @@ func (r *Router) outlet(depth int) core.Component {
 				l := route.layers[depth]
 				return "\x01" + string(rune(l.id)) + "\x00" + strings.Join(values[:l.params], "\x00")
 			}
-			return route.pattern + "\x00" + strings.Join(values, "\x00")
+			key := route.pattern + "\x00" + strings.Join(values, "\x00")
+			for _, name := range route.remount {
+				key += "\x00" + QueryValue(at.Query, name)
+			}
+			return key
 		}, r.location)
 		return core.Switch[string](key, func(string) core.Component {
 			loc := r.location.Get()

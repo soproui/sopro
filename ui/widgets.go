@@ -23,6 +23,11 @@ func Heading(s string) *Label {
 	return &Label{el: html.H2(html.Text(s)).Class("sopro-heading"), heading: true}
 }
 
+// HeadingOf returns a level 2 heading whose text changes; see Label.Level.
+func HeadingOf(s reactive.Value[string]) *Label {
+	return &Label{el: html.H2(html.TextOf(s)).Class("sopro-heading"), heading: true}
+}
+
 // Printable lists the types TextValue can show without a format function.
 type Printable interface {
 	string | bool | int | int8 | int16 | int32 | int64 | uint | uint8 | uint16 | uint32 | uint64
@@ -83,6 +88,10 @@ func (l *Label) Bold() *Label { return l.Class("sopro-bold") }
 // Muted renders the text in the secondary text color.
 func (l *Label) Muted() *Label { return l.Class("sopro-muted") }
 
+// Caption renders the text a size smaller, for what helps to read something
+// else: a unit, a time, a note under a value.
+func (l *Label) Caption() *Label { return l.Class("sopro-caption") }
+
 // Level sets the heading level (1 to 6) of a Heading. It does not change
 // other labels.
 func (l *Label) Level(n int) *Label {
@@ -91,6 +100,16 @@ func (l *Label) Level(n int) *Label {
 	}
 	if l.heading {
 		l.el.As("h" + strconv.Itoa(n))
+	}
+	return l
+}
+
+// Size gives a Heading the size of another level, 1 to 6, without changing
+// what it is: a level 2 as small as a level 4. It does not change other
+// labels.
+func (l *Label) Size(level int) *Label {
+	if l.heading {
+		l.Class("sopro-heading--" + strconv.Itoa(min(max(level, 1), 6)))
 	}
 	return l
 }
@@ -126,18 +145,20 @@ const (
 // ButtonEl is the result of Button, IconButton and MenuItem.
 type ButtonEl struct {
 	el   *html.Element
-	base string // CSS class that variants and sizes derive from
+	base string                 // CSS class that variants and sizes derive from
+	icon bool                   // it has no text
+	off  []reactive.Value[bool] // the values of Disabled and Busy
 }
 
 // Button returns a button with a text label.
 func Button(label string) *ButtonEl {
-	return &ButtonEl{html.Button(html.Text(label)).Class("sopro-btn"), "sopro-btn"}
+	return &ButtonEl{el: html.Button(html.Text(label)).Class("sopro-btn"), base: "sopro-btn"}
 }
 
 // IconButton returns a square button that shows only an icon. It has no
 // visible text, so Label is required for it to be accessible.
 func IconButton(icon Component) *ButtonEl {
-	return &ButtonEl{html.Button(icon).Class("sopro-btn", "sopro-btn--icon"), "sopro-btn"}
+	return &ButtonEl{el: html.Button(icon).Class("sopro-btn", "sopro-btn--icon"), base: "sopro-btn", icon: true}
 }
 
 // Mount implements Component.
@@ -152,9 +173,53 @@ func (b *ButtonEl) Element() *html.Element { return b.el }
 // touch or keyboard.
 func (b *ButtonEl) OnClick(handler func()) *ButtonEl { b.el.OnClick(handler); return b }
 
-// Disabled disables the button while v is true.
+// Disabled disables the button while v is true. Called more than once, or
+// with Busy, any of the values disables it.
 func (b *ButtonEl) Disabled(v reactive.Value[bool]) *ButtonEl {
-	b.el.BindBoolProp("disabled", v)
+	b.off = append(b.off, v)
+	if len(b.off) == 1 {
+		b.el.Use(func(ctx *core.Context, n dom.Node) {
+			sources := make([]reactive.Source, len(b.off))
+			for i, v := range b.off {
+				sources[i] = v
+			}
+			reactive.NewEffect(ctx.Scope(), func() {
+				off := false
+				for _, v := range b.off {
+					off = off || v.Get()
+				}
+				n.SetBoolProp("disabled", off)
+			}, sources...)
+		})
+	}
+	return b
+}
+
+// Busy shows, while v is true, that what the button does is being done: a
+// spinner before the label, or in the place of its icon, and the button
+// disabled, so that it is not asked for twice.
+func (b *ButtonEl) Busy(v reactive.Value[bool]) *ButtonEl {
+	// Always there and hidden by the stylesheet: every button carries the
+	// code of its methods, and core.If would weigh in all applications.
+	b.el.Prepend(html.Span().Class("sopro-spinner", "sopro-spinner--sm").Attr("aria-hidden", "true")).
+		BindAttrWhen("aria-busy", "true", v)
+	return b.Disabled(v)
+}
+
+// LabelOf makes the text of the button follow a value: "Start", "Stop". On
+// an IconButton it is the accessible name and the tooltip that follow it.
+func (b *ButtonEl) LabelOf(text reactive.Value[string]) *ButtonEl {
+	if b.icon {
+		b.el.BindAttr("aria-label", text).BindAttr("title", text)
+		return b
+	}
+	b.el.Use(func(ctx *core.Context, n dom.Node) {
+		ctx.OnMount(func() {
+			inside := n.ChildNodes()
+			label := inside[len(inside)-1] // what comes with it is put before
+			reactive.NewEffect(ctx.Scope(), func() { label.SetText(text.Get()) }, text)
+		})
+	})
 	return b
 }
 
@@ -170,8 +235,27 @@ func (b *ButtonEl) Size(s Size) *ButtonEl { return b.Class(b.base + "--" + strin
 // safer one weighs more.
 func (b *ButtonEl) Outlined() *ButtonEl { return b.Class(b.base + "--outlined") }
 
+// Tone gives the text and the icon the color of a variant and leaves the
+// shape alone: with Variant(Ghost), a discreet action that still says it
+// destroys.
+func (b *ButtonEl) Tone(v Variant) *ButtonEl { return b.Class("sopro-btn--tone-" + string(v)) }
+
+// Block makes the button as wide as its container.
+func (b *ButtonEl) Block() *ButtonEl { return b.Class("sopro-btn--block") }
+
+// AlignStart puts the content at the start of the button instead of its
+// middle, which shows when it is wider than its text.
+func (b *ButtonEl) AlignStart() *ButtonEl { return b.Class("sopro-btn--start") }
+
 // Icon shows an icon before the label.
 func (b *ButtonEl) Icon(icon Component) *ButtonEl { b.el.Prepend(icon); return b }
+
+// IconBelow leaves only the icon of the button on viewports narrower than
+// bp, where a toolbar has no room for words. The text stays for assistive
+// technology. The button needs an Icon.
+func (b *ButtonEl) IconBelow(bp Breakpoint) *ButtonEl {
+	return b.Class("sopro-btn--bare-" + bp.name())
+}
 
 // Label sets the accessible name, also shown as a tooltip. Use it on icon
 // buttons, whose content is not text.
@@ -192,8 +276,8 @@ func (b *ButtonEl) Class(names ...string) *ButtonEl { b.el.Class(names...); retu
 // Attr sets an attribute.
 func (b *ButtonEl) Attr(name, value string) *ButtonEl { b.el.Attr(name, value); return b }
 
-// Widget is a simple styled element: the result of Divider, Alert, Spinner
-// and Dot.
+// Widget is a simple styled element: the result of Divider, Spinner and
+// Dot.
 type Widget struct {
 	el   *html.Element
 	base string
@@ -271,16 +355,50 @@ func Divider() *Widget {
 	return &Widget{html.El("hr").Class("sopro-divider"), "sopro-divider"}
 }
 
+// AlertEl is the result of Alert.
+type AlertEl struct{ el *html.Element }
+
 // Alert returns a message box. Danger and Warning alerts are announced
 // immediately by screen readers; the others are announced politely.
-func Alert(v Variant, children ...Component) *Widget {
+func Alert(v Variant, children ...Component) *AlertEl {
 	role := "status"
 	if v == Danger || v == Warning {
 		role = "alert"
 	}
 	el := html.Div(children...).Class("sopro-alert", "sopro-alert--"+string(v)).Attr("role", role)
-	return &Widget{el, "sopro-alert"}
+	return &AlertEl{el}
 }
+
+// Title shows a line in bold, of the color of the alert, over its text.
+func (a *AlertEl) Title(text string) *AlertEl { return a.titled(html.Text(text)) }
+
+// TitleOf is Title with a text that changes.
+func (a *AlertEl) TitleOf(text reactive.Value[string]) *AlertEl { return a.titled(html.TextOf(text)) }
+
+func (a *AlertEl) titled(text Component) *AlertEl {
+	a.el.Prepend(html.Div(text).Class("sopro-alert-title"))
+	return a
+}
+
+// Icon shows an icon before the text.
+func (a *AlertEl) Icon(icon Component) *AlertEl {
+	a.el.Class("sopro-alert--icon").Add(html.Span(icon).Class("sopro-alert-mark"))
+	return a
+}
+
+// Class adds CSS classes.
+func (a *AlertEl) Class(names ...string) *AlertEl { a.el.Class(names...); return a }
+
+// Attr sets an attribute.
+func (a *AlertEl) Attr(name, value string) *AlertEl { a.el.Attr(name, value); return a }
+
+// Element returns the underlying element, as an escape hatch.
+func (a *AlertEl) Element() *html.Element { return a.el }
+
+// Mount implements Component.
+//
+//go:noinline
+func (a *AlertEl) Mount(ctx *core.Context) dom.Node { return a.el.Mount(ctx) }
 
 // Spinner returns an indeterminate progress indicator. The label is what
 // screen readers announce, for example "Loading".
@@ -340,6 +458,19 @@ func (a *AvatarEl) Mount(ctx *core.Context) dom.Node { return a.el.Mount(ctx) }
 
 // Element returns the underlying element, as an escape hatch.
 func (a *AvatarEl) Element() *html.Element { return a.el }
+
+// Icon shows an icon in the place of the initials, for what is not a person:
+// a group, a server. The name is still what is announced.
+func (a *AvatarEl) Icon(icon Component) *AvatarEl {
+	a.el.Add(html.Span(icon).Class("sopro-avatar-icon"))
+	return a
+}
+
+// Square draws it with the corners of a control instead of round.
+func (a *AvatarEl) Square() *AvatarEl { return a.Class("sopro-avatar--square") }
+
+// Variant sets the color.
+func (a *AvatarEl) Variant(v Variant) *AvatarEl { return a.Class("sopro-avatar--" + string(v)) }
 
 // Size sets the scale.
 func (a *AvatarEl) Size(s Size) *AvatarEl { a.el.Class("sopro-avatar--" + string(s)); return a }

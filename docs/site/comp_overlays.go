@@ -85,6 +85,7 @@ ui.Dialog(open, "Ana Lima", ui.Text("The details of the customer.")).
 			example(dialogCloseLabel(), `
 ui.Dialog(open, "Compartilhar", ui.Text("Quem tiver o link pode ler.")).CloseLabel("Fechar")`),
 		),
+		dialogMore(),
 		dialogPlayground(),
 		section("Properties and methods",
 			api("Dialog DialogEl",
@@ -102,7 +103,7 @@ ui.Dialog(open, "Compartilhar", ui.Text("Quem tiver o link pode ler.")).CloseLab
 		),
 		section("Related components",
 			prose("Dialog, drawer, menu, popover and tooltip, built on what the browser provides, so focus and the keyboard behave as users expect."),
-			related("drawer", "dropdown", "popover", "tooltip"),
+			related("form-dialog", "drawer", "dropdown", "popover", "tooltip"),
 		),
 	)
 }
@@ -146,6 +147,8 @@ ui.Drawer(open, "Edit customer", form.View(save, fields...)).
 
 ui.Drawer(open, "Filters", filters).Start() // from the start edge`),
 		),
+		drawerDocked(),
+		drawerSticky(),
 		drawerPlayground(),
 		section("A header of its own",
 			example(
@@ -348,6 +351,7 @@ ui.Dropdown(icons.MoreVertical(),
 ).Label("Actions for the row").Class("row-actions")`),
 			prose("`Label` names the button for assistive technology. It is required when the trigger is only an icon."),
 		),
+		dropdownVariants(),
 		dropdownPlayground(),
 		section("Properties and methods",
 			api("Dropdown DropdownEl MenuItem",

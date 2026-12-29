@@ -15,8 +15,9 @@ code_paths:
   - ui/admin/styles/admin.css
 updated: 2026-12-27
 reviewed_sources:
-  - "ui/admin/styles/admin.css@587579b29db9"
-verified_at: 2026-12-27
+  - "ui/admin/styles/admin.css@01fae6cb3605"
+  - "ui/theme.go@9eb8a20b4c2d"
+verified_at: 2026-12-28
 ---
 
 # Geometry and density

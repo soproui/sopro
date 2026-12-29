@@ -38,6 +38,17 @@ type TreeEl struct {
 	load   func(*treeState)
 	follow func(*treeState, *core.Context)
 	menu   func(tree core.Component, ref *html.Ref) core.Component
+	// again draws the tree of each value of a TreeOf, and past is what one
+	// of them leaves to the next.
+	again func(ctx *core.Context) dom.Node
+	past  *treePast
+}
+
+type treePast struct {
+	open    map[string]bool
+	at      string // the item in the Tab order
+	focused bool   // the user was in the tree
+	now     *treeState
 }
 
 // Tree returns a hierarchy of items that expand and collapse: folders,
@@ -48,6 +59,69 @@ type TreeEl struct {
 // to its first child, the left arrow collapses it or goes to its parent,
 // Home and End go to the ends, and Enter or Space selects.
 func Tree(nodes ...TreeNode) *TreeEl { return &TreeEl{nodes: nodes} }
+
+// TreeOf is Tree with items that change. When they do, the items that were
+// open stay open, the selection stays, and the focus stays on its item when
+// that is still there. What Load had brought is asked for again.
+//
+// A signal of a list of nodes is made without an equality, which they do
+// not have: reactive.NewSignalFunc[[]ui.TreeNode](nil, nil).
+func TreeOf(nodes reactive.Value[[]TreeNode]) *TreeEl {
+	t := &TreeEl{}
+	t.again = func(ctx *core.Context) dom.Node {
+		one := *t
+		one.again, one.past = nil, &treePast{open: map[string]bool{}}
+		if one.selected == nil {
+			one.selected = reactive.NewSignal("")
+		}
+		reactive.NewEffect(ctx.Scope(), one.past.keep, nodes) // before the switch follows it
+		return core.SwitchFunc(nodes, func(a, b []TreeNode) bool { return false }, func(now []TreeNode) Component {
+			next := one
+			next.nodes = now
+			return &next
+		}).Mount(ctx)
+	}
+	return t
+}
+
+// remember starts s as the tree before it was, and keeps what it becomes
+// for the next.
+func (p *treePast) remember(s *treeState) {
+	own := s.startsOpen
+	s.startsOpen = func(n TreeNode) bool {
+		if open, ok := p.open[n.ID]; ok {
+			return open
+		}
+		return own(n)
+	}
+	p.now = s
+}
+
+// refocus puts the focus back on its item. It is called when the tree is
+// mounted, so that it runs after the items have said where they are.
+func (p *treePast) refocus(ctx *core.Context, s *treeState) {
+	ctx.OnMount(func() {
+		if p.focused && p.at == s.focus.Get() {
+			s.focusItem(p.at)
+		}
+	})
+}
+
+// keep takes from the tree on the page what the next one starts from. It
+// runs before that tree leaves: the focus goes with it.
+func (p *treePast) keep() {
+	s := p.now
+	if s == nil {
+		return
+	}
+	for id, open := range s.open {
+		p.open[id] = open.Get()
+	}
+	p.at = s.focus.Get()
+	root, ok := s.root.Node()
+	active, has := dom.ActiveElement()
+	p.focused = ok && has && root.Contains(active)
+}
 
 // Selected binds the ID of the selected item to s. Without it the tree
 // keeps the selection to itself.
@@ -328,6 +402,9 @@ func (s *treeState) key(e dom.Event) {
 //
 //go:noinline
 func (t *TreeEl) Mount(ctx *core.Context) dom.Node {
+	if t.again != nil {
+		return t.again(ctx)
+	}
 	s := &treeState{
 		nodes: t.nodes, selected: t.selected, activate: t.activate,
 		open: map[string]*reactive.Signal[bool]{}, kids: map[string][]TreeNode{},
@@ -338,6 +415,13 @@ func (t *TreeEl) Mount(ctx *core.Context) dom.Node {
 		s.selected = reactive.NewSignal("")
 	}
 	s.setOpen = func(id string, on bool) { s.open[id].Set(on) }
+	at := s.selected.Get()
+	if t.past != nil {
+		t.past.remember(s)
+		if t.past.at != "" {
+			at = t.past.at
+		}
+	}
 	if t.follow != nil {
 		t.follow(s, ctx)
 	}
@@ -354,7 +438,7 @@ func (t *TreeEl) Mount(ctx *core.Context) dom.Node {
 		start = s.nodes[0].ID
 	}
 	for _, id := range s.visible() {
-		if id == s.selected.Get() {
+		if id == at {
 			start = id
 		}
 	}
@@ -368,8 +452,13 @@ func (t *TreeEl) Mount(ctx *core.Context) dom.Node {
 	if t.label != "" {
 		root.Attr("aria-label", t.label)
 	}
+	var tree core.Component = root
 	if t.menu != nil {
-		return t.menu(root, &s.root).Mount(ctx)
+		tree = t.menu(root, &s.root)
 	}
-	return root.Mount(ctx)
+	n := tree.Mount(ctx)
+	if t.past != nil {
+		t.past.refocus(ctx, s)
+	}
+	return n
 }

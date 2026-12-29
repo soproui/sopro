@@ -11,10 +11,11 @@ code_paths:
   - tests/browser
   - tests/conventions
   - .github/workflows/ci.yml
-updated: 2026-12-27
+updated: 2026-12-28
 reviewed_sources:
-  - "tests/browser@8e990b91e998"
-verified_at: 2026-12-27
+  - ".github/workflows/ci.yml@8446423bae2b"
+  - "tests/browser@d81eaa3be2c6"
+verified_at: 2026-12-28
 ---
 
 # Testing
@@ -32,10 +33,16 @@ Behavior is tested natively on the in-memory DOM; what depends on layout, focus 
 | Browsers | `SOPRO_BROWSERS=chrome,firefox,safari go test -tags browser ./tests/browser -count=1 -timeout 3000s -v` |
 | Narrow run | add `SOPRO_COMPILERS=tinygo`, `SOPRO_EXAMPLES=site` or `-run TestExamples` |
 
-The full matrix in three browsers took about 13 minutes on 2026-12-27.
+The full matrix in three browsers took about 13 minutes on 2026-12-27. One process for each browser, at the same time, is faster: compile once with `go test -c` and run it with `SOPRO_BROWSERS` set to each. The CI job runs them one after the other and has 50 minutes; at 30 it was canceled during Firefox.
 
 ## Tests with a purpose of their own
 
+- `TestPlatform`: events of a server, the content of a file, a cookie and a copy, on `tests/browser/platform`, an application made only for it.
+- `TestForms`: the focus, Escape, what is over what and the docked drawer, on `tests/browser/forms`. Events that it sends to the application go to `document.documentElement`, which is `dom.Root()`.
+- `TestDisplay`: cards, lists and small parts at 1100, 900 and 360px, on `tests/browser/display`.
+- `TestShell`: the sidebar under the pointer, the bottom navigation, the line of the app bar, rows, the log read whole and the pages of a `Combobox`, on `tests/browser/shell`.
+- `TestPanels`: what stays in reach and what does not move, on `tests/browser/panels`: a form in a dialog while its messages come and go, a list over the buttons of a dialog, a sticky drawer with a message beside it, the cards of a grid.
+- `TestDevRemovesTheWorker`: a build with a service worker and then `sopro dev` at the same address. The worker that leaves loads the page of the scenario again too, so the scenario keeps in the session where it was.
 - `TestSmallStack`: the reference application with 80 KB of stack, a quarter of the build; the tutor with 112 KB since v0.4.6. `TestHomologation`: every tutor page at 320px. `TestTouch`: a coarse pointer in Chrome.
 - The `console` example has its own scenario and a budget of 500 KB in `scripts/check-budgets.sh`.
 - The dispatch frame grows with each component type the tutor links, so `TestSmallStack` can fail after a new component: [[troubleshooting]].
@@ -44,6 +51,11 @@ The full matrix in three browsers took about 13 minutes on 2026-12-27.
 
 ## Traps
 
+- The fake DOM treats an element that left the page as still focused, and lays nothing out. A test of focus also asks if the page contains the element, and what depends on the browser goes to a browser scenario.
+- `TestPWA` builds the tutor more than once: a change of CSS between the builds makes it fail. Two runs of Safari at the same time make both end with no result.
+- In `TestPWA` the scenario may start listening after the worker has answered, when all comes from the cache; it reads what the page shows instead.
+- `sopro` carries the styles of the packages inside it: after a change of CSS, build the command again and restart `sopro dev`, or the page has the new Go with the old styles.
+- An example added to a page of the tutor can break the tutor scenario when it counts what is on the page: look for the first one, not for all.
 - Do not edit Go, CSS, JavaScript or tests while a browser run is going on.
 - Safari needs the screen unlocked and its window painted; see [[troubleshooting]].
 - A failure that repeats is a failure. One that passes when repeated has so far been timing, mostly in Safari; say so in the report.

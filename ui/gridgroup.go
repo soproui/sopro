@@ -12,7 +12,7 @@ import (
 )
 
 // rowGroups is what GroupRows keeps in a grid.
-type rowGroups[T comparable] struct {
+type rowGroups[T any] struct {
 	by     *reactive.Signal[string]
 	values map[string]func(T) string
 	totals func(rows []T) ColumnParts
@@ -69,7 +69,7 @@ const (
 
 // groupItem is one thing in the body of a grouped grid: a row, the title of
 // a group or the totals of a group.
-type groupItem[T comparable] struct {
+type groupItem[T any] struct {
 	kind  uint8
 	row   T
 	level int
@@ -152,7 +152,7 @@ func (s *rowGroups[T]) gather(rows []T) []groupItem[T] {
 // The rows grouped are the ones the grid was given: with pages, those of
 // the page. Groups come in the order of their first rows. It is not for a
 // grid with VirtualRows.
-func GroupRows[T comparable, K comparable](g *GridEl[T, K], by *reactive.Signal[string], values map[string]func(T) string) *GridEl[T, K] {
+func GroupRows[T any, K comparable](g *GridEl[T, K], by *reactive.Signal[string], values map[string]func(T) string) *GridEl[T, K] {
 	if by == nil {
 		by = reactive.NewSignal("")
 	}
@@ -194,7 +194,7 @@ func GroupRows[T comparable, K comparable](g *GridEl[T, K], by *reactive.Signal[
 // what each column shows, by the ID of the column, given the rows of one
 // group. The row stays in view while the group is closed. It is for a grid
 // with GroupRows.
-func GroupTotals[T comparable, K comparable](g *GridEl[T, K], totals func(rows []T) ColumnParts) *GridEl[T, K] {
+func GroupTotals[T any, K comparable](g *GridEl[T, K], totals func(rows []T) ColumnParts) *GridEl[T, K] {
 	g.groupTotals = totals // for a GroupRows that comes after
 	if g.groups != nil {
 		g.groups.totals = totals
@@ -204,7 +204,7 @@ func GroupTotals[T comparable, K comparable](g *GridEl[T, K], totals func(rows [
 
 // groupPanel is the band over the titles: what the rows are grouped by, or
 // the invitation to group them.
-func groupPanel[T comparable](s *rowGroups[T], title func(id string) string) Component {
+func groupPanel[T any](s *rowGroups[T], title func(id string) string) Component {
 	return html.Div(core.Switch[string](s.by, func(string) Component {
 		ids := s.ids()
 		if len(ids) == 0 {
@@ -225,7 +225,7 @@ func groupPanel[T comparable](s *rowGroups[T], title func(id string) string) Com
 }
 
 // groupDrag makes a title something that is dragged to the band.
-func groupDrag[T comparable](s *rowGroups[T], ctx *core.Context, th *html.Element, id string) {
+func groupDrag[T any](s *rowGroups[T], ctx *core.Context, th *html.Element, id string) {
 	var (
 		release  []func()
 		dragging bool
@@ -292,12 +292,12 @@ func groupDrag[T comparable](s *rowGroups[T], ctx *core.Context, th *html.Elemen
 }
 
 // groupBody adds to the table its rows under the titles of their groups.
-func groupBody[T comparable, K comparable](g *GridEl[T, K], s *rowGroups[T], ctx *core.Context, table *html.Element, cols []gridCol[T], role func(*html.Element, string) *html.Element, title func(id string) string) {
+func groupBody[T any, K comparable](g *GridEl[T, K], s *rowGroups[T], ctx *core.Context, table *html.Element, cols []gridCol[T], role func(*html.Element, string) *html.Element, title func(id string) string) {
 	sc := ctx.Scope()
 	items := reactive.NewComputedFunc(sc, func() []groupItem[T] { return s.gather(g.rows.Get()) },
 		func(a, b []groupItem[T]) bool { return false }, g.rows, s.turned)
 	span := strconv.Itoa(len(cols))
-	table.Add(core.For(items, func(it groupItem[T]) groupKey[K] {
+	table.Add(core.ForFunc(items, func(it groupItem[T]) groupKey[K] {
 		switch it.kind {
 		case groupHead:
 			return groupKey[K]{kind: groupHead, path: it.path, stamp: it.count}
@@ -305,6 +305,9 @@ func groupBody[T comparable, K comparable](g *GridEl[T, K], s *rowGroups[T], ctx
 			return groupKey[K]{kind: groupFoot, path: it.path, stamp: it.round}
 		}
 		return groupKey[K]{key: g.key(it.row)}
+	}, func(a, b groupItem[T]) bool {
+		return a.kind == b.kind && a.level == b.level && a.path == b.path && a.id == b.id &&
+			a.text == b.text && a.count == b.count && a.round == b.round && g.same(a.row, b.row)
 	}, func(it groupItem[T]) Component {
 		level := strconv.Itoa(it.level)
 		switch it.kind {

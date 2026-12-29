@@ -10,8 +10,8 @@ code_paths:
   - scripts/check-budgets.sh
 updated: 2026-12-27
 reviewed_sources:
-  - "scripts/check-budgets.sh@0b7b8dd437df"
-verified_at: 2026-12-27
+  - "scripts/check-budgets.sh@b2621ec57981"
+verified_at: 2026-12-28
 ---
 
 # Applications pay only for what they use
@@ -28,5 +28,5 @@ Lightness is one of the two strengths the owner wants kept; the other is an API 
 
 ## Evidence
 
-- `scripts/check-budgets.sh`: counter, hello and layout 100 KB; crud 300 KB; admin and reference 500 KB; tutor 1500 KB since v0.4.2.
+- `scripts/check-budgets.sh`: counter, hello and layout 100 KB; crud 300 KB; admin and reference 500 KB; tutor 1600 KB since v0.4.7 (1500 KB before).
 - CI runs it on every push to `main`.

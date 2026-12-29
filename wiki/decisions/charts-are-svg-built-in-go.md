@@ -8,6 +8,9 @@ aliases:
 code_paths:
   - ui/chart
 updated: 2026-12-27
+reviewed_sources:
+  - "ui/chart@6cb9e8e82739"
+verified_at: 2026-12-28
 ---
 
 # Charts are SVG built in Go

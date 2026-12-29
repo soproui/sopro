@@ -370,7 +370,9 @@ func formResetSection() ui.Component {
 			`
 clean := reactive.NewComputed(scope, func() bool { return !form.Dirty().Get() }, form.Dirty())
 
-ui.Button("Discard changes").Disabled(clean).OnClick(form.Reset)`),
+ui.Button("Discard changes").Disabled(clean).OnClick(form.Reset)
+
+form.ClearError() // only the message above the fields; the values stay`),
 	)
 }
 

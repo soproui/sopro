@@ -115,6 +115,12 @@ func (d *Decoder) literal(word string) bool {
 // it. Use it where a value may be either a text or a group of values.
 func (d *Decoder) IsObject() bool { return d.peek() == '{' }
 
+// IsArray reports whether the next value is an array, without reading it.
+func (d *Decoder) IsArray() bool { return d.peek() == '[' }
+
+// IsString reports whether the next value is a text, without reading it.
+func (d *Decoder) IsString() bool { return d.peek() == '"' }
+
 // Null consumes a null value if one is next and reports whether it did. Use
 // it before reading an optional value.
 func (d *Decoder) Null() bool { return d.literal("null") }

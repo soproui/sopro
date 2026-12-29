@@ -89,8 +89,10 @@ ui.MenuItem("Delete").Icon(icons.Trash()).Variant(ui.Danger).OnClick(remove)`),
 					ui.MenuItem("Cancel invoice").Disabled(reactive.NewSignal(true)).OnClick(pick("Cancel invoice")),
 				),
 			), `
-ui.MenuItem("Cancel invoice").Disabled(alreadyPaid).OnClick(cancel)`),
-			prose("`Disabled` follows a value. A disabled item does not run."),
+ui.MenuItem("Cancel invoice").Disabled(alreadyPaid).OnClick(cancel)
+
+ui.MenuItem("").LabelOf(startOrStop).Busy(working).OnClick(toggle)`),
+			prose("`Disabled` follows a value. A disabled item does not run. `Busy` disables it with a spinner, and `LabelOf` is for a text that changes."),
 		),
 		section("Sizes, outline and corners",
 			example(menuDemo(view,
@@ -102,8 +104,9 @@ ui.MenuItem("Cancel invoice").Disabled(alreadyPaid).OnClick(cancel)`),
 			), `
 ui.MenuItem("Small").Size(ui.Small)
 ui.MenuItem("Outlined").Variant(ui.Danger).Outlined()
+ui.MenuItem("Restore").Tone(ui.Danger).Block().AlignStart().IconBelow(ui.MD) // no effect either
 ui.MenuItem("Square corners").BorderRadius(0)`),
-			prose("An item is a button, so it has the methods of one. A menu draws every item at the same height, so `Size` and `Outlined` change nothing you can see here; `ui.Danger` is the variant a menu styles."),
+			prose("An item is a button, so it has the methods of one. A menu draws every item at the same height, so `Size`, `Outlined`, `Tone`, `Block`, `AlignStart` and `IconBelow` change nothing you can see here; `ui.Danger` is the variant a menu styles."),
 		),
 		section("Classes, attributes and names",
 			example(menuDemo(view,
@@ -138,9 +141,10 @@ ui.SubMenu("Send to",
     ui.MenuItem("Chat").OnClick(byChat),
 )`),
 		),
+		menuLabelled(),
 		menuPlayground(),
 		section("Properties and methods",
-			api("MenuItem MenuItemKeys MenuSeparator SubMenu ButtonEl"),
+			api("MenuItem MenuItemKeys MenuLabel MenuSeparator SubMenu ButtonEl"),
 		),
 		section("Events", events("ButtonEl")),
 		section("Keyboard and accessibility",

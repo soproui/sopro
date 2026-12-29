@@ -96,14 +96,36 @@ var iconsAll = []struct {
 	name string
 	draw func() core.Component
 }{
-	{"Bell", icons.Bell}, {"Book", icons.Book}, {"Calendar", icons.Calendar}, {"Chart", icons.Chart},
-	{"Check", icons.Check}, {"ChevronDown", icons.ChevronDown}, {"ChevronLeft", icons.ChevronLeft},
-	{"ChevronRight", icons.ChevronRight}, {"Clock", icons.Clock}, {"Close", icons.Close}, {"Code", icons.Code},
-	{"Copy", icons.Copy}, {"Download", icons.Download}, {"Drop", icons.Drop}, {"File", icons.File},
-	{"Filter", icons.Filter}, {"FirstPage", icons.FirstPage}, {"Folder", icons.Folder}, {"Grid", icons.Grid},
-	{"Home", icons.Home}, {"LastPage", icons.LastPage}, {"Menu", icons.Menu}, {"Moon", icons.Moon},
-	{"MoreVertical", icons.MoreVertical}, {"Pencil", icons.Pencil}, {"Plus", icons.Plus}, {"Search", icons.Search},
-	{"Sun", icons.Sun}, {"Trash", icons.Trash}, {"User", icons.User}, {"Users", icons.Users}, {"Wallet", icons.Wallet},
+	{"Activity", icons.Activity}, {"Archive", icons.Archive}, {"ArrowDown", icons.ArrowDown},
+	{"ArrowLeft", icons.ArrowLeft}, {"ArrowRight", icons.ArrowRight}, {"ArrowUp", icons.ArrowUp}, {"Ban", icons.Ban},
+	{"Bell", icons.Bell}, {"Bolt", icons.Bolt}, {"Book", icons.Book}, {"Bookmark", icons.Bookmark},
+	{"Briefcase", icons.Briefcase}, {"Building", icons.Building}, {"Calendar", icons.Calendar},
+	{"Camera", icons.Camera}, {"Cart", icons.Cart}, {"Chart", icons.Chart}, {"Check", icons.Check},
+	{"CheckCircle", icons.CheckCircle}, {"ChevronDown", icons.ChevronDown}, {"ChevronLeft", icons.ChevronLeft},
+	{"ChevronRight", icons.ChevronRight}, {"ChevronUp", icons.ChevronUp}, {"Clock", icons.Clock},
+	{"Close", icons.Close}, {"CloseCircle", icons.CloseCircle}, {"Cloud", icons.Cloud}, {"Code", icons.Code},
+	{"Columns", icons.Columns}, {"Copy", icons.Copy}, {"CreditCard", icons.CreditCard}, {"Database", icons.Database},
+	{"Download", icons.Download}, {"Drop", icons.Drop}, {"ExternalLink", icons.ExternalLink}, {"Eye", icons.Eye},
+	{"EyeOff", icons.EyeOff}, {"File", icons.File}, {"FilePlus", icons.FilePlus}, {"Filter", icons.Filter},
+	{"FirstPage", icons.FirstPage}, {"Flag", icons.Flag}, {"Folder", icons.Folder}, {"FolderOpen", icons.FolderOpen},
+	{"FolderPlus", icons.FolderPlus}, {"Globe", icons.Globe}, {"Grid", icons.Grid}, {"HardDrive", icons.HardDrive},
+	{"Hash", icons.Hash}, {"Heart", icons.Heart}, {"Help", icons.Help}, {"Home", icons.Home}, {"Image", icons.Image},
+	{"Info", icons.Info}, {"Key", icons.Key}, {"LastPage", icons.LastPage}, {"Layers", icons.Layers},
+	{"Link", icons.Link}, {"List", icons.List}, {"Lock", icons.Lock}, {"LogIn", icons.LogIn}, {"LogOut", icons.LogOut},
+	{"Mail", icons.Mail}, {"MapPin", icons.MapPin}, {"Maximize", icons.Maximize}, {"Menu", icons.Menu},
+	{"Message", icons.Message}, {"Minus", icons.Minus}, {"Money", icons.Money}, {"Monitor", icons.Monitor},
+	{"Moon", icons.Moon}, {"MoreHorizontal", icons.MoreHorizontal}, {"MoreVertical", icons.MoreVertical},
+	{"Network", icons.Network}, {"Package", icons.Package}, {"Paperclip", icons.Paperclip}, {"Pause", icons.Pause},
+	{"Pencil", icons.Pencil}, {"Percent", icons.Percent}, {"Phone", icons.Phone}, {"Play", icons.Play},
+	{"Plus", icons.Plus}, {"Power", icons.Power}, {"Printer", icons.Printer}, {"Receipt", icons.Receipt},
+	{"Redo", icons.Redo}, {"Refresh", icons.Refresh}, {"Save", icons.Save}, {"Search", icons.Search},
+	{"Send", icons.Send}, {"Server", icons.Server}, {"Settings", icons.Settings}, {"Share", icons.Share},
+	{"Shield", icons.Shield}, {"ShieldCheck", icons.ShieldCheck}, {"Smartphone", icons.Smartphone},
+	{"Star", icons.Star}, {"Stop", icons.Stop}, {"Sun", icons.Sun}, {"Table", icons.Table}, {"Tag", icons.Tag},
+	{"Terminal", icons.Terminal}, {"Tool", icons.Tool}, {"Trash", icons.Trash}, {"Trend", icons.Trend},
+	{"Truck", icons.Truck}, {"Undo", icons.Undo}, {"Unlock", icons.Unlock}, {"Upload", icons.Upload},
+	{"User", icons.User}, {"UserPlus", icons.UserPlus}, {"Users", icons.Users}, {"Wallet", icons.Wallet},
+	{"Warning", icons.Warning}, {"Wifi", icons.Wifi},
 }
 
 // iconsSized draws an icon at a font size and in a color of the theme.
@@ -181,38 +203,121 @@ ui.HBox(icons.Bell(), ui.Text("Notifications")).Gap(8).Align(ui.AlignCenter)`, "
 		section("Every icon",
 			example(iconsGallery(),
 				imported(`
+icons.Activity()
+icons.Archive()
+icons.ArrowDown()
+icons.ArrowLeft()
+icons.ArrowRight()
+icons.ArrowUp()
+icons.Ban()
 icons.Bell()
+icons.Bolt()
 icons.Book()
+icons.Bookmark()
+icons.Briefcase()
+icons.Building()
 icons.Calendar()
+icons.Camera()
+icons.Cart()
 icons.Chart()
 icons.Check()
+icons.CheckCircle()
 icons.ChevronDown()
 icons.ChevronLeft()
 icons.ChevronRight()
+icons.ChevronUp()
 icons.Clock()
 icons.Close()
+icons.CloseCircle()
+icons.Cloud()
 icons.Code()
+icons.Columns()
 icons.Copy()
+icons.CreditCard()
+icons.Database()
 icons.Download()
 icons.Drop()
+icons.ExternalLink()
+icons.Eye()
+icons.EyeOff()
 icons.File()
+icons.FilePlus()
 icons.Filter()
 icons.FirstPage()
+icons.Flag()
 icons.Folder()
+icons.FolderOpen()
+icons.FolderPlus()
+icons.Globe()
 icons.Grid()
+icons.HardDrive()
+icons.Hash()
+icons.Heart()
+icons.Help()
 icons.Home()
+icons.Image()
+icons.Info()
+icons.Key()
 icons.LastPage()
+icons.Layers()
+icons.Link()
+icons.List()
+icons.Lock()
+icons.LogIn()
+icons.LogOut()
+icons.Mail()
+icons.MapPin()
+icons.Maximize()
 icons.Menu()
+icons.Message()
+icons.Minus()
+icons.Money()
+icons.Monitor()
 icons.Moon()
+icons.MoreHorizontal()
 icons.MoreVertical()
+icons.Network()
+icons.Package()
+icons.Paperclip()
+icons.Pause()
 icons.Pencil()
+icons.Percent()
+icons.Phone()
+icons.Play()
 icons.Plus()
+icons.Power()
+icons.Printer()
+icons.Receipt()
+icons.Redo()
+icons.Refresh()
+icons.Save()
 icons.Search()
+icons.Send()
+icons.Server()
+icons.Settings()
+icons.Share()
+icons.Shield()
+icons.ShieldCheck()
+icons.Smartphone()
+icons.Star()
+icons.Stop()
 icons.Sun()
+icons.Table()
+icons.Tag()
+icons.Terminal()
+icons.Tool()
 icons.Trash()
+icons.Trend()
+icons.Truck()
+icons.Undo()
+icons.Unlock()
+icons.Upload()
 icons.User()
+icons.UserPlus()
 icons.Users()
-icons.Wallet()`, "ui/icons")),
+icons.Wallet()
+icons.Warning()
+icons.Wifi()`, "ui/icons")),
 		),
 		section("Sizes",
 			example(

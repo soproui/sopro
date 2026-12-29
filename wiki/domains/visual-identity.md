@@ -16,8 +16,9 @@ code_paths:
 updated: 2026-12-27
 reviewed_sources:
   - "docs/design-system/implementation-progress.md@727390f31300"
-  - "ui/styles/ui.css@ab7913fd6fd4"
-verified_at: 2026-12-27
+  - "ui/styles/ui.css@ed96551e4ee5"
+  - "ui/theme.go@9eb8a20b4c2d"
+verified_at: 2026-12-28
 ---
 
 # Visual identity

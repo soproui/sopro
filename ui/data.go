@@ -31,9 +31,10 @@ type Column[T any] struct {
 }
 
 // TableEl is the result of Table.
-type TableEl[T comparable, K comparable] struct {
+type TableEl[T any, K comparable] struct {
 	rows    reactive.Value[[]T]
 	key     func(T) K
+	same    func(a, b T) bool
 	cols    []Column[T]
 	caption string
 	empty   Component
@@ -49,8 +50,17 @@ type TableEl[T comparable, K comparable] struct {
 // The table shows what it is given: paging, sorting and searching are done
 // by whoever provides rows, normally the server.
 func Table[T comparable, K comparable](rows reactive.Value[[]T], key func(T) K, cols ...Column[T]) *TableEl[T, K] {
-	return &TableEl[T, K]{rows: rows, key: key, cols: cols}
+	return TableFunc(rows, key, equal[T], cols...)
 }
+
+// TableFunc is Table for rows that cannot be compared with ==, such as a
+// struct with a slice in it: same tells whether a row is what it was, and
+// one that is not is drawn again.
+func TableFunc[T any, K comparable](rows reactive.Value[[]T], key func(T) K, same func(a, b T) bool, cols ...Column[T]) *TableEl[T, K] {
+	return &TableEl[T, K]{rows: rows, key: key, same: same, cols: cols}
+}
+
+func equal[T comparable](a, b T) bool { return a == b }
 
 // Caption sets the accessible name of the table. It is not shown.
 func (t *TableEl[T, K]) Caption(text string) *TableEl[T, K] { t.caption = text; return t }
@@ -93,7 +103,7 @@ func (t *TableEl[T, K]) Mount(ctx *core.Context) dom.Node {
 		head.Add(sortHeader(ctx.Scope(), th, col.Title, col.Sort, t.sort))
 	}
 
-	body := html.Tbody(core.For(t.rows, t.key, func(row T) Component {
+	body := html.Tbody(core.ForFunc(t.rows, t.key, t.same, func(row T) Component {
 		tr := html.Tr()
 		for _, col := range t.cols {
 			td := html.Td(col.Cell(row))

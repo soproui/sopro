@@ -67,6 +67,7 @@ ui.Button("Save changes").
 						".\n    OnClick(save)"
 				}),
 		),
+		buttonBare(),
 		section("Icon buttons and state",
 			example(
 				ui.HBox(
@@ -81,6 +82,8 @@ ui.IconButton(icons.Trash()).Label("Delete") // Label is the accessible name
 ui.Button("Save").Disabled(busy)             // busy is a reactive.Value[bool]`),
 			prose("An icon button has no text, so `Label` is required: it becomes the accessible name and the tooltip."),
 		),
+		buttonBusy(),
+		buttonTones(),
 		section("Outlined",
 			example(
 				ui.HBox(

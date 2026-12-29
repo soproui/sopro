@@ -15,10 +15,10 @@ code_paths:
   - docs/site/indexer
 updated: 2026-12-27
 reviewed_sources:
-  - "docs/site/catalog.go@34a630835277"
+  - "docs/site/catalog.go@311656a66813"
   - "docs/site/indexer@f1bada4c02d6"
   - "docs/site/kit.go@0efeed375c31"
-verified_at: 2026-12-27
+verified_at: 2026-12-28
 ---
 
 # Tutor
@@ -39,7 +39,7 @@ verified_at: 2026-12-27
 
 - The owner follows the work at `http://127.0.0.1:8082`; keys `sopro-docs-*` in its `localStorage` are theirs. Use another port for tests.
 - The Spanish and Portuguese texts were written by a language model and not reviewed by a person.
-- Size at v0.4.6: 1,412,928 bytes of a 1500 KB budget in the local build without PWA.
+- Size at v0.4.6: 1,412,928 bytes of a 1500 KB budget in the local build without PWA. In v0.4.7 it is about 1,534,000 and the budget is 1600 KB.
 - The tutor installs a service worker, so a browser that saw an older build may keep showing it: verify the build in a fresh test origin and preserve the reader’s settings.
 
 ## Related

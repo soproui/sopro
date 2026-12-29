@@ -172,6 +172,7 @@ func splashPage() ui.Component {
 		"What an application shows while it loads, written into the page by the build: there before any WebAssembly, in the language of the reader, with the real progress of the download.",
 		section("Asking for one",
 			prose("An application has a splash screen when a file named `splash.json` is beside its main package. `sopro build` reads it, writes the screen into the page and its styles into a file of their own; `sopro dev` does the same. Without the file, nothing is written and nothing is paid for."),
+			prose("The screen lasts as long as the application takes to arrive, and on your own machine that is too little to see. `sopro dev -load-time 4s` makes it arrive slowly, to look at the screen; a build has no such option."),
 			codeFile("splash.json", `{
   "variant": "circular",
   "title": "Acme Billing",

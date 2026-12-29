@@ -116,7 +116,7 @@ func TestFormValidationAndSubmit(t *testing.T) {
 	send(fieldErrors{"email": "Already in use", "quota": "exceeded"})
 	active, _ = dom.ActiveElement()
 	if form.Submitting().Get() || button.BoolProp("disabled") || errText(1) != "Already in use" ||
-		banner.HasAttr("hidden") || banner.Text() != "quota: exceeded" || !active.Equal(emailIn) {
+		banner.HasAttr("hidden") || banner.Text() != "exceeded" || !active.Equal(emailIn) {
 		t.Fatalf("server errors: field=%q banner=%q", errText(1), banner.Text())
 	}
 	typeIn(emailIn, "ana@example.org") // editing clears the server message

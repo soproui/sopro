@@ -30,11 +30,21 @@ func If(cond reactive.Value[bool], then, otherwise Component) Component {
 // outgoing content is unmounted and its resources released, and the new
 // content is mounted fresh at the same position. render may return nil.
 func Switch[T comparable](value reactive.Value[T], render func(T) Component) Component {
-	return &switchComponent[T]{value, render}
+	return SwitchFunc(value, equal[T], render)
 }
 
-type switchComponent[T comparable] struct {
+// SwitchFunc is Switch for a value that cannot be compared with ==, such as
+// a struct with a slice in it: same tells whether two values are the same,
+// and the content is replaced when they are not.
+func SwitchFunc[T any](value reactive.Value[T], same func(a, b T) bool, render func(T) Component) Component {
+	return &switchComponent[T]{value, same, render}
+}
+
+func equal[T comparable](a, b T) bool { return a == b }
+
+type switchComponent[T any] struct {
 	value  reactive.Value[T]
+	same   func(a, b T) bool
 	render func(T) Component
 }
 
@@ -62,7 +72,7 @@ func (c *switchComponent[T]) Mount(ctx *Context) dom.Node {
 	}
 	reactive.NewEffect(ctx.scope, settled(func() {
 		v := c.value.Get()
-		if mounted && v == last {
+		if mounted && c.same(v, last) {
 			return
 		}
 		mounted, last = true, v
@@ -122,12 +132,23 @@ func settled(fn func()) func() {
 // second is left out, and the console says so. Each item must render exactly one
 // node (an element), so it can be moved as a unit.
 func For[T comparable, K comparable](items reactive.Value[[]T], key func(T) K, render func(T) Component) Component {
-	return &forComponent[T, K]{items, key, render}
+	return ForFunc(items, key, equal[T], render)
 }
 
-type forComponent[T comparable, K comparable] struct {
+// ForFunc is For for items that cannot be compared with ==, such as a
+// struct with a slice in it: same tells whether an item is what it was, and
+// one that is not is rendered again. Comparing a version is enough when the
+// data has one:
+//
+//	core.ForFunc(groups, groupID, func(a, b Group) bool { return a.Version == b.Version }, groupRow)
+func ForFunc[T any, K comparable](items reactive.Value[[]T], key func(T) K, same func(a, b T) bool, render func(T) Component) Component {
+	return &forComponent[T, K]{items, key, same, render}
+}
+
+type forComponent[T any, K comparable] struct {
 	items  reactive.Value[[]T]
 	key    func(T) K
+	same   func(a, b T) bool
 	render func(T) Component
 }
 
@@ -181,7 +202,7 @@ func (c *forComponent[T, K]) Mount(ctx *Context) dom.Node {
 			switch {
 			case it == nil:
 				it = create(v) // placed below
-			case it.value != v:
+			case !c.same(it.value, v):
 				fresh := create(v)
 				parent.InsertBefore(fresh.node, it.node)
 				destroy(it)

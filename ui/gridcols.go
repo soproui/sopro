@@ -117,7 +117,7 @@ type colResize struct {
 // Until the first change the columns have the widths the browser gives
 // them. From then on every column has a width in pixels and the table is as
 // wide as their sum, which may be more or less than the space it has.
-func ResizeColumns[T comparable, K comparable](g *GridEl[T, K], widths *reactive.Signal[string]) *GridEl[T, K] {
+func ResizeColumns[T any, K comparable](g *GridEl[T, K], widths *reactive.Signal[string]) *GridEl[T, K] {
 	if widths == nil {
 		widths = reactive.NewSignal("")
 	}
@@ -278,7 +278,7 @@ type colOrder struct {
 // restore one. Columns it does not name come after the ones it names, in
 // the order they were declared, so "" is the declared order. nil is for a
 // grid that does not remember.
-func ReorderColumns[T comparable, K comparable](g *GridEl[T, K], order *reactive.Signal[string]) *GridEl[T, K] {
+func ReorderColumns[T any, K comparable](g *GridEl[T, K], order *reactive.Signal[string]) *GridEl[T, K] {
 	if order == nil {
 		order = reactive.NewSignal("")
 	}

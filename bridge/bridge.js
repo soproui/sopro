@@ -102,6 +102,90 @@
       .catch((error) => end(0, "", failed(error)));
     return () => { drop(); controller.abort(); };
   };
+  // @when soproEvents
+  // Server-sent events, read from a request so that it takes the headers
+  // any other does. tell("open"), tell("event", name, data, id),
+  // tell("retry", ms) and, once, tell("end", status, body, message).
+  globalThis.soproEvents = (url, options, tell) => {
+    const controller = new AbortController();
+    let live = true;
+    const say = (kind, a = "", b = "", c = "") => { if (live) tell(kind, String(a), String(b), String(c)); };
+    (async () => {
+      let status = 0, body = "", problem = "";
+      try {
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        status = response.status;
+        const stream = (response.headers.get("Content-Type") || "").startsWith("text/event-stream");
+        if (!response.ok || !stream || !response.body) {
+          body = await response.text();
+          if (response.ok && status !== 204) problem = "not an event stream";
+        } else {
+          say("open");
+          const reader = response.body.getReader(), decoder = new TextDecoder();
+          let rest = "", name = "", data = [], id = "";
+          const line = (text) => {
+            if (text === "") {
+              if (data.length) say("event", name || "message", data.join("\n"), id);
+              name = ""; data = [];
+              return;
+            }
+            const colon = text.indexOf(":");
+            if (colon === 0) return;
+            const field = colon < 0 ? text : text.slice(0, colon);
+            const value = colon < 0 ? "" : text.slice(colon + 1).replace(/^ /, "");
+            if (field === "event") name = value;
+            else if (field === "data") data.push(value);
+            else if (field === "id") id = value;
+            else if (field === "retry" && /^\d+$/.test(value)) say("retry", value);
+          };
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            rest += decoder.decode(value, { stream: true });
+            // A return at the end may be the first half of a line end.
+            const held = rest.endsWith("\r") ? "\r" : "";
+            const lines = rest.slice(0, rest.length - held.length).split(/\r\n|\n|\r/);
+            rest = lines.pop() + held;
+            for (const text of lines) line(text);
+          }
+        }
+      } catch (error) { problem = String((error && error.message) || error); }
+      const answer = live;
+      if (answer) say("end", status, body, problem);
+      live = false;
+    })();
+    return () => { live = false; controller.abort(); };
+  };
+  // @when soproRead
+  // The content of a file: its text in an encoding, or its bytes when there
+  // is none. A text that is not of the encoding is an error.
+  globalThis.soproRead = (file, encoding, done) => {
+    file.arrayBuffer().then((buffer) => {
+      if (!encoding) return done(new Uint8Array(buffer), null);
+      let decoder, text;
+      try { decoder = new TextDecoder(encoding, { fatal: true }); } catch (error) { return done(null, "unknown encoding " + encoding); }
+      try { text = decoder.decode(buffer); } catch (error) { return done(null, "encoding"); }
+      done(text, null);
+    }, (error) => done(null, String((error && error.message) || error)));
+  };
+  // @when soproCopy
+  // Copies in a page the browser does not call secure, such as one served
+  // over plain HTTP in a local network. The text is selected inside the
+  // open dialog, when there is one: nothing outside it can be.
+  globalThis.soproCopy = (text) => {
+    const back = document.activeElement;
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.readOnly = true;
+    area.setAttribute("aria-hidden", "true");
+    area.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+    ((back && back.closest("dialog[open]")) || document.body).append(area);
+    let ok = false;
+    try { area.focus({ preventScroll: true }); area.select(); ok = document.execCommand("copy"); } catch {}
+    area.remove();
+    if (back && back.focus) back.focus({ preventScroll: true });
+    return ok;
+  };
   // @when soproSave
   // A request whose answer goes to the user as a file. An answer outside 2xx
   // is given back as text, which is how an API says what went wrong.
@@ -151,6 +235,13 @@
     request.send(form);
     return () => { live = false; request.abort(); };
   };
+  // @when soproRaise
+  // Shows a popover over everything, a modal dialog included: what is shown
+  // last is on top.
+  globalThis.soproRaise = (n) => {
+    try { n.hidePopover(); } catch {}
+    try { n.showPopover(); } catch {}
+  };
   // @when soproAnchor
   // Shows floating next to anchor and keeps it there while the page
   // scrolls or resizes. placement is a side (top, bottom, start or end),
@@ -169,18 +260,31 @@
       const a = anchor ? anchor.getBoundingClientRect()
         : { left: px, right: px, top: py, bottom: py, width: 0, height: 0 };
       // data-fit makes a list as wide as the control it belongs to.
-      if (floating.dataset.fit !== undefined) floating.style.width = a.width + "px";
-      const w = floating.offsetWidth, h = floating.offsetHeight;
+      const fit = floating.dataset.fit !== undefined;
+      if (fit) {
+        floating.style.width = a.width + "px";
+        floating.style.maxHeight = "";
+      }
+      const w = floating.offsetWidth;
+      let h = floating.offsetHeight;
       const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
       const rtl = getComputedStyle(anchor || floating).direction === "rtl";
       let side = prefer;
       if (side === "start") side = rtl ? "right" : "left";
       if (side === "end") side = rtl ? "left" : "right";
       const vertical = side === "top" || side === "bottom";
-      const room = { top: a.top, bottom: vh - a.bottom, left: a.left, right: vw - a.right };
+      // Such a list leaves the buttons of its dialog in reach.
+      const dialog = fit && anchor && anchor.closest("dialog");
+      const foot = dialog && dialog.querySelector(".sopro-dialog-foot");
+      const floor = foot ? Math.min(vh, foot.getBoundingClientRect().top) : vh;
+      const room = { top: a.top, bottom: floor - a.bottom, left: a.left, right: vw - a.right };
       const need = vertical ? h + gap : w + gap;
       const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" }[side];
       if (room[side] < need && room[opposite] > room[side]) side = opposite;
+      if (fit && h > room[side] - gap - edge) {
+        floating.style.maxHeight = Math.max(120, room[side] - gap - edge) + "px";
+        h = floating.offsetHeight;
+      }
       // Along the side: centered, or from one edge of the anchor, and
       // from the other edge when that one leaves the viewport.
       // data-shift moves it past that edge, as the padding of a menu
@@ -448,6 +552,9 @@
     const register = (e) => {
       if (e.detail.state !== "ready") return;
       document.removeEventListener("sopro:boot", register);
+      // In Safari register may never answer. A page that has its worker
+      // does not wait for that to speak to it.
+      hello();
       workers.register(script.dataset.sw, { updateViaCache: "none" }).then(hello, () => {});
     };
     workers.addEventListener("controllerchange", hello);

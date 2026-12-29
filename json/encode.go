@@ -1,6 +1,9 @@
 package json
 
-import "strconv"
+import (
+	"slices"
+	"strconv"
+)
 
 // Marshaler is a type that writes itself to an Encoder.
 type Marshaler interface {
@@ -106,6 +109,17 @@ func (e *Encoder) Null() {
 func (e *Encoder) Value(v Marshaler) { v.EncodeJSON(e) }
 
 const hexDigits = "0123456789abcdef"
+
+// Keys returns the keys of a map in order, so that the same map is always
+// written the same way. The generated codecs use it.
+func Keys[K ~string, V any](m map[K]V) []K {
+	keys := make([]K, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
 
 func (e *Encoder) quote(s string) {
 	e.buf = append(e.buf, '"')

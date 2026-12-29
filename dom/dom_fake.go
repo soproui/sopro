@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
+	"unicode/utf8"
 )
 
 type nodeKind uint8
@@ -179,6 +181,17 @@ func (n Node) ToggleClass(name string, on bool) {
 		return
 	}
 	n.SetAttr("class", strings.Join(classes, " "))
+}
+
+// Style returns the value of an inline style property.
+func (n Node) Style(property string) string { return pairValue(n.p.styles, property) }
+
+// ComputedStyle returns the value set with SetComputed, or the inline one.
+func (n Node) ComputedStyle(property string) string {
+	if v := n.Style(property); v != "" {
+		return v
+	}
+	return computed[property]
 }
 
 // SetStyle sets one inline style property. An empty value removes it.
@@ -439,15 +452,29 @@ func (n Node) AnchorAt(x, y int, placement string) (release func()) {
 	return func() { n.RemoveAttr("data-side"); n.RemoveAttr("data-at") }
 }
 
+// Raise counts, in the attribute data-raised, how many times n was brought
+// over everything else.
+func (n Node) Raise() {
+	times, _ := strconv.Atoi(n.Attr("data-raised"))
+	n.SetAttr("data-raised", strconv.Itoa(times+1))
+}
+
 // ShowModal opens a <dialog> element as a modal and focuses its first
-// focusable descendant.
+// descendant with the attribute autofocus, or else the first focusable one.
 func (n Node) ShowModal() {
 	if n.p.has("open") {
 		return
 	}
 	n.SetAttr("open", "")
 	n.SetBoolProp("open", true)
-	if f := n.Focusables(); len(f) > 0 {
+	f := n.Focusables()
+	for _, o := range f {
+		if o.p.has("autofocus") {
+			o.Focus()
+			return
+		}
+	}
+	if len(f) > 0 {
 		f[0].Focus()
 	}
 }
@@ -467,6 +494,43 @@ var today = [3]int{2026, 1, 15}
 
 // Today returns the date set with SetToday (2026-01-15 by default).
 func Today() (year, month, day int) { return today[0], today[1], today[2] }
+
+var moment int64
+
+// Now returns the moment set with SetNow, or the current one.
+func Now() (unix int64) {
+	if moment != 0 {
+		return moment
+	}
+	return time.Now().Unix()
+}
+
+// LocalTime returns the date and the time of a moment in the time zone of
+// the test (time.Local).
+func LocalTime(unix int64) (year, month, day, hour, minute, second int) {
+	t := time.Unix(unix, 0)
+	return t.Year(), int(t.Month()), t.Day(), t.Hour(), t.Minute(), t.Second()
+}
+
+// ParseTime reads a date or a time as servers write them in JSON.
+func ParseTime(text string) (unix int64, ok bool) {
+	text = isoTime(text)
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05.999999999", "2006-01-02T15:04"} {
+		if t, err := time.ParseInLocation(layout, text, time.Local); err == nil {
+			return t.Unix(), true
+		}
+	}
+	return 0, false
+}
+
+var cookies string
+
+// Cookie returns the value of a cookie given to SetCookies.
+func Cookie(name string) (value string, ok bool) { return cookieIn(cookies, name) }
+
+// SetCookies sets what the browser gives as the cookies of the page, such
+// as "a=1; b=2". Reset forgets them.
+func SetCookies(all string) { cookies = all }
 
 // MatchMedia reports whether the media query matches; see SetMedia.
 func MatchMedia(query string) bool { return media[query] }
@@ -496,6 +560,7 @@ type Event struct {
 	TargetValue      string
 	TargetChecked    bool
 	Input            string // what InputType returns
+	IsComposing      bool   // what Composing returns
 	X, Y             int    // what Point returns
 	TargetFiles      []File // what Files returns
 	DefaultPrevented *bool  // set to true by PreventDefault when non-nil
@@ -533,6 +598,24 @@ func (e Event) Editable() bool {
 	return e.target != nil && (e.target.tag == "input" || e.target.tag == "textarea" || e.target.tag == "select")
 }
 
+// OnControl reports whether the event happened on, or inside, something the
+// user presses or types in.
+func (e Event) OnControl() bool {
+	for n := e.target; n != nil; n = n.parent {
+		switch n.tag {
+		case "a", "button", "input", "select", "textarea", "label", "summary":
+			return true
+		}
+		if role := n.attr("role"); role == "button" || role == "menu" {
+			return true
+		}
+	}
+	return false
+}
+
+// TextSelected is false: nothing is selected in the fake.
+func TextSelected() bool { return false }
+
 var apple bool
 
 // Apple reports what SetApple said.
@@ -566,6 +649,9 @@ func (e Event) TargetWithin(n Node) bool { return n.Contains(Node{e.target}) }
 
 // Key returns the key of a keyboard event.
 func (e Event) Key() string { return e.KeyName }
+
+// Composing reports whether the event belongs to a text being composed.
+func (e Event) Composing() bool { return e.IsComposing }
 
 // Value returns the current value of the event target.
 func (e Event) Value() string { return e.TargetValue }
@@ -690,6 +776,36 @@ func Fetch(req Request, done func(Response, error)) (abort func()) {
 	return fetcher(req, done)
 }
 
+// EventStream is a call of Events: what was asked, and the function the test
+// calls to play the server.
+type EventStream struct {
+	Request Request
+	Say     func(kind, a, b, c string)
+	Closed  bool
+}
+
+var eventStreams []*EventStream
+
+// EventStreams returns the calls of Events since the last Reset.
+func EventStreams() []*EventStream { return eventStreams }
+
+// Events keeps the request where EventStreams returns it, for the test to
+// answer.
+func Events(req Request, on func(kind, a, b, c string)) (close func()) {
+	s := &EventStream{Request: req}
+	s.Say = func(kind, a, b, c string) {
+		if s.Closed {
+			return
+		}
+		if kind == "end" {
+			s.Closed = true
+		}
+		on(kind, a, b, c)
+	}
+	eventStreams = append(eventStreams, s)
+	return func() { s.Closed = true }
+}
+
 // Save asks the function installed with SetFetch and keeps a 2xx answer
 // where Downloads returns it.
 func Save(req Request, name string, done func(Response, error)) (abort func()) {
@@ -730,6 +846,37 @@ func (f File) URL() string {
 
 // RevokeURL gives back an address made by File.URL.
 func RevokeURL(string) { liveURLs-- }
+
+// Text reads the file as UTF-8 and calls done once, at once.
+func (f File) Text(done func(text string, err error)) (cancel func()) {
+	return f.TextAs("utf-8", done)
+}
+
+// TextAs reads the file as text in an encoding. The fake knows UTF-8 and
+// takes any other as one byte for each letter.
+func (f File) TextAs(encoding string, done func(text string, err error)) (cancel func()) {
+	cancel = func() {}
+	if strings.EqualFold(encoding, "utf-8") {
+		if !utf8.ValidString(f.content) {
+			done("", ErrEncoding)
+			return cancel
+		}
+		done(strings.TrimPrefix(f.content, "\uFEFF"), nil)
+		return cancel
+	}
+	var b strings.Builder
+	for i := 0; i < len(f.content); i++ {
+		b.WriteRune(rune(f.content[i]))
+	}
+	done(b.String(), nil)
+	return cancel
+}
+
+// Bytes reads the file and calls done once, at once.
+func (f File) Bytes(done func(data []byte, err error)) (cancel func()) {
+	done([]byte(f.content), nil)
+	return func() {}
+}
 
 // Files returns the files of the event.
 func (e Event) Files() []File { return e.TargetFiles }
@@ -829,6 +976,7 @@ func Reset() {
 	liveCallbacks -= len(onlineFns)
 	clear(onlineFns)
 	downloads, uploads, liveURLs = nil, nil, 0
+	cookies, eventStreams = "", nil
 	apple, languages = false, nil
 	for _, t := range timers {
 		if !t.done {
@@ -1067,6 +1215,15 @@ func StorageGet(key string) (string, bool) { v, ok := storage[key]; return v, ok
 // StorageSet keeps a value and reports whether it was stored.
 func StorageSet(key, value string) bool { storage[key] = value; return true }
 
+var computed = map[string]string{}
+
+// SetComputed sets what a stylesheet would give to a property on every
+// element; "" takes it away.
+func SetComputed(property, value string) { computed[property] = value }
+
+// SetNow sets the moment Now returns; 0 is the real one again.
+func SetNow(unix int64) { moment = unix }
+
 // SetToday sets the date Today returns.
 func SetToday(year, month, day int) { today = [3]int{year, month, day} }
 
@@ -1231,6 +1388,15 @@ func setPair(list *[]pair, name, value string) {
 		}
 	}
 	*list = append(*list, pair{name, value})
+}
+
+func pairValue(list []pair, name string) string {
+	for _, p := range list {
+		if p.name == name {
+			return p.value
+		}
+	}
+	return ""
 }
 
 func removePair(list *[]pair, name string) {

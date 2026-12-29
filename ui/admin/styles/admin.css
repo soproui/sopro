@@ -21,7 +21,7 @@
   overflow-y: auto;
   background: var(--sopro-background);
   border-inline-end: var(--sopro-border-width) solid var(--sopro-border);
-  transition: width var(--sopro-duration);
+  transition: width var(--sopro-duration), margin var(--sopro-duration);
 }
 /* The sidebar scrolls: what is in it keeps its height. */
 .sopro-sidebar > * { flex-shrink: 0; }
@@ -53,6 +53,7 @@
   padding: 0;
 }
 .sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav-sub { padding-inline-start: 0; }
+.sopro-sidebar.is-collapsed:not(.sopro-sidebar--drawer) .sopro-nav > .sopro-nav-list > li > .sopro-nav-item > .sopro-nav-icon--letter { display: inline-flex; }
 /* The rail shows the top of the menu only. The items of a group are a panel
  * beside it while the pointer or the focus is on the group, open or not;
  * an item of the top shows its name the same way. */
@@ -126,6 +127,7 @@
     padding: 0;
   }
   .sopro-sidebar--drawer.is-collapsed .sopro-nav-sub { padding-inline-start: 0; }
+  .sopro-sidebar--drawer.is-collapsed .sopro-nav > .sopro-nav-list > li > .sopro-nav-item > .sopro-nav-icon--letter { display: inline-flex; }
   /* The rail shows the top of the menu only. The items of a group are a panel
    * beside it while the pointer or the focus is on the group, open or not;
    * an item of the top shows its name the same way. */
@@ -182,6 +184,25 @@
   }
 }
 
+/* A collapsed sidebar shown whole while it is used: over the page, which
+ * keeps the room of the rail beside it. */
+.sopro-sidebar.is-peeking:not(.sopro-sidebar--drawer) {
+  z-index: calc(var(--sopro-z-appbar) + 1);
+  margin-inline-end: calc(var(--sopro-control-height) + 2 * var(--pad) + var(--sopro-border-width) - var(--w));
+  box-shadow: var(--sopro-shadow-lg);
+}
+@media (min-width: 768px) {
+  .sopro-sidebar--drawer.is-peeking {
+    z-index: calc(var(--sopro-z-appbar) + 1);
+    margin-inline-end: calc(var(--sopro-control-height) + 2 * var(--pad) + var(--sopro-border-width) - var(--w));
+    box-shadow: var(--sopro-shadow-lg);
+  }
+}
+/* A shadow is not seen over the dark: a line tells it from the page. */
+.sopro-sidebar.is-peeking { border-inline-end-color: var(--sopro-border-strong); }
+.sopro-sidebar--right.is-peeking { border-inline-start-color: var(--sopro-border-strong); }
+.sopro-sidebar--right.is-peeking { margin-inline: calc(var(--sopro-control-height) + 2 * var(--pad) + var(--sopro-border-width) - var(--w)) 0; }
+
 /* Mobile drawer: off-canvas below the md breakpoint. Hidden drawers are
  * taken out of the tab order with visibility. */
 .sopro-backdrop { display: none; }
@@ -237,7 +258,16 @@
 @media (max-width: 767.98px) {
   .sopro-appbar { min-height: 56px; }
 }
-.sopro-appbar--sticky { position: sticky; top: 0; z-index: var(--sopro-z-appbar); }
+.sopro-appbar:has(> .sopro-appbar-busy) { position: relative; }
+/* What waits for the server: a line that runs along the edge of the bar,
+   and only when the wait is long enough to be noticed. */
+.sopro-appbar-busy { position: absolute; inset: auto 0 calc(-1 * var(--sopro-border-width)); height: 2px; overflow: hidden; animation: sopro-appbar-wait 0.3s step-end; }
+.sopro-appbar-busy::before { content: ""; position: absolute; inset-block: 0; width: 35%; background: var(--sopro-primary-text); animation: sopro-appbar-run 1.2s ease-in-out infinite; }
+@keyframes sopro-appbar-wait { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sopro-appbar-run { from { left: -35%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .sopro-appbar-busy::before { width: 100%; animation: none; } }
+.sopro-content[style*="--_gap"] { display: flex; flex-direction: column; }
+.sopro-appbar.sopro-appbar--sticky { position: sticky; top: 0; z-index: var(--sopro-z-appbar); }
 .sopro-content {
   --pd: calc(24px * var(--sopro-density));
   flex: 1 1 auto;
@@ -258,8 +288,7 @@
   list-style: none;
 }
 /* What is inside a group hangs from a line under the icon of the group, with
-   its names under the name of the group. An item with no icon of its own has
-   no letter in its place there: the line already says where it belongs. */
+   its names under the name of the group. */
 .sopro-nav-sub {
   gap: 4px;
   margin-top: 4px;
@@ -267,7 +296,8 @@
   padding-inline-start: calc(10px - var(--sopro-border-width));
   border-inline-start: var(--sopro-border-width) solid var(--sopro-border);
 }
-.sopro-nav-sub .sopro-nav-icon--letter { display: none; }
+/* The letter in the place of an icon is only for a collapsed sidebar. */
+.sopro-nav-icon.sopro-nav-icon--letter { display: none; }
 .sopro-nav-sub.is-closed { display: none; }
 .sopro-nav-item {
   display: flex;
@@ -276,8 +306,8 @@
   gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  height: var(--sopro-control-height);
-  padding: 0 12px;
+  min-height: var(--sopro-control-height);
+  padding: 4px 12px;
   border: 0;
   border-radius: var(--sopro-radius-md);
   background: none;
@@ -316,12 +346,42 @@
   text-transform: uppercase;
 }
 .sopro-nav-icon > .sopro-icon { width: 20px; height: 20px; }
-.sopro-nav-label { flex: 1 1 auto; overflow: hidden; text-align: start; text-overflow: ellipsis; }
+/* A name too long for a line takes two, and is cut after that. */
+.sopro-nav-label { flex: 1 1 auto; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; text-align: start; overflow-wrap: anywhere; white-space: normal; }
+.sopro-nav--sm { --sopro-control-height: calc(var(--sopro-control-base) * var(--sopro-density) - 4px); }
+.sopro-nav--lg { --sopro-control-height: calc(var(--sopro-control-base) * var(--sopro-density) + 8px); font-size: var(--sopro-font-size-lg); }
 .sopro-nav-chevron { display: inline-flex; transition: transform var(--sopro-duration); }
 .sopro-nav-group[aria-expanded="false"] .sopro-nav-chevron { transform: rotate(-90deg); }
 
 .sopro-nav--horizontal > .sopro-nav-list { flex-direction: row; flex-wrap: wrap; }
 .sopro-nav--horizontal .sopro-nav-item { width: auto; }
+.sopro-nav--horizontal .sopro-nav-label { white-space: nowrap; }
+
+/* ---- Navigation at the bottom of a phone ---- */
+/* @when sopro-bottom-nav */
+.sopro-bottom-nav { display: none; }
+@media (max-width: 767.98px) {
+  :root { --sopro-bottom-nav: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  .sopro-bottom-nav {
+    display: block;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--sopro-z-appbar);
+    box-sizing: border-box;
+    height: var(--sopro-bottom-nav);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--sopro-surface);
+    border-top: var(--sopro-border-width) solid var(--sopro-border);
+  }
+  .sopro-bottom-nav > .sopro-nav-list { flex-direction: row; gap: 0; height: 100%; }
+  .sopro-bottom-nav > .sopro-nav-list > li { flex: 1 1 0; min-width: 0; }
+  .sopro-bottom-nav .sopro-nav-item { flex-direction: column; justify-content: center; gap: 2px; height: 100%; padding: 4px; border-radius: 0; font-size: var(--sopro-font-size-sm); }
+  .sopro-bottom-nav .sopro-nav-label { display: block; flex: none; max-width: 100%; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+  .sopro-bottom-nav .sopro-nav-item.is-active { background: none; }
+  .sopro-bottom-nav .sopro-nav-item.is-active::before { inset-block: 0 auto; inset-inline: 25%; width: auto; height: 3px; }
+  body:has(.sopro-bottom-nav) { padding-bottom: var(--sopro-bottom-nav); }
+  body:has(.sopro-bottom-nav) .sopro-toasts { margin-bottom: var(--sopro-bottom-nav); }
+}
 
 /* ---- Breadcrumb ---- */
 /* @when sopro-breadcrumb */

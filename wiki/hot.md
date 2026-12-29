@@ -1,14 +1,14 @@
 ---
 type: meta
 title: "Project context"
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # Project context
 
 Sopro UI is a public, MIT, declarative Go framework for WebAssembly, TinyGo first, for **management systems**, not websites. No virtual DOM, no JavaScript libraries. Module `github.com/soproui/sopro`; tutor at `https://soproui.github.io/sopro/`.
 
-**Now:** v0.4.6 is published (tag `v0.4.6`, 2026-12-27): a page per component and the shared styles aligned with the design boards. Next: the owner audits the pages; findings join [[plans/v0-4-6-gaps]]. No new components until v0.6 ([[decisions/no-new-components-until-v0-6]]). v0.5 is kept for a large change.
+**Now:** v0.4.6 is published (tag `v0.4.6`, 2026-12-27): a page per component and the shared styles aligned with the design boards. Next: the owner audits the pages; findings join [[plans/v0-4-6-gaps]]. No new components until v0.6, except six in v0.4.7 ([[decisions/no-new-components-until-v0-6]]). v0.5 is kept for a large change.
 
 ## Must not break
 
@@ -29,6 +29,6 @@ Sopro UI is a public, MIT, declarative Go framework for WebAssembly, TinyGo firs
 
 ## Active threads
 
-- [ ] Safari: `TestHomologation` fails at "a table at 768px" in every run; the cause is not proven.
+- [ ] v0.4.7 is in progress, the five stages and the second round (items 79 to 120) are built and on `main`; the Safari run and the use by the real application come before the release: [[plans/v0-4-7-gaps-of-a-real-application]].
+- [ ] Safari: run the whole matrix with the machine left alone. A covered window is not painted and fails several scenarios, "a table at 768px" among them: [[troubleshooting]].
 - [ ] Waiting for the owner: [[decisions/open-api-decisions]].
-- [ ] In the run of 2026-12-27, `TestPWA` got no result in Safari, on v0.4.4 as well; the cause is not known.

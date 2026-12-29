@@ -42,6 +42,7 @@ type logEntry struct {
 type Log struct {
 	keep    int
 	seq     int
+	redone  int // how many times the last line was written again
 	entries *reactive.Signal[[]logEntry]
 }
 
@@ -74,6 +75,79 @@ func (l *Log) Add(lines ...LogLine) {
 		all = all[len(all)-l.keep:]
 	}
 	l.entries.Set(all)
+}
+
+// Replace makes the log hold what the source has now, for one that is read
+// whole each time: a file, or a command that is running. The lines the log
+// already has stay as they are and only the new ones are added, so the
+// reader keeps their place. A last line that was cut or changed, such as one
+// that counts a progress, is written again; when the lines are of another
+// text the log starts over.
+//
+//	ui.Every(ctx.Scope(), 2000, func() { log.Replace(ui.LogLines(text)...) })
+func (l *Log) Replace(lines ...LogLine) {
+	old := l.entries.Get()
+	if at := overlap(old, lines); at >= len(old) {
+		l.Add(lines[at:]...)
+		return
+	}
+	if n := len(old) - 1; n > 0 && len(lines) > n {
+		if at := overlap(old[:n], lines); at >= n {
+			l.seq--
+			l.redone++
+			// Of its own memory: what a reader holds is not written over.
+			l.entries.Set(slices.Clone(old[:n]))
+			l.Add(lines[at:]...)
+			return
+		}
+	}
+	reactive.Batch(func() {
+		l.Clear()
+		l.Add(lines...)
+	})
+}
+
+// Tail adds what is new in lines, the last ones of a source that shows only
+// so many each time it is asked. The lines that are also the end of the log
+// are not added again. When none is, some were missed in between, and the
+// ones that came go after the ones the log has.
+func (l *Log) Tail(lines ...LogLine) {
+	l.Add(lines[overlap(l.entries.Get(), lines):]...)
+}
+
+// overlap returns how many of the first lines the log ends with. When there
+// are more of them than the log holds, what has to match is the whole log.
+func overlap(old []logEntry, lines []LogLine) int {
+	if len(old) == 0 {
+		return 0
+	}
+	for at := len(lines); at > 0; at-- {
+		n := min(at, len(old))
+		same := true
+		for i := 1; i <= n && same; i++ {
+			line := lines[at-i]
+			line.Level = line.Level.known()
+			same = old[len(old)-i].line == line
+		}
+		if same {
+			return at
+		}
+	}
+	return 0
+}
+
+// LogLines returns the lines of a text, for Add, Replace and Tail. The end
+// of the line at the end of the text does not make an empty one.
+func LogLines(text string) []LogLine {
+	text = strings.TrimSuffix(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+	if text == "" {
+		return nil
+	}
+	var out []LogLine
+	for _, line := range strings.Split(text, "\n") {
+		out = append(out, LogLine{Text: line})
+	}
+	return out
 }
 
 // Clear removes every line.
@@ -374,6 +448,7 @@ type logFilter struct {
 	needle string
 	levels []LogLevel
 	last   int // the number of the last line looked at
+	redone int // what the log said when it was looked at
 	out    []logEntry
 }
 
@@ -391,7 +466,8 @@ func (f *logFilter) entries() []logEntry {
 		f.needle, f.levels = "", nil
 		return all
 	}
-	if needle != f.needle || !slices.Equal(levels, f.levels) {
+	if redone := f.view.log.redone; needle != f.needle || !slices.Equal(levels, f.levels) || redone != f.redone {
+		f.redone = redone
 		f.needle, f.levels = needle, slices.Clone(levels)
 		f.out, f.last = nil, 0
 	}

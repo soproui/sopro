@@ -12,8 +12,8 @@ code_paths:
   - internal/cssbundle/cssbundle.go
 updated: 2026-12-27
 reviewed_sources:
-  - "cmd/sopro/build.go@dfe94a0f1114"
-verified_at: 2026-12-27
+  - "cmd/sopro/build.go@0240da281836"
+verified_at: 2026-12-28
 ---
 
 # Building an application

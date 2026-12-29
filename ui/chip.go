@@ -24,6 +24,7 @@ type ChipEl struct {
 	remove   func()
 	disabled reactive.Value[bool]
 	classes  []string
+	attrs    [][2]string
 }
 
 // Chip returns a short label in a box of its own: a kind, a permission, a
@@ -38,6 +39,12 @@ func Chip(label string) *ChipEl { return &ChipEl{label: label} }
 // Variant sets the color of the chip: the tone of a status over a
 // background that is almost the surface.
 func (c *ChipEl) Variant(v Variant) *ChipEl { return c.Class("sopro-chip--" + string(v)) }
+
+// Attr sets an attribute of the chip, such as "title".
+func (c *ChipEl) Attr(name, value string) *ChipEl {
+	c.attrs = append(c.attrs, [2]string{name, value})
+	return c
+}
 
 // Icon shows an icon before the label.
 func (c *ChipEl) Icon(icon Component) *ChipEl { c.icon = icon; return c }
@@ -97,6 +104,9 @@ func (c *ChipEl) Mount(ctx *core.Context) dom.Node {
 	}
 
 	root := html.Span().Class("sopro-chip").Class(c.classes...)
+	for _, a := range c.attrs {
+		root.Attr(a[0], a[1])
+	}
 	if c.selected != nil || c.choice != nil || c.click != nil {
 		face := html.Button(parts...).Class("sopro-chip-face").Attr("type", "button").OnClick(func() {
 			switch {

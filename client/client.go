@@ -15,6 +15,7 @@ import (
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/internal/urlenc"
 	"github.com/soproui/sopro/json"
+	"github.com/soproui/sopro/reactive"
 )
 
 // Client holds what is common to the requests of one API.
@@ -28,6 +29,11 @@ type Client struct {
 	// callback and never for a canceled request. It is the place for what is
 	// common to all of them, such as going to the login page on a 401.
 	OnError func(err error)
+	// OnResponse, when set, sees the status and the headers of every answer,
+	// whatever the status, before the caller's callback: a new token, how
+	// many requests are left, the version of the server. Files sent and
+	// downloaded are not among them, nor are streams of events.
+	OnResponse func(status int, h Headers)
 	// Timeout, when set, is how long a request may take. One that takes
 	// longer is aborted and fails with a TimeoutError. An upload is given
 	// this long without sending anything, not this long as a whole.
@@ -35,6 +41,10 @@ type Client struct {
 	// Retry, when set, sends again a request that got no answer. See Retry
 	// for which requests those are.
 	Retry Retry
+
+	// waiting counts the requests on their way, once Busy was asked for.
+	waiting *reactive.Signal[int]
+	busy    reactive.Value[bool]
 }
 
 // Retry is how a client insists. A request is sent again when the network
@@ -103,7 +113,10 @@ func New(baseURL string) *Client {
 //	{"message": "...", "fields": {"email": "already in use"}}
 //
 // Message and Fields are filled from it; ui.Form shows Fields next to the
-// matching inputs.
+// matching inputs. The form many frameworks answer with is read too, where
+// each field has a list and the first message of each is the one kept:
+//
+//	{"message": "...", "errors": {"email": ["already in use"]}}
 type StatusError struct {
 	Status  int
 	Body    string
@@ -142,6 +155,29 @@ func (e *StatusError) DecodeJSON(d *json.Decoder) {
 		case "fields":
 			d.Object(func(field string) {
 				e.Fields = append(e.Fields, FieldError{field, d.String()})
+			})
+		case "errors":
+			if !d.IsObject() {
+				d.Skip()
+				return
+			}
+			d.Object(func(field string) {
+				message := ""
+				first := func() {
+					if message == "" && d.IsString() {
+						message = d.String()
+					} else {
+						d.Skip()
+					}
+				}
+				if d.IsArray() {
+					d.Array(first)
+				} else {
+					first()
+				}
+				if message != "" {
+					e.Fields = append(e.Fields, FieldError{field, message})
+				}
 			})
 		}
 	})
@@ -225,7 +261,7 @@ func (c *Client) undecoded(err error) error {
 
 func (c *Client) prepare(method, path string, body json.Marshaler, headers bool, done func(body string, err error)) *call {
 	req := c.request(method, path)
-	req.WantHeaders = headers
+	req.WantHeaders = headers || c.OnResponse != nil
 	if form, ok := body.(Form); ok {
 		req.Body = form.encode()
 		req.Headers = append(req.Headers, [2]string{"Content-Type", "application/x-www-form-urlencoded"})
@@ -264,6 +300,18 @@ func (c *Client) request(method, path string) dom.Request {
 	}
 }
 
+// Busy is true while a request of the client is on its way, files included:
+// for a bar that says the page is waiting, such as the one of
+// admin.AppBar. A stream of events is not a request that ends, and is not
+// counted.
+func (c *Client) Busy() reactive.Value[bool] {
+	if c.waiting == nil {
+		c.waiting = reactive.NewSignal(0)
+		c.busy = reactive.NewComputed(nil, func() bool { return c.waiting.Get() > 0 }, c.waiting)
+	}
+	return c.busy
+}
+
 // call is one request under the rules of its client: it ends once, with
 // the answer, the timeout or a cancel, whichever comes first.
 type call struct {
@@ -278,10 +326,16 @@ type call struct {
 	left     int    // how many more times it may be sent
 	sent     int    // how many times it was sent again
 	headers  [][2]string
+	counted  bool // among the ones Busy looks at
+	file     bool // a file sent or downloaded, whose headers are not read
 }
 
 // wait starts the time the request has, again when it had started.
 func (k *call) wait() {
+	if n := k.client.waiting; n != nil && !k.counted {
+		k.counted = true
+		n.Set(n.Get() + 1)
+	}
 	if k.stop != nil {
 		k.stop()
 	}
@@ -296,6 +350,9 @@ func (k *call) wait() {
 
 func (k *call) answer(res dom.Response, err error) {
 	k.answered = true
+	if see := k.client.OnResponse; see != nil && err == nil && !k.over && !k.file {
+		see(res.Status, Headers(res.Headers))
+	}
 	switch {
 	case err != nil:
 		k.fail(&NetworkError{err})
@@ -315,6 +372,15 @@ func (k *call) answer(res dom.Response, err error) {
 	default:
 		k.headers = res.Headers
 		k.end(res.Body, nil)
+	}
+}
+
+// finish marks the request as over.
+func (k *call) finish() {
+	k.over = true
+	if k.counted {
+		k.counted = false
+		k.client.waiting.Set(k.client.waiting.Get() - 1)
 	}
 }
 
@@ -343,7 +409,7 @@ func (k *call) end(body string, err error) {
 	if k.over {
 		return
 	}
-	k.over = true
+	k.finish()
 	if k.stop != nil {
 		k.stop()
 	}
@@ -355,7 +421,7 @@ func (k *call) end(body string, err error) {
 
 func (k *call) cancel() {
 	if !k.over {
-		k.over = true
+		k.finish()
 		if k.stop != nil {
 			k.stop()
 		}

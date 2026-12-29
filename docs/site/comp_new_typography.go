@@ -36,16 +36,20 @@ ui.Heading("Level 4").Level(4)
 ui.Heading("Level 5").Level(5)
 ui.Heading("Level 6").Level(6)`),
 		),
+		headingSized(),
+		headingFollows(),
 		section("Weight and color",
-			prose("A heading is already bold, so `Bold` changes nothing in it. `Muted` gives it the secondary text color."),
+			prose("A heading is already bold, so `Bold` changes nothing in it. `Muted` gives it the secondary text color, and `Caption` the size of a small text."),
 			example(
 				ui.VBox(
 					ui.Heading("Invoices").Bold(),
 					ui.Heading("Archived invoices").Muted(),
+					ui.Heading("Under a value").Level(3).Caption(),
 				).Gap(8),
 				`
 ui.Heading("Invoices").Bold()
-ui.Heading("Archived invoices").Muted()`),
+ui.Heading("Archived invoices").Muted()
+ui.Heading("Under a value").Level(3).Caption()`),
 		),
 		section("A title over its part",
 			example(
@@ -74,7 +78,7 @@ h := ui.Heading("Payments").Level(3).
     Attr("data-part", "payments")
 h.Element().Attr("tabindex", "-1") // so that code can move focus to it`),
 		),
-		section("Properties and methods", api("Heading Label",
+		section("Properties and methods", api("Heading HeadingOf Label",
 			prop{"Level(n)", "The level of the heading, from 1 to 6. Any other number panics."},
 		)),
 		section("Keyboard and accessibility",
@@ -147,6 +151,7 @@ ui.Text("Ana Lima").Bold()
 ui.Text("ana@example.com").Muted()
 ui.Text("Overdue").Bold().Muted()`),
 		),
+		textCaption(),
 		section("Following a value",
 			prose("`TextValue` follows a signal of a string, a boolean or an integer: only the text changes."),
 			example(
@@ -201,10 +206,11 @@ note.Element().
 		section("Classes, attributes and the element",
 			prose("`Level` is of headings: on a text it does nothing."),
 			example(
-				ui.Text("Last access yesterday").Level(2).Class("doc-wide").Attr("title", "Yesterday at 17:40"),
+				ui.Text("Last access yesterday").Level(2).Size(2).Class("doc-wide").Attr("title", "Yesterday at 17:40"),
 				`
 ui.Text("Last access yesterday").
     Level(2). // ignored: this is not a heading
+    Size(2).  // and so is this
     Class("last-access").
     Attr("title", "Yesterday at 17:40")`),
 		),

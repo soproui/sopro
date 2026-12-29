@@ -4,7 +4,6 @@ package main
 
 import (
 	"github.com/soproui/sopro/core"
-	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/reactive"
 	"github.com/soproui/sopro/ui"
 	"github.com/soproui/sopro/ui/icons"
@@ -34,6 +33,7 @@ ui.IconButton(icons.Pencil()).
 					ui.IconButton(icons.MoreVertical()).Label("More").Variant(ui.Ghost),
 					ui.IconButton(icons.Plus()).Label("Add another").Variant(ui.Primary).Outlined(),
 					ui.IconButton(icons.Trash()).Label("Remove").Variant(ui.Danger).Outlined(),
+					ui.IconButton(icons.Trash()).Label("Remove, discreet").Variant(ui.Ghost).Tone(ui.Danger),
 				).Gap(8).Wrap(),
 				`
 ui.IconButton(icons.Pencil()).Label("Edit")
@@ -41,8 +41,13 @@ ui.IconButton(icons.Plus()).Label("Add").Variant(ui.Primary)
 ui.IconButton(icons.Trash()).Label("Delete").Variant(ui.Danger)
 ui.IconButton(icons.MoreVertical()).Label("More").Variant(ui.Ghost)
 ui.IconButton(icons.Plus()).Label("Add another").Variant(ui.Primary).Outlined()
-ui.IconButton(icons.Trash()).Label("Remove").Variant(ui.Danger).Outlined()`),
+ui.IconButton(icons.Trash()).Label("Remove").Variant(ui.Danger).Outlined()
+ui.IconButton(icons.Trash()).Label("Remove, discreet").Variant(ui.Ghost).Tone(ui.Danger)
+
+ui.IconButton(icon).Label("Name").Block().AlignStart() // no effect: it stays square`),
 		),
+		buttonBusy(),
+		buttonBare(),
 		section("Sizes and shape",
 			example(
 				ui.HBox(
@@ -200,7 +205,6 @@ func buttonLookSource(variant, size, radius string) string {
 
 // buttonSections is what a Button can be, one section each.
 func buttonSections() ui.Component {
-	saving := reactive.NewSignal(false)
 	return sections(
 		section("Variants",
 			prose("`ui.Primary`, `ui.Danger` and `ui.Ghost` change a button. `ui.Success`, `ui.Warning` and `ui.Info` draw the default one."),
@@ -234,29 +238,6 @@ ui.Button("Medium")
 ui.Button("Large").Size(ui.Large)
 ui.Button("Square").BorderRadius(0)
 ui.Button("Pill").BorderRadius(99)`),
-		),
-		section("While a request runs",
-			prose("A button has no busy state of its own. A spinner as its icon and `Disabled` make one."),
-			example(
-				ui.HBox(
-					ui.Button("Save order").Variant(ui.Primary).
-						Icon(core.If(saving, ui.Spinner("Saving"), icons.Check())).
-						Disabled(saving).
-						OnClick(func() {
-							saving.Set(true)
-							dom.SetTimeout(1500, func() { saving.Set(false) })
-						}),
-				),
-				`
-saving := reactive.NewSignal(false)
-
-ui.Button("Save order").Variant(ui.Primary).
-    Icon(core.If(saving, ui.Spinner("Saving"), icons.Check())).
-    Disabled(saving).
-    OnClick(func() {
-        saving.Set(true)
-        dom.SetTimeout(1500, func() { saving.Set(false) })
-    })`),
 		),
 		section("Full width and long text",
 			prose("A button is as wide as its text, which does not wrap. In a column it is stretched; elsewhere the style of its element does it."),

@@ -46,6 +46,12 @@ type GridColumn[T any] struct {
 	// Locked keeps the column out of the column chooser: it is always
 	// shown. Use it for the column that identifies the row.
 	Locked bool
+	// CardTitle makes the column the title of each card, where the grid is
+	// shown as Cards: first, in bold and without its name beside it.
+	CardTitle bool
+	// CardSkipEmpty leaves the column out of the cards where it has nothing
+	// to show; see GridEl.CardsSkipEmpty.
+	CardSkipEmpty bool
 }
 
 func (c GridColumn[T]) id() string {
@@ -146,14 +152,17 @@ func SelectionBar[K comparable](sel *Selection[K], label func(n int) string, act
 			html.Span(html.TextFunc(sel.count, label)).Class("sopro-selection-count"),
 		}, actions...)
 		return html.Div(core.If(some, HBox(children...).Gap(8).Align(AlignCenter).Wrap(), nil)).
-			Class("sopro-selection-bar").Attr("role", "status")
+			Class("sopro-selection-bar").Attr("role", "status").
+			// What the stylesheet writes where the bar keeps its room.
+			Attr("data-none", label(0))
 	})
 }
 
 // GridEl is the result of DataGrid.
-type GridEl[T comparable, K comparable] struct {
+type GridEl[T any, K comparable] struct {
 	rows        reactive.Value[[]T]
 	key         func(T) K
+	same        func(a, b T) bool
 	cols        []GridColumn[T]
 	caption     string
 	empty       Component
@@ -163,6 +172,7 @@ type GridEl[T comparable, K comparable] struct {
 	minWidth    Length
 	cards       bool
 	cardsAlways bool
+	cardsSkip   bool
 	selection   *Selection[K]
 	selectAll   string
 	selectRow   func(T) string
@@ -170,11 +180,16 @@ type GridEl[T comparable, K comparable] struct {
 	expand      string
 	expanded    map[K]*reactive.Signal[bool]
 	hidden      *reactive.Signal[string]
-	toolbar     []Component
+	toolbars    [][]Component
 	footer      []Component
 	striped     bool
 	lines       bool
 	maxHeight   Length
+
+	// What OnRowClick, RowClass, Current and RowMenu add to each row, and
+	// what RowMenu puts around the grid.
+	rowParts []func(ctx *core.Context, row T, body, tr *html.Element)
+	around   func(frame Component) Component
 
 	// Virtual rows: set by VirtualRows, so that a grid without them does
 	// not carry their code.
@@ -226,6 +241,17 @@ type gridView struct {
 // searching are done by whoever provides rows. A Table is lighter: prefer
 // it when none of these features is needed.
 func DataGrid[T comparable, K comparable](rows reactive.Value[[]T], key func(T) K, cols ...GridColumn[T]) *GridEl[T, K] {
+	return DataGridFunc(rows, key, equal[T], cols...)
+}
+
+// DataGridFunc is DataGrid for rows that cannot be compared with ==, such as
+// a struct with a slice in it: same tells whether a row is what it was, and
+// one that is not is drawn again. Everything a DataGrid does it does too.
+//
+//	ui.DataGridFunc(users, userID, func(a, b User) bool {
+//		return a.Name == b.Name && slices.Equal(a.Groups, b.Groups)
+//	}, columns...)
+func DataGridFunc[T any, K comparable](rows reactive.Value[[]T], key func(T) K, same func(a, b T) bool, cols ...GridColumn[T]) *GridEl[T, K] {
 	var hidden []string
 	for _, c := range cols {
 		if c.Hidden && !c.Locked {
@@ -234,7 +260,7 @@ func DataGrid[T comparable, K comparable](rows reactive.Value[[]T], key func(T) 
 	}
 	selectRow := locale.SelectRow
 	return &GridEl[T, K]{
-		rows: rows, key: key, cols: cols,
+		rows: rows, key: key, same: same, cols: cols,
 		selectAll: locale.SelectAllRows, selectRow: func(T) string { return selectRow },
 		expand:   locale.ShowDetails,
 		expanded: map[K]*reactive.Signal[bool]{},
@@ -261,7 +287,18 @@ func (g *GridEl[T, K]) Sort(s *reactive.Signal[SortBy]) *GridEl[T, K] { g.sort =
 //
 //	grid.Toolbar(ui.FilterText(view.Search(), "Search"), ui.Spacer(), ui.Button("New order"))
 func (g *GridEl[T, K]) Toolbar(children ...Component) *GridEl[T, K] {
-	g.toolbar = children
+	g.toolbars = append(g.toolbars[:0], children)
+	return g
+}
+
+// ToolbarRow adds a line under the Toolbar, and may be called more than
+// once: the filters under the search, or a SelectionBar. A line with nothing
+// but a SelectionBar is always there, and says that none is selected until
+// one is: the rows do not move from under the pointer that selects them.
+//
+//	grid.Toolbar(search, ui.Spacer(), add).ToolbarRow(ui.SelectionBar(picked, countText, remove))
+func (g *GridEl[T, K]) ToolbarRow(children ...Component) *GridEl[T, K] {
+	g.toolbars = append(g.toolbars, children)
 	return g
 }
 
@@ -306,6 +343,12 @@ func (g *GridEl[T, K]) Cards() *GridEl[T, K] { g.cards = true; return g }
 // CardsAlways shows each row as a card at every width, as Cards does on
 // narrow viewports. It suits a grid inside a narrow panel.
 func (g *GridEl[T, K]) CardsAlways() *GridEl[T, K] { g.cards, g.cardsAlways = true, true; return g }
+
+// CardsSkipEmpty leaves out of each card the columns that have nothing to
+// show for that row, so that more cards fit on a phone. Empty is a cell
+// without a component or with a text that is "". See
+// GridColumn.CardSkipEmpty for one column only.
+func (g *GridEl[T, K]) CardsSkipEmpty() *GridEl[T, K] { g.cardsSkip = true; return g }
 
 // Selection adds a column of checkboxes bound to sel, and one in the header
 // that selects or deselects every row on screen.
@@ -509,8 +552,13 @@ func (c gridCol[T]) place(cell *html.Element, cards bool) *html.Element {
 	}
 	if cards {
 		cell.Attr("role", "cell")
-		if c.Title != "" {
+		if c.CardTitle {
+			cell.Class("sopro-cell--card-title")
+		} else if c.Title != "" {
 			cell.Attr("data-label", c.Title)
+		}
+		if c.CardSkipEmpty {
+			cell.Class("sopro-cell--skip")
 		}
 	}
 	return cell
@@ -555,8 +603,10 @@ func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 	// The frame holds the table between what the application puts above
 	// and below it.
 	frame := html.Div().Class("sopro-datagrid-frame")
-	if len(g.toolbar) > 0 {
-		frame.Add(html.Div(g.toolbar...).Class("sopro-datagrid-bar", "sopro-datagrid-bar--top"))
+	for _, bar := range g.toolbars {
+		if len(bar) > 0 {
+			frame.Add(html.Div(bar...).Class("sopro-datagrid-bar", "sopro-datagrid-bar--top"))
+		}
 	}
 	if g.band != nil && g.body == nil { // rows drawn as they scroll are not grouped
 		frame.Add(g.band)
@@ -571,6 +621,9 @@ func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 	if g.cards && g.body == nil {
 		// The card layout is a class, so that it can also be always on.
 		wrap.Class("sopro-datagrid--cards")
+		if g.cardsSkip {
+			wrap.Class("sopro-datagrid--skip")
+		}
 		if g.cardsAlways {
 			wrap.Class("is-cards")
 		} else {
@@ -579,6 +632,9 @@ func (g *GridEl[T, K]) Mount(ctx *core.Context) dom.Node {
 			ctx.OnCleanup(dom.OnMediaChange(query, narrow.Set))
 			wrap.BindClass("is-cards", narrow)
 		}
+	}
+	if g.around != nil {
+		return g.around(frame).Mount(ctx)
 	}
 	return frame.Mount(ctx)
 }
@@ -651,7 +707,7 @@ func (g *GridEl[T, K]) table(ctx *core.Context, v *gridView) core.Component {
 	} else if g.groupBody != nil {
 		g.groupBody(ctx, table, cols, role)
 	} else {
-		table.Add(core.For(g.rows, g.key, func(row T) Component {
+		table.Add(core.ForFunc(g.rows, g.key, g.same, func(row T) Component {
 			return g.row(row, -1, cols, role)
 		}))
 	}
@@ -712,6 +768,11 @@ func (g *GridEl[T, K]) row(row T, at int, cols []gridCol[T], role func(*html.Ele
 		// A row being added is not one of the rows yet: it is not
 		// selected and has no detail.
 		lead := at == atLead
+		if !lead {
+			for _, add := range g.rowParts {
+				add(ctx, row, body, tr)
+			}
+		}
 
 		var open *reactive.Signal[bool]
 		if g.detail != nil && g.body == nil && !lead {

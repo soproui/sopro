@@ -13,8 +13,9 @@ code_paths:
   - docs/site/comp_chart.go
 updated: 2026-12-27
 reviewed_sources:
-  - "docs/site/comp_chart.go@22cb1797b2c4"
-verified_at: 2026-12-27
+  - "docs/site/comp_chart.go@44f34fe4886c"
+  - "ui/chart@6cb9e8e82739"
+verified_at: 2026-12-28
 ---
 
 # Charts
@@ -28,6 +29,8 @@ Package `ui/chart`, which stands on `core` and `html` and does not import `ui`, 
 - The slices of a pie are circles with a dash, with no trigonometry; the radar uses `math`.
 - `scale.go` picks round steps from 1, 1.5, 2, 2.5, 3, 4, 5 and 10.
 - Colors are `--sopro-chart-1` to `--sopro-chart-6`. Movement respects reduced motion.
+
+- `Series.Color` takes a CSS color or a token; a pie keeps the colors of the theme. `AtLeast` sets the lowest top of the scale. `Window(n)` gives room for n points and puts the ones there are at the end. `Mount` works on a copy of the chart, or a second mount would read what the first had changed.
 
 ## Not there
 

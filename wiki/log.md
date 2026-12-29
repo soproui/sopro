@@ -6,6 +6,36 @@ updated: 2026-12-27
 
 # Memory history
 
+## 2026-12-28 — v0.4.7 round 2: items 79 to 120
+
+What dialogs, drawers, fields, cards, lists, the grid, the client, the router, the server package and the themes still lacked for a real application, without a new component; the plan lists each by item. Behavior that changed: a line with only a SelectionBar keeps its room, a FormDialog hangs from the top, a list stops at the footer of its dialog, a message is not over the buttons of a drawer. New browser scenario TestPanels. Found by the tests: the tutor example of Caption jumped a heading level. Validation: go test, vet, gofmt, the tutor index and the budgets clean; Chrome and Firefox pass, the tutor and TestSmallStack in a second run after that example was fixed. The application of the owner compiles unchanged. Not run: Safari in this round, a real phone, a screen reader, a review of the translations. Not committed.
+
+
+## 2026-12-28 — v0.4.7: stages 4 and 5 built
+
+Grid rows, log read whole, charts, palette, pages of a Combobox, themes for light and dark, sidebar, bottom navigation and the line of the app bar, with TestShell. Found by the tests and fixed: the page moved while the sidebar opened under the pointer; in Safari the page waited for a service worker registration that never answered (TestPWA 8 of 8 after it). Validation: go test, vet, gofmt and budgets clean; the whole matrix passes in Chrome and Firefox. Safari: TestPWA, TestShell, TestForms, TestDisplay, TestPlatform and TestBoot pass; tutor, admin, reference and homologation failed in the last run with the window covered, to be run again with the machine left alone. Not run: a real phone, a screen reader, a copy by hand over plain HTTP, events behind a proxy. Not committed.
+
+
+## 2026-12-28 — v0.4.7 stage 2: forms and dialogs
+
+Built the approved design of stage 2: FormDialog, PasswordInput, waiting and typed confirmations, docked drawers, busy buttons, options and texts that change, free values. The tutor has two new pages and sections in the pages of the changed components, in three languages. The browser found four defects the unit tests did not: the first field was focused before the dialog was shown, TreeOf asked for the focus before its items were registered, the border was added to the width of a dialog, and a CSS section had a marker that is not a sopro class. Unit tests, vet and budgets passed; TestForms passed in Chrome, Firefox and Safari with both compilers. Remaining: 37 (options by page) and 38 (clear button of FilterText).
+
+
+## 2026-12-28 — Stage 1 of v0.4.7 built
+
+Client events, silent refresh, content of files, comparisons for data with slices, query, numbers and dates, package serve, automatic update and the options of sopro dev. Unit tests and budgets pass, tutor at 1,441,253 bytes. The result of the browser matrix is in the entry after this one. Not committed.
+
+
+## 2026-12-28 — v0.4.7 scope approved
+
+The owner approved the five stages, six new components as an exception, and a made-up loading time only in sopro dev. The CI limit was raised to 50 minutes in the working tree. The API of stage 1 is proposed in [[plans/v0-4-7-gaps-of-a-real-application]].
+
+
+## 2026-12-28 — v0.4.7 proposed
+
+The owner brought 78 obstacles found in a first real application. They are grouped in five stages in [[plans/v0-4-7-gaps-of-a-real-application]] and wait for approval. No code changed.
+
+
 ## 2026-12-28 — Logo, favicon and icons redrawn from a vector
 
 **Why:** the logo existed only as PNG files, with a darker green in `docs/assets` than on the tutor. The owner asked for the images to be replaced.

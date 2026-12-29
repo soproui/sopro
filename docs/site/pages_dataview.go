@@ -213,6 +213,11 @@ grid.Striped().
     Toolbar(ui.FilterText(view.Search(), "Search"), ui.Button("Clear").OnClick(view.ClearFilters)).
     Footer(ui.Pager(view.Page(), view.Pages()).
         Sizes(view.PageSize(), 8, 25, 100).Items(view.Count(), view.PageSize()))`),
+			code(`
+// An int has 32 bits in the browser: a size or a time needs 64.
+view.Int64("size", func(f File) int64 { return f.Bytes }).
+    Int64("changed", func(f File) int64 { return f.Unix }).
+    Decimal("used", func(f File) float64 { return f.Percent })`),
 			prose("The view is described once, a field at a time, and then driven by signals: `Filter(field)` is the text of a filter, `Search()` the text looked for in every field of text, `Sorts()` the order and `Page()` the page. `Rows()` is the page to show; `Filtered()` is every row that passes the filters, which is what a total is computed from."),
 			list(
 				"A click on a title sorts by that column alone. A click with Shift adds the column to the order, or reverses it, and each title then shows its place.",
@@ -282,6 +287,7 @@ ui.VirtualRows(grid, 40, ui.Px(360))`),
 		editingSection(),
 		rowEditingSection(),
 		dataViewSections(),
+		filterTextParts(),
 		section("Properties and methods",
 			api("NewDataView DataView MatchText",
 				prop{"Text(field, get)", "A field of text: alphabetical order, a filter that looks for what was typed, and part of the search."},
@@ -295,7 +301,7 @@ ui.VirtualRows(grid, 40, ui.Px(360))`),
 				prop{"Rows() / Filtered() / Count()", "The rows of the page, every row that passes the filters, and how many those are."},
 				prop{"ClearFilters()", "Empties every filter and the search."},
 			),
-			api("ColumnFilters ColumnFooters SortMany FilterText FilterSelect",
+			api("ColumnFilters ColumnFooters SortMany FilterText FilterEl FilterSelect",
 				prop{"ColumnFilters(grid, parts)", "A row of filters under the titles: a control for each column, by the ID of the column."},
 				prop{"ColumnFooters(grid, parts)", "A row under the rows, for totals, by the ID of the column."},
 				prop{"SortMany(grid, sorts)", "Sorting by several columns, with Shift."},

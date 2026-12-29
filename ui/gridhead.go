@@ -57,7 +57,7 @@ func FilterByChoice(value *reactive.Signal[string], options ...Option) HeaderFil
 //	})
 //
 // ColumnFilters is the other way: a row of controls always in sight.
-func HeaderFilters[T comparable, K comparable](g *GridEl[T, K], filters map[string]HeaderFilter) *GridEl[T, K] {
+func HeaderFilters[T any, K comparable](g *GridEl[T, K], filters map[string]HeaderFilter) *GridEl[T, K] {
 	g.heads = append(g.heads, func(ctx *core.Context, th *html.Element, info headInfo) {
 		f, ok := filters[info.id]
 		if !ok {
@@ -179,7 +179,7 @@ func filterPanel(f HeaderFilter, open *reactive.Signal[bool]) Component {
 // the grid has Sort and the column sorts; keep it in view at the start or
 // at the end while the grid scrolls sideways, or let it go; and hide it,
 // unless it is Locked. What the user pins lasts as long as the grid.
-func ColumnMenu[T comparable, K comparable](g *GridEl[T, K]) *GridEl[T, K] {
+func ColumnMenu[T any, K comparable](g *GridEl[T, K]) *GridEl[T, K] {
 	if g.changed == nil {
 		g.changed = reactive.NewSignal(0)
 	}

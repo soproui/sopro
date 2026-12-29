@@ -38,6 +38,9 @@ type PaletteEl struct {
 	commands []Command
 	source   func(query string) []Command
 	deps     []reactive.Source
+	hint     string
+	grouped  bool
+	footer   []Component
 }
 
 // CommandPalette returns a dialog, shown while open is true, in which the
@@ -70,6 +73,43 @@ func (p *PaletteEl) Source(find func(query string) []Command, deps ...reactive.S
 	return p
 }
 
+// Placeholder sets the text shown in the field while it is empty, when it is
+// not the name of the field: "Type a name, a page or an order number".
+func (p *PaletteEl) Placeholder(text string) *PaletteEl { p.hint = text; return p }
+
+// Grouped puts together the commands of a group that Source returns apart,
+// as results ordered by how well they match are. The groups come in the
+// order of their first command.
+func (p *PaletteEl) Grouped() *PaletteEl { p.grouped = true; return p }
+
+// Footer shows a line under the results that does not scroll: what the keys
+// do, or a link to a full search.
+func (p *PaletteEl) Footer(children ...Component) *PaletteEl { p.footer = children; return p }
+
+// together returns the commands with those of each group one after the
+// other, and only as many as are shown.
+func together(all []Command) []Command {
+	var groups []string
+	for _, c := range all {
+		known := false
+		for _, g := range groups {
+			known = known || g == c.Group
+		}
+		if !known {
+			groups = append(groups, c.Group)
+		}
+	}
+	out := make([]Command, 0, min(len(all), paletteMax))
+	for _, g := range groups {
+		for _, c := range all {
+			if c.Group == g && len(out) < paletteMax {
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
+
 // find returns what to show for the query: what the source says, or the
 // commands that have every word of the query, those of a group together,
 // in the order the groups first appear.
@@ -79,12 +119,14 @@ func (p *PaletteEl) find(query string) []Command {
 		if len(found) > paletteMax {
 			found = found[:paletteMax]
 		}
+		if p.grouped {
+			return together(found)
+		}
 		return found
 	}
 	words := strings.Fields(query)
-	var groups []string
-	var hits []int
-	for i, c := range p.commands {
+	var hits []Command
+	for _, c := range p.commands {
 		text := c.Label + " " + c.Group + " " + c.Keywords
 		ok := true
 		for _, w := range words {
@@ -93,30 +135,11 @@ func (p *PaletteEl) find(query string) []Command {
 				break
 			}
 		}
-		if !ok {
-			continue
-		}
-		hits = append(hits, i)
-		known := false
-		for _, g := range groups {
-			if g == c.Group {
-				known = true
-				break
-			}
-		}
-		if !known {
-			groups = append(groups, c.Group)
+		if ok {
+			hits = append(hits, c)
 		}
 	}
-	out := make([]Command, 0, min(len(hits), paletteMax))
-	for _, g := range groups {
-		for _, i := range hits {
-			if p.commands[i].Group == g && len(out) < paletteMax {
-				out = append(out, p.commands[i])
-			}
-		}
-	}
-	return out
+	return together(hits)
 }
 
 // Mount implements Component.
@@ -152,6 +175,10 @@ func (p *PaletteEl) Mount(ctx *core.Context) dom.Node {
 
 	content := core.Func(func(cctx *core.Context) core.Component {
 		sc := cctx.Scope()
+		hint := p.hint
+		if hint == "" {
+			hint = p.label
+		}
 		query = ""
 		shown = p.find("")
 		active.Set(0)
@@ -169,7 +196,7 @@ func (p *PaletteEl) Mount(ctx *core.Context) dom.Node {
 		}
 		input := html.Input("text").Class("sopro-input", "sopro-palette-input").
 			Attr("role", "combobox").Attr("aria-expanded", "true").Attr("aria-controls", listID).
-			Attr("aria-autocomplete", "list").Attr("aria-label", p.label).Attr("placeholder", p.label).
+			Attr("aria-autocomplete", "list").Attr("aria-label", p.label).Attr("placeholder", hint).
 			Attr("autocomplete", "off").
 			BindAttr("aria-activedescendant", reactive.NewComputed(sc, func() string {
 				if len(shown) == 0 {
@@ -234,7 +261,11 @@ func (p *PaletteEl) Mount(ctx *core.Context) dom.Node {
 				return box
 			})
 		})
-		return html.Div(input, results).Class("sopro-palette-box")
+		box := html.Div(input, results).Class("sopro-palette-box")
+		if len(p.footer) > 0 {
+			box.Add(html.Div(p.footer...).Class("sopro-palette-foot"))
+		}
+		return box
 	})
 
 	var n dom.Node

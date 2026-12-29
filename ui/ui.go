@@ -104,9 +104,20 @@ func BoxAs(tag string, children ...Component) *Layout {
 	return l
 }
 
-// Card returns a container drawn as a surface with a border. It has padding
-// by default; Padding overrides it.
-func Card(children ...Component) *Layout { return newBox("sopro-card", children) }
+// As changes the tag the container is rendered with, for a stack or a row
+// that is also a "section" or a "nav":
+//
+//	ui.VBox(...).Gap(16).As("section")
+func (l *Layout) As(tag string) *Layout { l.el.As(tag); return l }
+
+// Fragment returns several components as one, for what takes only one: a
+// core.If, a cell. It has no box of its own: they are laid out as children
+// of whatever holds it, with its spacing.
+//
+//	core.If(remote, ui.Fragment(ui.Input(host).Label("Host"), ui.Input(port).Label("Port")), nil)
+func Fragment(children ...Component) Component {
+	return html.Span(children...).Style("display", "contents")
+}
 
 // Box returns a generic block container.
 func Box(children ...Component) *Layout { return newBox("", children) }

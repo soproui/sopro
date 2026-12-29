@@ -114,7 +114,7 @@ func Download(c *Client, path, name string, done func(error)) (cancel func()) {
 	if c.OnRequest != nil {
 		c.OnRequest(&req)
 	}
-	k := &call{client: c, done: func(_ string, err error) { done(err) }}
+	k := &call{client: c, file: true, done: func(_ string, err error) { done(err) }}
 	k.wait()
 	k.abort = dom.Save(req, name, k.answer)
 	return k.cancel

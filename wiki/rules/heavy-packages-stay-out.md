@@ -12,6 +12,10 @@ code_paths:
   - json/decode.go
   - json/encode.go
 updated: 2026-12-27
+reviewed_sources:
+  - "json/decode.go@2b8992de3888"
+  - "json/encode.go@254411e1f723"
+verified_at: 2026-12-28
 ---
 
 # Heavy packages stay out of the framework

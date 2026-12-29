@@ -261,6 +261,15 @@ ui.DataGrid(customers, key, columns...).Caption("Customers with details").
     }).
     DetailLabel("Show the contact")`),
 		),
+		section("Rows with lists in them",
+			code(`
+// User has a slice, so == does not compile. The function says whether a row
+// is what it was; one that is not is drawn again.
+ui.DataGridFunc(users, userID, func(a, b User) bool {
+    return a.Name == b.Name && slices.Equal(a.Groups, b.Groups)
+}, columns...)`),
+			prose("Everything else works as in `DataGrid`. `TableFunc`, `VirtualListFunc`, `core.ForFunc` and `core.SwitchFunc` do the same for the others."),
+		),
 		section("Selection from code",
 			example(gridSelectionDemo(),
 				`

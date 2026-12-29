@@ -88,6 +88,22 @@ func localePage() ui.Component {
 			),
 			prose("A text given to one component, such as `Pagination(...).Labels(...)` or `Dialog(...).CloseLabel(...)`, still wins over the locale."),
 		),
+		section("Numbers and dates in it",
+			code(`
+ui.FormatNumber(1234.5, 1) // "1,234.5", or "1.234,5" in Portuguese
+
+unix, ok := ui.ParseTime("2026-03-01T14:30:00Z") // as servers write it
+ui.FormatDate(unix)                             // where the user is
+ui.FormatDateTime(unix)        // "2026-03-01 14:30"
+ui.FormatDateTimeSeconds(unix) // "2026-03-01 14:30:05"
+ui.FormatTime(unix)            // "14:30"; FormatTimeSeconds for "14:30:05"
+ui.FormatWeekday(unix)         // "Sunday"
+
+ui.FormatNumberUpTo(1, 1) // "1", and 1.5 is "1.5"
+
+minutes := (dom.Now() - unix) / 60 // dom.Now is the current moment`),
+			prose("The time zone is that of the browser. A date with no time is a day where the user is, so it does not change to the day before."),
+		),
 		section("A locale of your own",
 			code(`
 de := ui.English          // start from English: a text added in a later

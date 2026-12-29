@@ -36,12 +36,12 @@ func link(st *navState, href string, children ...core.Component) *html.Element {
 }
 
 // iconSlot shows the icon, or the first letter of the label when there is
-// none, so an item stays recognizable in a collapsed sidebar.
+// none, so an item stays recognizable in a collapsed sidebar. The letter is
+// shown only there.
 func iconSlot(icon core.Component, label string) core.Component {
 	slot := html.Span().Class("sopro-nav-icon").Attr("aria-hidden", "true")
 	if icon == nil {
-		// The first letter stands for the icon in a collapsed menu. Inside
-		// a group it is not shown: see the stylesheet.
+		// The first letter stands for the icon in a collapsed menu.
 		for _, r := range label {
 			icon = html.Text(string(r))
 			break
@@ -58,6 +58,8 @@ type NavMenuEl struct {
 	label string
 
 	horizontal bool
+	bottom     bool
+	size       ui.Size
 }
 
 // NavMenu returns a navigation landmark holding NavItem and NavGroup
@@ -90,6 +92,26 @@ func (m *NavMenuEl) Label(text string) *NavMenuEl { m.label = text; return m }
 // button and pushes the row down.
 func (m *NavMenuEl) Horizontal() *NavMenuEl { m.horizontal = true; return m }
 
+// Size makes the items taller, with a larger text (ui.Large), or shorter
+// (ui.Small).
+func (m *NavMenuEl) Size(s ui.Size) *NavMenuEl { m.size = s; return m }
+
+// BottomNav returns the navigation of a phone: a bar at the bottom of the
+// window, where the thumb is, with three to five NavItem or NavAction side
+// by side, each with an icon over a short label. It is there only on
+// viewports narrower than ui.MD, and the page leaves room for it. Current
+// and OnNavigate are those of a NavMenu.
+//
+//	admin.BottomNav(
+//		admin.NavItem("Orders", "/orders").Icon(icons.Cart()),
+//		admin.NavAction("Menu", func() { drawer.Set(true) }).Icon(icons.Menu()),
+//	).Current(r.Path()).OnNavigate(r.Navigate)
+func BottomNav(items ...core.Component) *NavMenuEl {
+	m := NavMenu(items...)
+	m.bottom = true
+	return m
+}
+
 // Mount implements core.Component.
 //
 //go:noinline
@@ -98,6 +120,12 @@ func (m *NavMenuEl) Mount(ctx *core.Context) dom.Node {
 		Class("sopro-nav").Attr("aria-label", m.label)
 	if m.horizontal {
 		nav.Class("sopro-nav--horizontal")
+	}
+	if m.bottom {
+		nav.Class("sopro-bottom-nav")
+	}
+	if m.size != "" {
+		nav.Class("sopro-nav--" + string(m.size))
 	}
 	return core.Provide(navKey, &m.state, nav).Mount(ctx)
 }
@@ -149,6 +177,30 @@ func (i *NavItemEl) Mount(ctx *core.Context) dom.Node {
 		})
 	}
 	return html.Li(a).Mount(ctx)
+}
+
+// NavActionEl is the result of NavAction.
+type NavActionEl struct {
+	label string
+	icon  core.Component
+	do    func()
+}
+
+// NavAction returns an item of a NavMenu or BottomNav that does something
+// instead of going somewhere, such as opening the whole menu.
+func NavAction(label string, do func()) *NavActionEl { return &NavActionEl{label: label, do: do} }
+
+// Icon sets the icon shown before the label.
+func (a *NavActionEl) Icon(icon core.Component) *NavActionEl { a.icon = icon; return a }
+
+// Mount implements core.Component.
+//
+//go:noinline
+func (a *NavActionEl) Mount(ctx *core.Context) dom.Node {
+	return html.Li(html.Button(
+		iconSlot(a.icon, a.label),
+		html.Span(html.Text(a.label)).Class("sopro-nav-label"),
+	).Class("sopro-nav-item").Attr("type", "button").Attr("title", a.label).OnClick(a.do)).Mount(ctx)
 }
 
 // NavGroupEl is the result of NavGroup.

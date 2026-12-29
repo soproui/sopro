@@ -159,6 +159,7 @@ ui.Card(
 )`, "ui", "ui/chart")),
 			prose("`Spark` is the line alone, with no axes, drawn between its lowest and its highest value: it shows a trend, and the number beside it says how much."),
 		),
+		chartMonitor(),
 		chartOptionsSection(),
 		section("Properties and methods",
 			api("Line Bar El",

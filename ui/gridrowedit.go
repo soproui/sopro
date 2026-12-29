@@ -25,7 +25,7 @@ type RowField[T any] struct {
 }
 
 // RowEditor is the editing of the rows of a grid; see EditRows.
-type RowEditor[T comparable, K comparable] struct {
+type RowEditor[T any, K comparable] struct {
 	g      *GridEl[T, K]
 	fields map[string]RowField[T]
 	save   func(row T, values map[string]string, done func(problem string))
@@ -66,7 +66,7 @@ type RowEditor[T comparable, K comparable] struct {
 //		done("")
 //	})
 //	grid.Toolbar(ui.Button("New order").OnClick(func() { editor.Add(Order{}) }))
-func EditRows[T comparable, K comparable](g *GridEl[T, K], fields map[string]RowField[T], save func(row T, values map[string]string, done func(problem string))) *RowEditor[T, K] {
+func EditRows[T any, K comparable](g *GridEl[T, K], fields map[string]RowField[T], save func(row T, values map[string]string, done func(problem string))) *RowEditor[T, K] {
 	e := &RowEditor[T, K]{
 		g: g, fields: fields, save: save,
 		turn: reactive.NewSignal(0), problem: reactive.NewSignal(""), saving: reactive.NewSignal(false),

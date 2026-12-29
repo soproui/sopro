@@ -362,13 +362,30 @@ body { margin: 0; }
 @media (min-width: 1024px) { .sopro-hide-from-lg { display: none !important; } }
 @media (min-width: 1280px) { .sopro-hide-from-xl { display: none !important; } }
 
+/* ---- Hidden text ---- */
+/* @when sopro-sr-only */
+.sopro-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---- Text ---- */
 /* @when sopro-heading sopro-muted sopro-bold */
 .sopro-heading { margin: 0; font-size: var(--sopro-font-size-xl); font-weight: var(--sopro-font-weight-bold); line-height: 1.34; }
 h1.sopro-heading { font-size: var(--sopro-font-size-title); }
 h3.sopro-heading { font-size: var(--sopro-font-size-lg); line-height: 1.5; }
 h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-height: var(--sopro-line-height); }
+/* The size of another level, asked for apart from the level. */
+.sopro-heading.sopro-heading--1 { font-size: var(--sopro-font-size-title); line-height: 1.34; }
+.sopro-heading.sopro-heading--2 { font-size: var(--sopro-font-size-xl); line-height: 1.34; }
+.sopro-heading.sopro-heading--3 { font-size: var(--sopro-font-size-lg); line-height: 1.5; }
+.sopro-heading:is(.sopro-heading--4, .sopro-heading--5, .sopro-heading--6) { font-size: 1em; line-height: var(--sopro-line-height); }
 .sopro-muted { color: var(--sopro-muted); }
+.sopro-caption { font-size: var(--sopro-font-size-sm); }
 .sopro-bold { font-weight: var(--sopro-font-weight-bold); }
 
 /* ---- Focus ring, shared by every interactive widget ---- */
@@ -386,6 +403,153 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   border: var(--sopro-border-width) solid var(--sopro-border);
   border-radius: var(--sopro-radius-lg);
 }
+/* @when sopro-card--stack */
+.sopro-card--stack:not(.sopro-h, .sopro-grid) { display: flex; flex-direction: column; }
+/* The header and the footer are bands from edge to edge, whatever the
+   padding of the card, and their text lines up with the content. */
+/* @when sopro-card-head sopro-card-foot */
+.sopro-card-head, .sopro-card-foot {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 12px;
+  margin-inline: calc(-1 * var(--p));
+  padding: 10px max(var(--p), 16px * var(--sopro-density));
+}
+.sopro-card-head {
+  position: relative;
+  min-height: calc(var(--sopro-control-height) + 20px);
+  box-sizing: border-box;
+  margin-block: calc(-1 * var(--p)) var(--p);
+  border-bottom: var(--sopro-border-width) solid var(--sopro-border-muted);
+}
+.sopro-card-foot {
+  margin-block: var(--p) calc(-1 * var(--p));
+  border-top: var(--sopro-border-width) solid var(--sopro-border-muted);
+  border-radius: 0 0 calc(var(--sopro-radius-lg) - 1px) calc(var(--sopro-radius-lg) - 1px);
+  background: var(--sopro-subtle);
+}
+.sopro-card--stack > .sopro-card-head { margin-bottom: calc(var(--p) - var(--g)); }
+.sopro-card--stack > .sopro-card-foot { margin-top: calc(var(--p) - var(--g)); }
+.sopro-card-lead { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sopro-card-subtitle { color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); line-height: 16px; }
+.sopro-card-icon { display: inline-flex; flex: none; color: var(--sopro-muted); }
+.sopro-card-actions { position: relative; z-index: 1; display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; max-width: 60%; }
+/* @when sopro-card-toggle */
+.sopro-card-toggle {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--sopro-radius-md);
+  background: none;
+  color: var(--sopro-muted);
+  cursor: pointer;
+}
+/* The whole header answers the press. */
+.sopro-card-toggle::before { content: ""; position: absolute; inset: 0; }
+.sopro-card-toggle:focus-visible { outline: 2px solid var(--sopro-focus); }
+.sopro-card-toggle .sopro-icon { width: 16px; height: 16px; transition: transform var(--sopro-duration); }
+.sopro-card-toggle[aria-expanded="true"] .sopro-icon { transform: rotate(180deg); }
+.sopro-card.sopro-card--closed > :not(.sopro-card-head) { display: none; }
+.sopro-card--closed > .sopro-card-head { margin-bottom: calc(-1 * var(--p)); border-bottom: 0; }
+/* @when sopro-card--press */
+.sopro-card--press { color: inherit; text-decoration: none; cursor: pointer; }
+a.sopro-card--press { display: block; }
+a.sopro-card--press.sopro-card--stack { display: flex; }
+.sopro-card--press:hover { border-color: var(--sopro-border-strong); background: var(--sopro-surface-hover); }
+.sopro-card--press:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: 2px; }
+
+/* ---- Names and values ---- */
+/* @when sopro-kv */
+.sopro-kv { margin: 0; }
+.sopro-kv dt { color: var(--sopro-muted); }
+.sopro-kv dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.sopro-kv-pair { display: grid; grid-template-columns: minmax(96px, 2fr) minmax(0, 3fr); gap: 4px 16px; align-items: center; padding-block: 8px; }
+.sopro-kv:not(.sopro-kv--columns) > .sopro-kv-pair + .sopro-kv-pair { border-top: var(--sopro-border-width) solid var(--sopro-border-muted); }
+/* @when sopro-kv--columns */
+.sopro-kv--columns {
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(max(140px, (100% - (var(--kv) - 1) * 16px) / var(--kv)), 1fr));
+}
+.sopro-kv--columns > .sopro-kv-pair { display: block; padding: 0; }
+.sopro-kv--columns dt { font-size: var(--sopro-font-size-sm); line-height: 16px; }
+.sopro-kv--columns dd { margin-top: 2px; font-weight: var(--sopro-font-weight-bold); }
+
+/* ---- List ---- */
+/* @when sopro-list */
+.sopro-list { margin: 0; padding: 0; list-style: none; }
+.sopro-list-item { display: flex; align-items: center; min-width: 0; }
+.sopro-list-item + .sopro-list-item { border-top: var(--sopro-border-width) solid var(--sopro-border-muted); }
+.sopro-list-face {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: max(44px, var(--sopro-target));
+  margin: 0;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+.sopro-list-body { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.sopro-list-title { font-weight: var(--sopro-font-weight-bold); }
+.sopro-list-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; }
+.sopro-list-end { display: inline-flex; flex: none; align-items: center; gap: 8px; max-width: 50%; color: var(--sopro-muted); }
+.sopro-list-text { color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); line-height: 16px; }
+.sopro-list-leading { display: inline-flex; flex: none; color: var(--sopro-muted); }
+.sopro-list-trailing { display: flex; flex: none; align-items: center; gap: 8px; max-width: 50%; padding-inline-end: 16px; }
+.sopro-list-face:is(a, button) { cursor: pointer; }
+.sopro-list-face:is(a, button):hover { background: var(--sopro-surface-hover); }
+.sopro-list-face[aria-current="true"]:is(a, button):hover { background: none; }
+.sopro-list-face:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+.sopro-list-face:disabled { background: none; color: var(--sopro-disabled); cursor: not-allowed; }
+.sopro-list-face:disabled .sopro-list-text { color: inherit; }
+.sopro-list-item:has(> .sopro-list-face[aria-current="true"]) { background: var(--sopro-primary-subtle); box-shadow: inset 3px 0 0 var(--sopro-primary-text); }
+.sopro-list-item:dir(rtl):has(> .sopro-list-face[aria-current="true"]) { box-shadow: inset -3px 0 0 var(--sopro-primary-text); }
+.sopro-list-face[aria-current="true"] .sopro-list-title { color: var(--sopro-primary-text); }
+
+/* ---- Segmented ---- */
+/* @when sopro-segmented */
+.sopro-segmented { display: inline-flex; max-width: 100%; }
+.sopro-segmented-option {
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--sopro-control-height);
+  padding: 0 var(--sopro-control-padding);
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  background: var(--sopro-surface);
+  font-weight: var(--sopro-font-weight-bold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sopro-segmented-option + .sopro-segmented-option { margin-inline-start: calc(-1 * var(--sopro-border-width)); }
+.sopro-segmented-option:first-child { border-start-start-radius: var(--sopro-radius-md); border-end-start-radius: var(--sopro-radius-md); }
+.sopro-segmented-option:last-child { border-start-end-radius: var(--sopro-radius-md); border-end-end-radius: var(--sopro-radius-md); }
+.sopro-segmented-option > span { overflow: hidden; text-overflow: ellipsis; }
+.sopro-segmented-option:hover { background: var(--sopro-surface-hover); }
+.sopro-segmented-option:has(:checked) { z-index: 1; border-color: var(--sopro-primary); background: var(--sopro-primary); color: var(--sopro-primary-foreground); }
+.sopro-segmented-option:has(:focus-visible) { z-index: 2; outline: 2px solid var(--sopro-focus); outline-offset: 1px; }
+.sopro-segmented-option:has(:disabled) { background: var(--sopro-disabled-background); color: var(--sopro-disabled); cursor: not-allowed; }
+.sopro-segmented-option:has(:disabled:checked) { border-color: var(--sopro-border-strong); background: var(--sopro-subtle); }
+/* The radio is over its option, unseen, so that it is what is pressed. */
+.sopro-segmented-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+/* @when sopro-segmented--block */
+.sopro-segmented--block { display: flex; }
+.sopro-segmented--block > .sopro-segmented-option { flex: 1 1 0; }
 
 /* ---- Button ---- */
 /* @when sopro-btn sopro-icon */
@@ -462,6 +626,31 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   padding: 0 calc(var(--sopro-control-padding) * 1.3);
 }
 .sopro-btn--icon { aspect-ratio: 1; padding: 0; flex: none; }
+/* Only the icon on a narrow viewport; the text is still read. */
+@media (max-width: 639.98px) {
+  .sopro-btn--bare-sm { gap: 0; aspect-ratio: 1; padding: 0; font-size: 0; }
+  .sopro-btn--bare-sm > .sopro-icon { width: calc(var(--sopro-font-size) * 1.3); height: calc(var(--sopro-font-size) * 1.3); }
+}
+@media (max-width: 767.98px) {
+  .sopro-btn--bare-md { gap: 0; aspect-ratio: 1; padding: 0; font-size: 0; }
+  .sopro-btn--bare-md > .sopro-icon { width: calc(var(--sopro-font-size) * 1.3); height: calc(var(--sopro-font-size) * 1.3); }
+}
+@media (max-width: 1023.98px) {
+  .sopro-btn--bare-lg { gap: 0; aspect-ratio: 1; padding: 0; font-size: 0; }
+  .sopro-btn--bare-lg > .sopro-icon { width: calc(var(--sopro-font-size) * 1.3); height: calc(var(--sopro-font-size) * 1.3); }
+}
+@media (max-width: 1279.98px) {
+  .sopro-btn--bare-xl { gap: 0; aspect-ratio: 1; padding: 0; font-size: 0; }
+  .sopro-btn--bare-xl > .sopro-icon { width: calc(var(--sopro-font-size) * 1.3); height: calc(var(--sopro-font-size) * 1.3); }
+}
+.sopro-btn--block:not(.sopro-btn--icon) { display: flex; width: 100%; }
+.sopro-btn--start:not(.sopro-btn--icon) { justify-content: flex-start; }
+.sopro-btn--tone-primary { --tone: var(--sopro-primary-text); }
+.sopro-btn--tone-danger { --tone: var(--sopro-danger); }
+.sopro-btn--tone-success { --tone: var(--sopro-success); }
+.sopro-btn--tone-warning { --tone: var(--sopro-warning); }
+.sopro-btn--tone-info { --tone: var(--sopro-info); }
+.sopro-btn[class*="sopro-btn--tone-"]:enabled { color: var(--tone); }
 .sopro-icon { width: 1.3em; height: 1.3em; flex: none; }
 
 /* ---- Badge ---- */
@@ -735,6 +924,9 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-alert--success { --tone: var(--sopro-success); --tint: var(--sopro-success-subtle); }
 .sopro-alert--warning { --tone: var(--sopro-warning); --tint: var(--sopro-warning-subtle); }
 .sopro-alert--info { --tone: var(--sopro-info); --tint: var(--sopro-info-subtle); }
+.sopro-alert-title { color: var(--tone); font-weight: var(--sopro-font-weight-bold); }
+.sopro-alert--icon { position: relative; padding-inline-start: 40px; }
+.sopro-alert-mark { position: absolute; inset-block-start: 8px; inset-inline-start: 12px; display: inline-flex; align-items: center; height: calc(1em * var(--sopro-line-height)); color: var(--tone); }
 
 /* ---- Spinner ---- */
 /* @when sopro-spinner */
@@ -754,6 +946,11 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 @media (prefers-reduced-motion: reduce) {
   .sopro-spinner { animation-duration: 4s; }
 }
+/* In a button it is of the color of the text, and takes the place of the
+   icon. */
+.sopro-btn > .sopro-spinner { flex: none; border-color: color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; }
+.sopro-btn[aria-busy="true"] > .sopro-spinner ~ svg, .sopro-btn:not([aria-busy="true"]) > .sopro-spinner,
+.sopro-menu-item:not([aria-busy="true"]) > .sopro-spinner { display: none; }
 
 /* ---- Avatar ---- */
 /* @when sopro-avatar */
@@ -777,6 +974,14 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-avatar--sm { width: 2em; height: 2em; font-size: 0.8em; }
 .sopro-avatar--lg { width: 3.4em; height: 3.4em; font-size: 1.1em; }
 .sopro-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* An icon is over the initials, as a picture is. */
+.sopro-avatar-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: inherit; font-size: 1.1em; }
+.sopro-avatar--square { border-radius: var(--sopro-radius-md); }
+.sopro-avatar--danger { background: var(--sopro-danger-subtle); color: var(--sopro-danger); }
+.sopro-avatar--success { background: var(--sopro-success-subtle); color: var(--sopro-success); }
+.sopro-avatar--warning { background: var(--sopro-warning-subtle); color: var(--sopro-warning); }
+.sopro-avatar--info { background: var(--sopro-info-subtle); color: var(--sopro-info); }
+.sopro-avatar--ghost { background: var(--sopro-neutral-subtle); color: var(--sopro-neutral); }
 
 /* ---- Dropdown menu ---- */
 /* @when sopro-dropdown sopro-menu */
@@ -828,6 +1033,8 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-menu-item:disabled .sopro-menu-keys { color: inherit; }
 
 /* ---- Menus: separators, shortcuts, menus inside menus, at a point and in a bar ---- */
+/* @when sopro-menu-title */
+.sopro-menu-title { padding: 4px 8px; color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); font-weight: var(--sopro-font-weight-bold); line-height: 16px; }
 /* @when sopro-menu-separator */
 .sopro-menu-separator { flex: none; height: var(--sopro-border-width); margin: 0; background: var(--sopro-border-muted); }
 /* @when sopro-menu-keys */
@@ -953,12 +1160,14 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-palette-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding: 6px 0; }
 .sopro-palette-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); }
 .sopro-palette-keys { flex: none; box-sizing: border-box; height: 24px; padding: 0 8px; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-md); background: var(--sopro-neutral-subtle); color: var(--sopro-neutral); font-size: var(--sopro-font-size-sm); font-weight: var(--sopro-font-weight-bold); line-height: 22px; }
+.sopro-palette-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 16px; border-top: var(--sopro-border-width) solid var(--sopro-border-muted); background: var(--sopro-subtle); color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); }
 .sopro-palette-empty { padding: 18px 10px; color: var(--sopro-muted); text-align: center; }
 
 /* ---- Dialog ---- */
 /* @when sopro-dialog */
 .sopro-dialog {
-  width: min(480px, calc(100vw - 32px));
+  box-sizing: border-box;
+  width: min(var(--sopro-panel-width, 480px), calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: var(--sopro-border-width) solid var(--sopro-border);
@@ -979,7 +1188,12 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-dialog-lead { display: flex; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; }
 .sopro-dialog-body { flex: 1 1 auto; min-height: 0; padding: 20px; overflow: auto; }
 .sopro-dialog-foot { flex-wrap: wrap; justify-content: flex-end; padding: 12px 20px; border-top: var(--sopro-border-width) solid var(--sopro-border); }
-:root:has(.sopro-dialog[open]) { overflow: hidden; }
+.sopro-dialog-icon { display: inline-flex; flex: none; color: var(--sopro-muted); }
+.sopro-confirm-typed { margin-top: 16px; }
+/* A form grows and shrinks as its messages come and go: it hangs from the
+   top, so that only its lower edge moves. */
+.sopro-dialog--form { --top: min(10dvh, 96px); margin-block-start: max(16px, var(--top)); max-height: calc(100dvh - max(16px, var(--top)) - 16px); }
+:root:has(.sopro-dialog[open]:not(.sopro-drawer--docked)) { overflow: hidden; }
 
 /* ---- Drawer ---- */
 /* @when sopro-drawer */
@@ -1003,6 +1217,26 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 @keyframes sopro-drawer-in-start { from { transform: translateX(-100%); } }
 .sopro-drawer:dir(rtl) { animation-name: sopro-drawer-in-start; }
 .sopro-drawer--start:dir(rtl) { animation-name: sopro-drawer-in; }
+/* @when sopro-drawer--docked */
+/* Beside the page: a column of the layout, and not a layer over it. */
+.sopro-dialog.sopro-drawer.sopro-drawer--docked.sopro-drawer--sticky {
+  position: sticky;
+  top: var(--sopro-panel-top);
+  align-self: flex-start;
+  max-height: calc(100dvh - var(--sopro-panel-top) - 16px);
+}
+.sopro-dialog.sopro-drawer.sopro-drawer--docked {
+  position: static;
+  flex: none;
+  width: min(var(--sopro-panel-width, 420px), 100%);
+  height: auto;
+  max-height: none;
+  margin: 0;
+  border: var(--sopro-border-width) solid var(--sopro-border);
+  border-radius: var(--sopro-radius-lg);
+  box-shadow: none;
+  animation: none;
+}
 /* @when sopro-drawer--block */
 .sopro-dialog.sopro-drawer--block {
   box-sizing: border-box;
@@ -1185,6 +1419,10 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-accordion-item.is-open .sopro-accordion-chevron { transform: none; }
 .sopro-accordion-item.is-open .sopro-accordion-trigger { border-radius: 0; background: var(--sopro-subtle); box-shadow: inset 0 calc(-1 * var(--sopro-border-width)) 0 var(--sopro-border-muted); }
 .sopro-accordion-panel { padding: 12px 16px; }
+.sopro-accordion-title { display: flex; flex-direction: column; min-width: 0; padding-block: 8px; }
+.sopro-accordion-subtitle { color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); font-weight: var(--sopro-font-weight-regular, 400); line-height: 16px; }
+.sopro-accordion-leading { display: inline-flex; flex: none; color: var(--sopro-muted); }
+.sopro-accordion-trailing { display: inline-flex; flex: none; align-items: center; margin-inline-start: auto; }
 
 /* ---- Progress ---- */
 /* @when sopro-progress */
@@ -1201,6 +1439,10 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   background: var(--sopro-primary);
   transition: width var(--sopro-duration);
 }
+.sopro-progress--success .sopro-progress-bar { background: var(--sopro-success); }
+.sopro-progress--info .sopro-progress-bar { background: var(--sopro-info); }
+.sopro-progress--warning .sopro-progress-bar { background: var(--sopro-warning); }
+.sopro-progress--danger .sopro-progress-bar { background: var(--sopro-danger); }
 .sopro-progress--indeterminate .sopro-progress-bar {
   width: 40%;
   animation: sopro-progress 1.4s ease-in-out infinite;
@@ -1237,6 +1479,9 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
 .sopro-help { color: var(--sopro-muted); }
 .sopro-field-error { color: var(--sopro-danger); }
 .sopro-field-error:empty { display: none; }
+/* In a dialog the message keeps its room once shown: what is below does not
+   move from under the pointer while the user corrects the field. */
+.sopro-dialog .sopro-field-error.was-shown:empty { display: block; min-height: 1.34em; }
 .sopro-input {
   box-sizing: border-box;
   width: 100%;
@@ -1288,6 +1533,7 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   outline-offset: -2px;
 }
 .sopro-check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--sopro-target); cursor: pointer; width: fit-content; }
+.sopro-check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sopro-checkbox, .sopro-radio {
   appearance: none;
   box-sizing: border-box;
@@ -1330,6 +1576,10 @@ h4.sopro-heading, h5.sopro-heading, h6.sopro-heading { font-size: 1em; line-heig
   border-color: transparent;
 }
 .sopro-switch:checked { background: var(--sopro-primary); }
+.sopro-switch--danger:checked { background: var(--sopro-danger); }
+.sopro-switch--warning:checked { background: var(--sopro-warning); }
+.sopro-switch--success:checked { background: var(--sopro-success); }
+.sopro-switch--info:checked { background: var(--sopro-info); }
 .sopro-switch::after {
   content: "";
   position: absolute;
@@ -1506,6 +1756,14 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   font-size: var(--sopro-font-size-sm);
   font-weight: var(--sopro-font-weight-regular, 400);
 }
+/* @when sopro-filter-box */
+.sopro-filter-box { display: inline-flex; box-sizing: border-box; }
+.sopro-filter-box > .sopro-filter { flex: 1 1 auto; box-sizing: border-box; width: 100%; }
+.sopro-filter-box > .sopro-filter::-webkit-search-cancel-button { display: none; }
+.sopro-filter-box > .sopro-input-tools { height: 100%; }
+.sopro-filter--icon { padding-inline-start: 32px; }
+.sopro-filter-icon { position: absolute; inset-block: 0; inset-inline-start: 8px; display: inline-flex; align-items: center; color: var(--sopro-muted); pointer-events: none; }
+.sopro-filter-icon .sopro-icon { width: 16px; height: 16px; }
 /* @when sopro-sort-place */
 .sopro-sort-place { min-width: 1ch; color: var(--sopro-primary-text); font-size: 11px; font-weight: var(--sopro-font-weight-bold); font-variant-numeric: tabular-nums; }
 .sopro-sort-place:empty { display: none; }
@@ -1579,6 +1837,7 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 /* ---- Tools inside a control: clear button and spinner ---- */
 /* @when sopro-input-wrap */
 .sopro-input-wrap { position: relative; display: flex; flex: 1 1 auto; min-width: 0; }
+.sopro-v > .sopro-input-wrap { flex: none; }
 .sopro-input-tools {
   position: absolute;
   inset-block: 0;
@@ -2053,15 +2312,16 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   width: 100cqw;
   padding: 12px 16px;
 }
-.sopro-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .sopro-selection-bar:empty { display: none; }
+.sopro-datagrid-bar > .sopro-selection-bar:only-child { display: flex; align-items: center; min-height: var(--sopro-control-height); }
+.sopro-datagrid-bar > .sopro-selection-bar:empty:only-child::before { content: attr(data-none); color: var(--sopro-muted); }
+/* A row that is pressed, and the one shown beside the grid. */
+.sopro-datagrid-press { cursor: pointer; }
+.sopro-datagrid-press:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+.sopro-datagrid--striped .sopro-datagrid > tbody.sopro-datagrid-row.is-current > tr:first-child > td,
+.sopro-datagrid .sopro-datagrid-row.is-current > tr:first-child > td { background: var(--sopro-primary-subtle); }
+.sopro-datagrid-row.is-current > tr:first-child > td:first-child { box-shadow: inset 3px 0 0 var(--sopro-primary); }
+.sopro-datagrid-row.is-current:dir(rtl) > tr:first-child > td:first-child { box-shadow: inset -3px 0 0 var(--sopro-primary); }
 .sopro-selection-count { font-weight: var(--sopro-font-weight-bold); font-variant-numeric: tabular-nums; }
 .sopro-column-chooser { display: flex; flex-direction: column; gap: 8px; min-width: 160px; }
 /* The row of filters under the titles and the row of totals under the rows. */
@@ -2160,6 +2420,13 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   text-align: start;
 }
 .sopro-datagrid--cards.is-cards .sopro-datagrid tr:last-child td:last-child { border-bottom: 0; }
+/* The column that names the record is the title of its card. */
+.sopro-datagrid--cards.is-cards tr:has(> td.sopro-cell--card-title) { display: flex; flex-direction: column; }
+.sopro-datagrid--cards.is-cards .sopro-datagrid td.sopro-cell--card-title { order: -1; justify-content: flex-start; font-weight: var(--sopro-font-weight-bold); text-align: start; }
+.sopro-datagrid--cards.is-cards tr:has(> td.sopro-cell--card-title) > td.sopro-cell--utility:first-child { order: -2; }
+/* A cell with nothing in it, or with a text that is empty. */
+.sopro-datagrid--cards.is-cards:is(.sopro-datagrid--skip) .sopro-datagrid td:is(:empty, :has(> span:empty:only-child)),
+.sopro-datagrid--cards.is-cards .sopro-datagrid td.sopro-cell--skip:is(:empty, :has(> span:empty:only-child)) { display: none; }
 .sopro-datagrid--cards.is-cards .sopro-datagrid .sopro-datagrid-detail > td { display: block; text-align: start; }
 .sopro-datagrid--cards.is-cards .sopro-datagrid-detail-box { position: static; width: auto; }
 
@@ -2738,11 +3005,23 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
   position: fixed;
   inset: auto 16px 16px auto;
   z-index: 400;
+  /* A popover, to be over a dialog; what the browser draws for one goes. */
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: min(360px, calc(100vw - 32px));
   pointer-events: none;
+}
+/* Not over the buttons at the foot of an open drawer: over its content where
+   it is as wide as the window, and beside it where there is a page. */
+:root:has(.sopro-drawer[open]) .sopro-toasts { bottom: calc(var(--sopro-control-height) + 40px); }
+@media (min-width: 768px) {
+  :root:has(.sopro-drawer[open]) .sopro-toasts { inset: auto auto 16px 50%; transform: translateX(-50%); }
 }
 .sopro-toast {
   display: flex;

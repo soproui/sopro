@@ -32,7 +32,7 @@ The repository keeps its own records. They are the authority; this note says wha
 - ADR 0002 says a duplicate key panics; since v0.4.1 the second item is left out.
 - ADR 0002 says there is no `OnMount`; ADR 0003 added it.
 - ADR 0004 left the generation of codecs for later; `sopro generate codec` came in v0.3.0. It also rejected hash routing, which v0.3.0 added as an option.
-- ADR 0005 gives the tutor 300 KB; the budget is now 1500 KB.
+- ADR 0005 gives the tutor 300 KB; the budget is now 1600 KB.
 
 ## Decided outside the records
 

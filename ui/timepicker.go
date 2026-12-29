@@ -247,13 +247,13 @@ func (d *DateTimeEl) Mount(ctx *core.Context) dom.Node {
 	root := html.Div().Attr("role", "group").Attr("aria-describedby", described).
 		Class("sopro-field", "sopro-datetime").Class(d.classes...).
 		On("focusout", func(e dom.Event) { f.Touch() })
-	if d.label != "" {
-		root.Attr("aria-labelledby", id+"-label").Add(html.Span(d.labelParts()...).ID(id + "-label").Class("sopro-label"))
+	if d.label != nil {
+		root.Attr("aria-labelledby", id+"-label").Add(html.Span(d.labelParts()...).ID(id+"-label").Class("sopro-label", d.labelClass))
 	}
 	root.Add(
 		html.Div(dateCtl, timeCtl).Class("sopro-datetime-row"),
 		help,
-		html.P(html.TextOf(f.shown)).ID(id+"-error").Class("sopro-field-error").Attr("aria-live", "polite"),
+		errorLine(id+"-error", f.shown),
 	)
 	root.Use(func(uctx *core.Context, n dom.Node) {
 		uctx.OnMount(func() {

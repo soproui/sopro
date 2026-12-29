@@ -25,6 +25,9 @@ type SidebarEl struct {
 	width      ui.Length
 	label      string
 	onlyDrawer bool
+	peek       bool
+	remember   string
+	dress      []func(*html.Element)
 }
 
 // Sidebar returns a vertical region for navigation. It accepts any children
@@ -62,6 +65,44 @@ func (s *SidebarEl) Right() *SidebarEl { s.right = true; return s }
 // Width sets the expanded width (default 210px).
 func (s *SidebarEl) Width(l ui.Length) *SidebarEl { s.width = l; return s }
 
+// Class adds CSS classes to the sidebar.
+func (s *SidebarEl) Class(names ...string) *SidebarEl {
+	return s.with(func(el *html.Element) { el.Class(names...) })
+}
+
+// Attr sets an attribute of the sidebar.
+func (s *SidebarEl) Attr(name, value string) *SidebarEl {
+	return s.with(func(el *html.Element) { el.Attr(name, value) })
+}
+
+// Scheme gives the sidebar a color scheme of its own: ui.Dark keeps it dark
+// beside a page that is light. With ui.SetThemes it has the colors of the
+// theme of that scheme, and Theme changes some of them.
+func (s *SidebarEl) Scheme(scheme ui.Scheme) *SidebarEl {
+	return s.with(scheme.Apply)
+}
+
+// Theme gives the sidebar, and what is in it, a theme of its own. For the
+// color of a brand under light text use it with Scheme:
+//
+//	admin.Sidebar(menu).Scheme(ui.Dark).Theme(ui.NewTheme().Background("#0b2545").Set("surface-hover", "#16365f"))
+func (s *SidebarEl) Theme(t *ui.Theme) *SidebarEl { return s.with(t.Apply) }
+
+func (s *SidebarEl) with(fn func(*html.Element)) *SidebarEl {
+	s.dress = append(s.dress, fn)
+	return s
+}
+
+// ExpandOnHover shows the whole of a collapsed sidebar while the pointer or
+// the focus is in it, over the page, which does not move. It takes the place
+// of the panels that show the items of each group.
+func (s *SidebarEl) ExpandOnHover() *SidebarEl { s.peek = true; return s }
+
+// Remember keeps in the storage of the browser, under this key, whether the
+// sidebar is collapsed, and starts as it was left. It needs a Collapsed that
+// is a signal.
+func (s *SidebarEl) Remember(key string) *SidebarEl { s.remember = key; return s }
+
 // Label sets the accessible name of the region (default "Sidebar").
 func (s *SidebarEl) Label(text string) *SidebarEl { s.label = text; return s }
 
@@ -76,7 +117,25 @@ func (s *SidebarEl) Mount(ctx *core.Context) dom.Node {
 	if s.width != "" {
 		aside.Style("--sopro-sidebar-width", string(s.width))
 	}
-	if s.collapsed != nil {
+	for _, fn := range s.dress {
+		fn(aside)
+	}
+	if state, ok := s.collapsed.(*reactive.Signal[bool]); ok && s.remember != "" {
+		if kept, ok := dom.StorageGet(s.remember); ok {
+			state.Set(kept == "collapsed")
+		}
+		ctx.OnCleanup(state.Subscribe(func() {
+			kept := "expanded"
+			if state.Get() {
+				kept = "collapsed"
+			}
+			dom.StorageSet(s.remember, kept)
+		}))
+	}
+	switch {
+	case s.collapsed != nil && s.peek:
+		s.hover(ctx, aside)
+	case s.collapsed != nil:
 		aside.BindClass("is-collapsed", s.collapsed)
 	}
 	if s.drawer == nil {
@@ -161,6 +220,28 @@ func (s *SidebarEl) Mount(ctx *core.Context) dom.Node {
 	return frag
 }
 
+// hover collapses the sidebar except while the pointer or the focus is in it.
+func (s *SidebarEl) hover(ctx *core.Context, aside *html.Element) {
+	sc := ctx.Scope()
+	pointer, focus := reactive.NewSignal(false), reactive.NewSignal(false)
+	var self html.Ref
+	in := reactive.NewComputed(sc, func() bool { return pointer.Get() || focus.Get() }, pointer, focus)
+	aside.Ref(&self).
+		BindClass("is-collapsed", reactive.NewComputed(sc, func() bool { return s.collapsed.Get() && !in.Get() }, s.collapsed, in)).
+		BindClass("is-peeking", reactive.NewComputed(sc, func() bool { return s.collapsed.Get() && in.Get() }, s.collapsed, in)).
+		On("mouseenter", func(dom.Event) { pointer.Set(true) }).
+		On("mouseleave", func(dom.Event) { pointer.Set(false) }).
+		On("focusin", func(dom.Event) { focus.Set(true) }).
+		On("focusout", func(dom.Event) {
+			// The focus may be going to something else in the sidebar.
+			dom.SetTimeout(0, func() {
+				n, ok := self.Node()
+				active, has := dom.ActiveElement()
+				focus.Set(ok && has && n.Contains(active))
+			})
+		})
+}
+
 // ToggleSidebar returns a handler for a "toggle menu" button that does the
 // right thing for the current viewport: it opens or closes the mobile drawer
 // on narrow viewports and collapses or expands the sidebar on wider ones.
@@ -185,11 +266,26 @@ func AppBar(children ...core.Component) *AppBarEl {
 // Sticky keeps the bar at the top of the viewport while the page scrolls.
 func (a *AppBarEl) Sticky() *AppBarEl { a.Class("sopro-appbar--sticky"); return a }
 
+// Busy shows a thin bar that moves along the edge of the app bar while v is
+// true: the page is waiting for the server. It appears only after a moment,
+// so that what is quick does not flash. Client.Busy says when the requests
+// of a client are on their way.
+//
+//	admin.AppBar(children...).Busy(api.Busy())
+func (a *AppBarEl) Busy(v reactive.Value[bool]) *AppBarEl {
+	a.Element().Add(html.Div().Class("sopro-appbar-busy").Attr("role", "progressbar").
+		Attr("aria-label", ui.CurrentLocale().Loading).
+		Use(func(ctx *core.Context, n dom.Node) {
+			reactive.NewEffect(ctx.Scope(), func() { n.SetBoolProp("hidden", !v.Get()) }, v)
+		}))
+	return a
+}
+
 // contentID is the id of the main region, the target of SkipLink.
 const contentID = "sopro-main"
 
 // Content returns the main content region of the page. A page must have
-// only one.
+// only one. With Gap its children are stacked, that far from one another.
 func Content(children ...core.Component) *ui.Layout {
 	return ui.BoxAs("main", children...).Class("sopro-content").ID(contentID).Attr("tabindex", "-1")
 }

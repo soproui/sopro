@@ -54,6 +54,18 @@ type Account struct {
 	Line2, Line string
 }
 
+// Rules has maps, and lists where nil says something else than empty.
+//
+//sopro:json
+type Rules struct {
+	Labels map[string]string
+	Levels map[Status]Level     `json:",omitempty"`
+	Paths  map[string][]Address `json:",null"`
+	Homes  map[string]*Address  `json:",omitempty"`
+	Nested map[string]map[string]int
+	Hidden []string `json:",null"`
+}
+
 // Totals is only read.
 //
 //sopro:json decode

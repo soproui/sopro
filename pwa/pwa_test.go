@@ -68,3 +68,39 @@ func TestFollowsThePage(t *testing.T) {
 		t.Fatal("unavailable")
 	}
 }
+
+func TestAutoUpdate(t *testing.T) {
+	dom.Reset()
+	started = false
+	update.Set(false)
+	stale.Set(false)
+	safe := false
+	AutoUpdate(func() bool { return safe })
+	applied := func() int {
+		n := 0
+		for _, asked := range dom.PWAAsked() {
+			if asked == "apply" {
+				n++
+			}
+		}
+		return n
+	}
+	dom.PWASay("update", 1, 0, "")
+	dom.Advance(10000)
+	if applied() != 0 {
+		t.Fatal("applied while it was not safe")
+	}
+	safe = true
+	dom.Advance(2000)
+	if applied() != 1 {
+		t.Fatalf("applied %d times", applied())
+	}
+	dom.PWASay("stale", 0, 0, "")
+	if dom.Reloads != 1 {
+		t.Fatalf("a page left behind is loaded again: %d", dom.Reloads)
+	}
+	dom.Advance(30 * 60 * 1000)
+	if !slices.Contains(dom.PWAAsked(), "check") {
+		t.Fatal("it looks for a build from time to time")
+	}
+}

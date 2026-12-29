@@ -11,9 +11,9 @@ code_paths:
   - ui/admin/styles/admin.css
 updated: 2026-12-27
 reviewed_sources:
-  - "ui/admin/styles/admin.css@587579b29db9"
-  - "ui/styles/ui.css@ab7913fd6fd4"
-verified_at: 2026-12-27
+  - "ui/admin/styles/admin.css@01fae6cb3605"
+  - "ui/styles/ui.css@ed96551e4ee5"
+verified_at: 2026-12-28
 ---
 
 # CSS sections need markers

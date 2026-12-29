@@ -54,7 +54,7 @@ ui.HBox(
 )`),
 			list(
 				"`Sidebar` can be collapsed to icons, placed on the right, and becomes a drawer below 768px.",
-				"Collapsed, the sidebar shows the top of the menu only: give each `NavGroup` and each `NavItem` there an icon, or its first letter is shown. The items of a group appear in a panel beside the sidebar while the pointer or the focus is on the group; on a touch screen, a touch on the group shows them.",
+				"Collapsed, the sidebar shows the top of the menu only: give each `NavGroup` and each `NavItem` there an icon, or its first letter is shown there. The items of a group appear in a panel beside the sidebar while the pointer or the focus is on the group; on a touch screen, a touch on the group shows them.",
 				"`Sidebar(...).MobileDrawer(open).DrawerOnly()` exists only as a drawer: use it when the wide layout has its navigation elsewhere.",
 			),
 		),
@@ -80,6 +80,8 @@ admin.Sidebar(
 )`),
 			prose("A sidebar takes any children. The class `sopro-sidebar-hide` hides one of them while it is collapsed."),
 		),
+		sidebarColors(),
+		sidebarHover(),
 		section("One button for wide and narrow screens",
 			example(sidebarToggle(), `
 collapsed, drawer := reactive.NewSignal(false), reactive.NewSignal(false)
@@ -181,6 +183,7 @@ ui.VBox(
     admin.Footer(ui.Text("Version 1.4")),
 ).MinHeight(ui.VH(100))`),
 		),
+		appBarBusy(),
 		appBarPlayground(),
 		section("Properties and methods",
 			api("AppBar AppBarEl Content Footer PageHeader PageHeaderEl SkipLink"),
@@ -265,9 +268,11 @@ admin.NavMenu(
 ).Horizontal().Label("Areas").Current(path).OnNavigate(path.Set)`),
 			prose("`Horizontal` is for a flat list of items, in an app bar. An address under the one of an item, such as `/orders/3`, marks it as holding the current page."),
 		),
+		navSizes(),
+		navBottom(),
 		navMenuPlayground(),
 		section("Properties and methods",
-			api("NavMenu NavMenuEl NavItem NavItemEl NavGroup NavGroupEl"),
+			api("NavMenu BottomNav NavMenuEl NavItem NavItemEl NavAction NavActionEl NavGroup NavGroupEl"),
 		),
 		section("Events",
 			events("NavMenuEl"),
@@ -435,7 +440,10 @@ admin.UserMenu("Ana Lima", items...).Up()       // at the bottom of a sidebar`),
 		),
 		section("The name of the button and a class",
 			example(userMenuNamed(), `
-admin.UserMenu("Ana Lima", items...).Label("Account of Ana Lima").Class("account")`),
+admin.UserMenu("Ana Lima", items...).Label("Account of Ana Lima").Class("account")
+
+admin.UserMenu("Ana Lima", items...).Outlined()          // with a border
+admin.UserMenu("Ana Lima", items...).Variant(ui.Primary) // as the main button`),
 		),
 		userMenuPlayground(),
 		section("Properties and methods",

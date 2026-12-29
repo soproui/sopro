@@ -38,6 +38,10 @@ type Locale struct {
 	ColorShade, ColorHue, ColorCode string
 	// Loading names a spinner.
 	Loading string
+	// ShowPassword names the button of PasswordInput.
+	ShowPassword string
+	// TypeToConfirm is the label of the field of ConfirmDialog.Typed.
+	TypeToConfirm func(name string) string
 	// LogView: the levels, in the order information, warning, error and
 	// debug; the button that leads back to the end, without and with new
 	// lines; and the button that copies the lines, before and after.
@@ -99,6 +103,7 @@ var English = Locale{
 	Date: DateLocale{
 		Months:   [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		Weekdays: [7]string{"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"},
+		DayNames: [7]string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
 		Order:    "ymd", Sep: "-",
 		Open: "Choose date", Previous: "Previous month", Next: "Next month",
 	},
@@ -106,10 +111,12 @@ var English = Locale{
 	Close: "Close", Dismiss: "Dismiss", Confirm: "Confirm", Cancel: "Cancel", Clear: "Clear",
 	Resize:     "Resize",
 	ColorShade: "Saturation and brightness", ColorHue: "Hue", ColorCode: "Color code",
-	Loading:   "Loading",
-	Retry:     "Try again",
-	LogLevels: [4]string{"Info", "Warning", "Error", "Debug"},
-	LogToEnd:  "To the end",
+	Loading:       "Loading",
+	ShowPassword:  "Show password",
+	TypeToConfirm: func(name string) string { return "Type " + name + " to confirm" },
+	Retry:         "Try again",
+	LogLevels:     [4]string{"Info", "Warning", "Error", "Debug"},
+	LogToEnd:      "To the end",
 	LogNewLines: func(n int) string {
 		if n == 1 {
 			return "1 new line"

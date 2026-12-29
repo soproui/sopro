@@ -118,7 +118,7 @@ type (
 
 func TestWhatIsRefused(t *testing.T) {
 	for name, c := range map[string]struct{ source, want string }{
-		"a map":          {"//sopro:json\ntype T struct{ M map[string]int }", "m.go:4: a field of type map[string]int is not written by the generator"},
+		"a map":          {"//sopro:json\ntype T struct{ M map[int]int }", "m.go:4: a field of type map[int]int is not written by the generator"},
 		"an interface":   {"//sopro:json\ntype T struct{ V any }", "a field of type any is not written"},
 		"an array":       {"//sopro:json\ntype T struct{ V [3]int }", "a field of type [3]int is not written"},
 		"not a struct":   {"//sopro:json\ntype T []int", "T: only a struct can be marked"},

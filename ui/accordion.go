@@ -17,6 +17,12 @@ type AccordionItem struct {
 	Content func() Component
 	// Open makes the section start open.
 	Open bool
+	// Subtitle is a second line under the title.
+	Subtitle string
+	// Leading and Trailing are shown before the title and at the end of its
+	// line, such as an icon and a Badge. They are inside the button, so they
+	// cannot be pressed on their own.
+	Leading, Trailing Component
 }
 
 // AccordionEl is the result of Accordion.
@@ -85,10 +91,16 @@ func (a *AccordionEl) Mount(ctx *core.Context) dom.Node {
 		}, open[i])
 		closed := reactive.NewComputed(sc, func() bool { return !open[i].Get() }, open[i])
 		content := item.Content
+		title := html.Span(html.Text(item.Title))
+		if item.Subtitle != "" {
+			title.Class("sopro-accordion-title").Add(html.Span(html.Text(item.Subtitle)).Class("sopro-accordion-subtitle"))
+		}
 		root.Add(html.Div(
 			html.El("h"+strconv.Itoa(a.level),
 				html.Button(
-					html.Span(html.Text(item.Title)),
+					slot(item.Leading, "sopro-accordion-leading"),
+					title,
+					slot(item.Trailing, "sopro-accordion-trailing"),
 					html.Span(icons.ChevronDown()).Class("sopro-accordion-chevron"),
 				).Class("sopro-accordion-trigger").ID(id).
 					Attr("type", "button").Attr("aria-controls", id+"-panel").
@@ -106,4 +118,12 @@ func (a *AccordionEl) Mount(ctx *core.Context) dom.Node {
 		).Class("sopro-accordion-item").BindClass("is-open", open[i]))
 	}
 	return root.Mount(ctx)
+}
+
+// slot returns c in an element of its own, or nothing when there is no c.
+func slot(c Component, class string) Component {
+	if c == nil {
+		return nil
+	}
+	return html.Span(c).Class(class)
 }

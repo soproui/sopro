@@ -51,19 +51,44 @@ func WithFields(d FieldDefaults, child Component) Component {
 // methods chain without losing it.
 type fieldBase[S any] struct {
 	self     S
-	label    string
+	label    Component
 	help     string
 	required bool
 	disabled reactive.Value[bool]
 	classes  []string
 	attrs    [][2]string
 	labelPos LabelPosition
+	// labelClass hides the label from view, when HideLabel was called.
+	labelClass string
+	// extra is what the methods an application may never call do to the
+	// control element, so that it does not ship them.
+	extra []func(el *html.Element)
+	// width and grow are the place of the field in an HBox.
+	width Length
+	grow  int
 	// counter, when set, is shown under the control and announced with it.
 	counter reactive.Value[string]
 }
 
 // Label sets the visible label. Every control needs one.
-func (b *fieldBase[S]) Label(text string) S { b.label = text; return b.self }
+func (b *fieldBase[S]) Label(text string) S {
+	b.label = nil
+	if text != "" {
+		b.label = html.Text(text)
+	}
+	return b.self
+}
+
+// LabelOf is Label with a text that changes.
+func (b *fieldBase[S]) LabelOf(text reactive.Value[string]) S {
+	b.label = html.TextOf(text)
+	return b.self
+}
+
+// HideLabel keeps the label for assistive technology and does not show it,
+// for a control whose place already says what it is: a search in a toolbar,
+// the only field under a title.
+func (b *fieldBase[S]) HideLabel() S { b.labelClass = "sopro-sr-only"; return b.self }
 
 // LabelPosition sets where the label goes (default: above, or what
 // WithFields says). Checkbox, Switch and RadioGroup keep their own layout.
@@ -82,6 +107,45 @@ func (b *fieldBase[S]) Disabled(v reactive.Value[bool]) S { b.disabled = v; retu
 // Placeholder sets the placeholder. It does not replace the label.
 func (b *fieldBase[S]) Placeholder(text string) S { return b.Attr("placeholder", text) }
 
+// PlaceholderOf is Placeholder with a text that changes.
+func (b *fieldBase[S]) PlaceholderOf(text reactive.Value[string]) S {
+	return b.onControl(func(el *html.Element) { el.BindAttr("placeholder", text) })
+}
+
+// Autofocus gives the control the focus when it appears, in the page or in
+// a dialog that opens. Use it on one control at most, where typing is what
+// the user came for: a sign-in, a search.
+func (b *fieldBase[S]) Autofocus() S {
+	return b.onControl(func(el *html.Element) {
+		el.Use(func(ctx *core.Context, n dom.Node) {
+			ctx.OnMount(func() {
+				if inside := n.Focusables(); len(inside) > 0 { // a group of options
+					n = inside[0]
+				}
+				n.SetAttr("autofocus", "autofocus") // what a dialog looks for when it opens
+				n.Focus()
+			})
+		})
+	})
+}
+
+// onControl keeps something to do to the control element when it is built.
+func (b *fieldBase[S]) onControl(fn func(el *html.Element)) S {
+	b.extra = append(b.extra, fn)
+	return b.self
+}
+
+// dress applies to a control element the attributes and the behavior asked
+// for by the application.
+func (b *fieldBase[S]) dress(el *html.Element) {
+	for _, a := range b.attrs {
+		el.Attr(a[0], a[1])
+	}
+	for _, fn := range b.extra {
+		fn(el)
+	}
+}
+
 // Attr sets an attribute of the control element, such as "autocomplete".
 func (b *fieldBase[S]) Attr(name, value string) S {
 	b.attrs = append(b.attrs, [2]string{name, value})
@@ -92,6 +156,39 @@ func (b *fieldBase[S]) Attr(name, value string) S {
 func (b *fieldBase[S]) Class(names ...string) S {
 	b.classes = append(b.classes, names...)
 	return b.self
+}
+
+// Width sets the width of the whole field: a short code beside a name.
+func (b *fieldBase[S]) Width(l Length) S { b.width = l; return b.self }
+
+// Grow sets how much of the free space the field takes inside an HBox.
+//
+//	ui.HBox(ui.Select(drive).Label("Drive").Width(ui.Px(96)), ui.Input(share).Label("Share").Grow(1))
+func (b *fieldBase[S]) Grow(factor int) S { b.grow = factor; return b.self }
+
+// sized applies Width and Grow to the element of the field.
+func sized(root *html.Element, width Length, grow int) *html.Element {
+	if width != "" {
+		root.Style("width", string(width))
+	}
+	if grow > 0 {
+		root.Style("flex", strconv.Itoa(grow)+" 1 0")
+	}
+	return root
+}
+
+// errorLine is the message under a control. Once it has been shown the
+// stylesheet can keep its room, so that what is below does not move while
+// the user corrects it.
+func errorLine(id string, shown reactive.Value[string]) *html.Element {
+	return html.P(html.TextOf(shown)).ID(id).Class("sopro-field-error").Attr("aria-live", "polite").
+		Use(func(ctx *core.Context, n dom.Node) {
+			reactive.NewEffect(ctx.Scope(), func() {
+				if shown.Get() != "" {
+					n.ToggleClass("was-shown", true)
+				}
+			}, shown)
+		})
 }
 
 func (b *fieldBase[S]) hasAttr(name string) bool {
@@ -105,7 +202,10 @@ func (b *fieldBase[S]) hasAttr(name string) bool {
 
 // labelParts is the content of the label: the text and the required mark.
 func (b *fieldBase[S]) labelParts() []core.Component {
-	parts := []core.Component{html.Text(b.label)}
+	if b.label == nil {
+		return nil
+	}
+	parts := []core.Component{b.label}
 	if b.required {
 		parts = append(parts, html.Span(html.Text(" *")).Class("sopro-required").Attr("aria-hidden", "true"))
 	}
@@ -146,9 +246,7 @@ func (b *fieldBase[S]) decorator(ctx *core.Context, described string, shown reac
 	}, shown)
 	return func(el *html.Element) *html.Element {
 		el.Attr("aria-describedby", described).BindAttr("aria-invalid", invalid)
-		for _, a := range b.attrs {
-			el.Attr(a[0], a[1])
-		}
+		b.dress(el)
 		if b.required {
 			el.Attr("aria-required", "true")
 		}
@@ -174,23 +272,24 @@ func (b *fieldBase[S]) frame(ctx *core.Context, shown reactive.Value[string], bu
 	if pos == LabelFloating && !b.hasAttr("placeholder") {
 		// The stylesheet tells an empty control by its placeholder.
 		plain := decorate
-		decorate = func(el *html.Element) *html.Element { return plain(el).Attr("placeholder", " ") }
+		decorate = func(el *html.Element) *html.Element { return plain(el.Attr("placeholder", " ")) }
 	}
 	// A control without a label is named by its aria-label, as inside an
 	// InputGroup: no empty <label> is left behind.
 	var label core.Component
 	labelID := ""
-	if b.label != "" {
+	if b.label != nil {
 		labelID = id + "-label"
-		label = html.Label(b.labelParts()...).Attr("for", id).ID(id + "-label").Class("sopro-label")
+		label = html.Label(b.labelParts()...).Attr("for", id).ID(id+"-label").Class("sopro-label", b.labelClass)
 	}
 	root := html.Div(
 		label,
 		build(fieldFrame{id: id, labelID: labelID, decorate: decorate}),
 		help,
 		counter,
-		html.P(html.TextOf(shown)).ID(id+"-error").Class("sopro-field-error").Attr("aria-live", "polite"),
+		errorLine(id+"-error", shown),
 	).Class("sopro-field").Class(b.classes...)
+	sized(root, b.width, b.grow)
 	switch pos {
 	case LabelBeside:
 		root.Class("sopro-field--beside")
@@ -229,8 +328,8 @@ func (a *adorn[S]) ReadOnly(v reactive.Value[bool]) S { a.readOnly = v; return a
 
 // wrap applies the read-only and busy states to el and returns it with the
 // prefix, the suffix and the tools around it; el alone when there are none.
-// clear is the button that empties the control, or nil.
-func (a *adorn[S]) wrap(el *html.Element, clear Component) core.Component {
+// buttons are those drawn inside the control, at its end.
+func (a *adorn[S]) wrap(el *html.Element, buttons ...Component) core.Component {
 	if a.readOnly != nil {
 		el.BindBoolProp("readOnly", a.readOnly)
 	}
@@ -238,16 +337,14 @@ func (a *adorn[S]) wrap(el *html.Element, clear Component) core.Component {
 		el.BindAttrWhen("aria-busy", "true", a.loading)
 	}
 	var inner core.Component = el
-	if a.loading != nil || clear != nil {
+	if a.loading != nil || len(buttons) > 0 {
 		tools := html.Span().Class("sopro-input-tools")
 		if a.loading != nil {
 			tools.Add(core.If(a.loading, Spinner(locale.Loading).Size(Small), nil))
 		}
-		if clear != nil {
-			tools.Add(clear)
-		}
+		tools.Add(buttons...)
 		el.Class("has-tools")
-		if a.loading != nil && clear != nil {
+		if a.loading != nil && len(buttons) > 0 || len(buttons) > 1 {
 			el.Class("has-two-tools")
 		}
 		inner = html.Span(el, tools).Class("sopro-input-wrap")
@@ -281,11 +378,12 @@ type NumberEl struct {
 	f        *Field[int]
 	min, max *int
 	step     int
+	empty    *int
 }
 
 // NumberInput returns a control for a whole number. An empty control is the
-// value 0. On leaving the control the number is brought into the range set
-// by Min and Max.
+// value 0, or the one given to EmptyAt. On leaving the control the number is
+// brought into the range set by Min and Max.
 func NumberInput(f *Field[int]) *NumberEl {
 	n := &NumberEl{f: f, step: 1}
 	n.self, n.owner = n, n
@@ -301,7 +399,18 @@ func (n *NumberEl) Max(v int) *NumberEl { n.max = &v; return n }
 // Step sets how much the arrow keys change the value (default 1).
 func (n *NumberEl) Step(v int) *NumberEl { n.step = max(v, 1); return n }
 
+// EmptyAt makes v the value of an empty control, which is shown empty
+// while the field holds it: EmptyAt(0) for a limit that 0 turns off,
+// EmptyAt(-1) where 0 is an answer. Min and Max do not touch it.
+func (n *NumberEl) EmptyAt(v int) *NumberEl {
+	n.empty = &v
+	return n
+}
+
 func (n *NumberEl) clamp(v int) int {
+	if n.empty != nil && v == *n.empty {
+		return v
+	}
 	if n.min != nil && v < *n.min {
 		v = *n.min
 	}
@@ -318,8 +427,18 @@ func (n *NumberEl) Mount(ctx *core.Context) dom.Node {
 	f := n.f
 	var control html.Ref
 	parse := func(text string) int {
-		v, _ := num.Atoi(strings.TrimSpace(text))
+		text = strings.TrimSpace(text)
+		if text == "" && n.empty != nil {
+			return *n.empty
+		}
+		v, _ := num.Atoi(text)
 		return v
+	}
+	shown := func() string {
+		if n.empty != nil && f.Get() == *n.empty {
+			return ""
+		}
+		return strconv.Itoa(f.Get())
 	}
 	root := n.frame(ctx, f.shown, func(p fieldFrame) core.Component {
 		el := html.Input("number").Class("sopro-input", "sopro-input--number").ID(p.id).
@@ -335,20 +454,20 @@ func (n *NumberEl) Mount(ctx *core.Context) dom.Node {
 			On("blur", func(dom.Event) {
 				f.Set(n.clamp(f.Get()))
 				if node, ok := control.Node(); ok {
-					node.SetProp("value", strconv.Itoa(f.Get()))
+					node.SetProp("value", shown())
 				}
 				f.Touch()
-			}), nil)
+			}))
 	})
 	attach(ctx, f, &control, n.disabled)
 	ctx.OnMount(func() {
 		node, _ := control.Node()
-		node.SetProp("value", strconv.Itoa(f.Get()))
+		node.SetProp("value", shown())
 		// Later changes are written only when they did not come from the
 		// control, so that typing is never rewritten under the caret.
 		reactive.NewEffect(ctx.Scope(), func() {
 			if parse(node.Prop("value")) != f.Get() {
-				node.SetProp("value", strconv.Itoa(f.Get()))
+				node.SetProp("value", shown())
 			}
 		}, f)
 	})
@@ -450,7 +569,7 @@ func (c *CurrencyEl) Mount(ctx *core.Context) dom.Node {
 			// The label already says what the amount is.
 			c.prefix = []Component{html.Span(html.Text(c.symbol)).Attr("aria-hidden", "true")}
 		}
-		return c.wrap(el, nil)
+		return c.wrap(el)
 	})
 	attach(ctx, f, &control, c.disabled)
 	ctx.OnMount(func() {

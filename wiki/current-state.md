@@ -27,7 +27,7 @@ As of 2026-12-27, the commit tagged `v0.4.6`. Taken from the changelog, the docu
 
 ## In progress
 
-[[plans/v0-4-6-component-pages]] is published. The owner audits the pages next.
+[[plans/v0-4-6-component-pages]] is published. The owner audits the pages next. [[plans/v0-4-7-gaps-of-a-real-application]] is in progress: the five stages and a second round (items 79 to 120 of the same list) are built, being tested and not released.
 
 ## Planned
 

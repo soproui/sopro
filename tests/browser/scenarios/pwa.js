@@ -17,6 +17,9 @@ scenario(async () => {
     await long(() => d.documentElement.dataset.soproBoot === "ready", "the application at " + url + " becomes ready");
     return { frame, w, d, said };
   };
+  // A page that goes away while it registers its worker leaves Safari with a
+  // queue that does not move: no update is answered after that.
+  const leave = async (page) => { await sleep(1000); page.frame.remove(); };
   // What a worker does takes longer than a page: files arrive and are checked.
   const long = async (fn, msg) => {
     for (let i = 0; ; i++) {
@@ -114,7 +117,7 @@ scenario(async () => {
   await host("offline");
   const c = await open("/app/tutorial");
   equal(revision(c.d), "one", "and the build in use goes on working, without a network");
-  c.frame.remove();
+  await leave(c);
 
   // ---- A newer build arrives whole while the one in use goes on ----
   await host("two");
@@ -125,7 +128,7 @@ scenario(async () => {
   await host("offline");
   const e = await open("/app/");
   equal(revision(e.d), "one", "a page opened meanwhile is still of the build in use");
-  e.frame.remove();
+  await leave(e);
 
   // ---- Using it: the reader is told, decides, and no page reads files of two builds ----
   const news = await long(() => q("pocket-update", b.d), "the page says a new version is available");
@@ -150,7 +153,17 @@ scenario(async () => {
   const f = await open("/app/ui/grid");
   equal(revision(f.d), "two", "a page opened now is of the new build, without a network");
   equal(await page(f.w), "two", "and reads its files");
-  await long(() => f.said.some((m) => m.state === "ready"), "kept whole");
+  // What the page shows, and not the message: everything is kept, so the
+  // answer of the worker may arrive before this scenario listens.
+  await long(() => line(f.d).querySelector("[data-state=ready]"), "kept whole, as the page says").catch(async (error) => {
+    const sw = f.w.navigator.serviceWorker, script = f.d.querySelector("script[data-sw]");
+    const soon = (p) => Promise.race([p.then((v) => "yes " + v, (e) => "no: " + e), sleep(4000).then(() => "no answer")]);
+    const registered = await soon(sw.register(script.dataset.sw, { updateViaCache: "none" }).then((r) => [r.active, r.waiting, r.installing].map((x) => x && x.state).join()));
+    const before = f.said.length;
+    sw.controller.postMessage({ sopro: "hello", build: script.dataset.build });
+    await sleep(2000);
+    throw new Error(`${error.message}; the messages: ${JSON.stringify(f.said)}; the worker: ${sw.controller.state}; registering: ${registered}; answers when asked by hand: ${f.said.length - before}`);
+  });
   equal(await page(a.w), "one", "the two do not mix");
 
   // ---- The older build goes when no page reads it any more ----

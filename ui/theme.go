@@ -2,8 +2,11 @@ package ui
 
 import (
 	"strconv"
+	"strings"
 
+	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
+	"github.com/soproui/sopro/html"
 )
 
 // Theme is a set of design token values. Tokens are CSS custom properties
@@ -98,7 +101,13 @@ func (t *Theme) Success(color string) *Theme { return t.Set("success", color) }
 func (t *Theme) Warning(color string) *Theme { return t.Set("warning", color) }
 
 // FontFamily sets the font stack.
+//
+// A font that is not in the device is declared in a stylesheet of the
+// application, with @font-face, and named here.
 func (t *Theme) FontFamily(family string) *Theme { return t.Set("font-family", family) }
+
+// FontMono sets the font stack of code, logs and keys.
+func (t *Theme) FontMono(family string) *Theme { return t.Set("font-mono", family) }
 
 // FontSize sets the base font size, in pixels.
 func (t *Theme) FontSize(px int) *Theme { return t.Set("font-size", strconv.Itoa(px)+"px") }
@@ -151,6 +160,15 @@ var applied []string
 // applied before. A nil theme restores every default. A theme that was
 // changed is applied again by another call.
 func SetTheme(t *Theme) {
+	bothThemes, dressPart = nil, nil
+	for _, part := range schemed {
+		part.wrote = dress(part.node, nil, part.wrote)
+	}
+	schemed = nil
+	writeTheme(t)
+}
+
+func writeTheme(t *Theme) {
 	root := dom.Root()
 	for _, name := range applied {
 		root.SetStyle(name, "")
@@ -176,23 +194,154 @@ const (
 
 // SetScheme selects the color scheme of the whole document. The default is
 // Light.
-func SetScheme(s Scheme) { dom.Root().SetAttr("data-sopro-scheme", string(s)) }
+func SetScheme(s Scheme) {
+	dom.Root().SetAttr("data-sopro-scheme", string(s))
+	if bothThemes != nil {
+		bothThemes()
+	}
+}
+
+// bothThemes, set by SetThemes, writes the theme of the scheme in use.
+var bothThemes func()
+
+// followingSystem is whether SetThemes already listens to the system.
+var followingSystem bool
+
+// SetThemes applies one theme while the document is light and another while
+// it is dark, and changes from one to the other with SetScheme and, in the
+// System scheme, with the preference of the user. It is for the colors of a
+// brand, which are rarely the same over white and over black. SetTheme takes
+// its place, and a nil theme is the identity of Sopro.
+//
+// A part of the page with a Scheme of its own, as a sidebar that is always
+// dark, gets the theme of that scheme too; what it sets with its own Theme
+// wins. Call SetThemes before mounting the application.
+//
+// A color that is the one the document already has is not written, so that
+// the shades that go with it stay as they are.
+//
+//	ui.SetThemes(ui.NewTheme().Primary("#0b5cad"), ui.NewTheme().Primary("#5aa9f5"))
+func SetThemes(light, dark *Theme) {
+	const query = "(prefers-color-scheme: dark)"
+	of := func(s Scheme) *Theme {
+		if s == Dark || s == System && dom.MatchMedia(query) {
+			return dark
+		}
+		return light
+	}
+	bothThemes = func() {
+		applied = dress(dom.Root(), of(Scheme(dom.Root().Attr("data-sopro-scheme"))), applied)
+		for _, part := range schemed {
+			part.wrote = dress(part.node, of(part.scheme), part.wrote)
+		}
+	}
+	dressPart = func(ctx *core.Context, n dom.Node, s Scheme) {
+		ctx.OnMount(func() { // its own theme has been written
+			part := &schemedPart{node: n, scheme: s}
+			part.wrote = dress(n, of(s), nil)
+			schemed = append(schemed, part)
+			ctx.OnCleanup(func() {
+				for i, p := range schemed {
+					if p == part {
+						schemed = append(schemed[:i:i], schemed[i+1:]...)
+						return
+					}
+				}
+			})
+		})
+	}
+	bothThemes()
+	if !followingSystem {
+		followingSystem = true
+		dom.OnMediaChange(query, func(bool) {
+			if bothThemes != nil {
+				bothThemes()
+			}
+		})
+	}
+}
+
+// schemedPart is a mounted element with a scheme of its own.
+type schemedPart struct {
+	node   dom.Node
+	scheme Scheme
+	wrote  []string
+}
+
+var schemed []*schemedPart
+
+// dressPart, set by SetThemes, gives such an element the theme of its scheme.
+var dressPart func(ctx *core.Context, n dom.Node, s Scheme)
+
+// dress writes a theme on an element in the place of the tokens written
+// before, and returns the names it wrote. What the element sets itself stays,
+// and a value it already has is not written: the stylesheet derives shades
+// from a color that is.
+func dress(n dom.Node, t *Theme, wrote []string) []string {
+	for _, name := range wrote {
+		n.SetStyle(name, "")
+	}
+	wrote = wrote[:0]
+	if t == nil {
+		return wrote
+	}
+	var fresh []Prop
+	for _, v := range t.vars {
+		if n.Style(v.name) == "" && !sameColor(n.ComputedStyle(v.name), v.value) {
+			fresh = append(fresh, v)
+		}
+	}
+	for _, v := range fresh {
+		n.SetStyle(v.name, v.value)
+		wrote = append(wrote, v.name)
+	}
+	return wrote
+}
+
+// sameColor compares two values of a token: #FFF is #ffffff.
+func sameColor(a, b string) bool {
+	long := func(s string) string {
+		s = Fold(strings.TrimSpace(s))
+		if len(s) == 4 && s[0] == '#' {
+			s = string([]byte{'#', s[1], s[1], s[2], s[2], s[3], s[3]})
+		}
+		return s
+	}
+	return long(a) == long(b)
+}
 
 // Theme applies a theme to this container and its descendants only.
 func (l *Layout) Theme(t *Theme) *Layout {
-	l.el.Class("sopro-theme")
-	for _, v := range t.vars {
-		if v.value != "" {
-			l.el.Style(v.name, v.value)
-		}
-	}
+	t.Apply(l.el)
 	return l
 }
 
-// Scheme selects the color scheme of this container and its descendants.
+// Apply gives the theme to an element and what is in it, for one that is not
+// a Layout.
+func (t *Theme) Apply(el *html.Element) {
+	el.Class("sopro-theme")
+	for _, v := range t.vars {
+		if v.value != "" {
+			el.Style(v.name, v.value)
+		}
+	}
+}
+
+// Scheme selects the color scheme of this container and its descendants. With
+// SetThemes it has the colors of the theme of that scheme.
 func (l *Layout) Scheme(s Scheme) *Layout {
-	l.el.Attr("data-sopro-scheme", string(s))
+	s.Apply(l.el)
 	return l
+}
+
+// Apply gives the scheme to an element and what is in it, for one that is not
+// a Layout.
+func (s Scheme) Apply(el *html.Element) {
+	el.Attr("data-sopro-scheme", string(s)).Use(func(ctx *core.Context, n dom.Node) {
+		if dressPart != nil {
+			dressPart(ctx, n, s)
+		}
+	})
 }
 
 // Breakpoint is the minimum viewport width, in pixels, of a responsive tier.

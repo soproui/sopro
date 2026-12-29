@@ -32,27 +32,6 @@ func cardSections() ui.Component {
 		return ui.Card(ui.Text(label).Muted(), ui.Text(value).Bold()).Gap(4)
 	}
 	return sections(
-		section("Title, content and actions",
-			example(
-				ui.Card(
-					ui.HBox(ui.Heading("Invoice 1042").Level(3), ui.Spacer(), ui.Badge("overdue").Variant(ui.Danger)).Gap(8).Align(ui.AlignCenter).Wrap(),
-					ui.Text("Aurora Mills, due on the 12th.").Muted(),
-					ui.Divider(),
-					ui.HBox(
-						ui.Spacer(),
-						ui.Button("Remind").Size(ui.Small),
-						ui.Button("Receive").Size(ui.Small).Variant(ui.Primary),
-					).Gap(8).Wrap(),
-				).Gap(12).MaxWidth(ui.Px(420)),
-				imported(`
-ui.Card(
-    ui.HBox(ui.Heading("Invoice 1042").Level(3), ui.Spacer(), ui.Badge("overdue").Variant(ui.Danger)),
-    ui.Text("Aurora Mills, due on the 12th.").Muted(),
-    ui.Divider(),
-    ui.HBox(ui.Spacer(), ui.Button("Remind"), ui.Button("Receive").Variant(ui.Primary)).Gap(8),
-).Gap(12).MaxWidth(ui.Px(420))`, "ui")),
-			prose("A card has no parts of its own for a header or a footer: they are rows inside it."),
-		),
 		section("Cards side by side",
 			example(
 				ui.Grid(stat("Open", "14"), stat("Overdue", "3"), stat("Paid", "128")).Columns(1).SM(ui.Columns(3)).Gap(12),
@@ -413,19 +392,13 @@ core.Switch(shown, func(is bool) core.Component {
 })`, "core", "ui", "ui/icons")),
 			prose("An alert has no button of its own to close it: the application adds one."),
 		),
-		section("Attributes, class, element, variant and size",
+		section("Attributes, class and element",
 			example(
-				ui.VBox(
-					alertElement(),
-					ui.Alert(ui.Info, ui.Text("A second variant class.")).Variant(ui.Info),
-					ui.Alert(ui.Info, ui.Text("Large changes nothing.")).Size(ui.Large),
-				).Gap(8),
+				alertElement(),
 				imported(`
 a := ui.Alert(ui.Info, ui.Text("Changes are saved every minute.")).Class("doc-wide").Attr("title", "Autosave")
 a.Element().Attr("data-topic", "autosave")
-
-ui.Alert(ui.Info, message).Variant(ui.Info) // the variant is already given to Alert
-ui.Alert(ui.Info, message).Size(ui.Large)   // no rule in the default stylesheet`, "ui")),
+`, "ui")),
 		),
 	)
 }

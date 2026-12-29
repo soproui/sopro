@@ -10,6 +10,21 @@ import (
 	"strings"
 )
 
+// openSafariWindow opens url in a window of its own, in front and as wide as
+// the one of Chrome. A tab goes to the window that is open, which may be
+// narrow or behind another one, where Safari does not paint. It needs the
+// permission to control Safari.
+func openSafariWindow(url string) error {
+	return exec.Command("osascript", "-e", `on run argv
+tell application "Safari"
+	activate
+	make new document
+	set bounds of front window to {40, 40, 1320, 940}
+	set URL of front document to (item 1 of argv)
+end tell
+end run`, url).Run()
+}
+
 // closeSafariTabs closes the tabs of Safari whose address starts with prefix.
 // A failure is not reported: it only leaves a tab open.
 func closeSafariTabs(prefix string) {
@@ -116,9 +131,10 @@ func Start(name, url string) (stop func(), err error) {
 			os.RemoveAll(profile)
 		}, nil
 	case "safari":
-		cmd := exec.Command("open", "-a", "Safari", url)
-		if err := cmd.Run(); err != nil {
-			return nil, fmt.Errorf("open safari: %w", err)
+		if openSafariWindow(url) != nil {
+			if err := exec.Command("open", "-a", "Safari", url).Run(); err != nil {
+				return nil, fmt.Errorf("open safari: %w", err)
+			}
 		}
 		// The tab is closed when the run ends. Left open, it keeps its
 		// application alive, and a few hundred of them slow Safari down

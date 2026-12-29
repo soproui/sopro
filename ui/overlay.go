@@ -15,7 +15,7 @@ import (
 func MenuItem(label string) *ButtonEl {
 	// Items leave the Tab order: the menu is one stop, the arrows move inside.
 	el := html.Button(html.Text(label)).Class("sopro-menu-item").Attr("role", "menuitem").Attr("tabindex", "-1")
-	return &ButtonEl{el, "sopro-menu-item"}
+	return &ButtonEl{el: el, base: "sopro-menu-item"}
 }
 
 // DropdownEl is the result of Dropdown.
@@ -24,7 +24,9 @@ type DropdownEl struct {
 	items   []Component
 	classes []string
 	label   string
+	variant Variant
 	end, up bool
+	lined   bool
 }
 
 // floatMenu shows the menu in list beside anchor and keeps it there, for
@@ -44,7 +46,7 @@ func floatMenu(ctx *core.Context, list, anchor *html.Ref, placement string) {
 // item starting with it; Escape closes it and returns focus to the button;
 // Tab closes it and moves on. Clicking outside also closes it.
 func Dropdown(trigger Component, items ...Component) *DropdownEl {
-	return &DropdownEl{trigger: trigger, items: items}
+	return &DropdownEl{trigger: trigger, items: items, variant: Ghost}
 }
 
 // AlignEnd aligns the menu with the end edge of the button instead of the
@@ -55,6 +57,15 @@ func (d *DropdownEl) AlignEnd() *DropdownEl { d.end = true; return d.Class("sopr
 // Up opens the menu above the button, or below it when there is no room
 // above.
 func (d *DropdownEl) Up() *DropdownEl { d.up = true; return d.Class("sopro-dropdown--up") }
+
+// Variant draws the button as a Button of that variant: Primary for the main
+// action of a page, when it can be done in more than one way. It is Ghost
+// unless this says otherwise.
+func (d *DropdownEl) Variant(v Variant) *DropdownEl { d.variant = v; return d }
+
+// Outlined gives the button a border: the look of a plain Button, or that of
+// Button.Outlined when it has a Variant.
+func (d *DropdownEl) Outlined() *DropdownEl { d.lined = true; return d }
 
 // Label sets the accessible name of the button, for triggers without text.
 func (d *DropdownEl) Label(text string) *DropdownEl { d.label = text; return d }
@@ -80,9 +91,15 @@ func (d *DropdownEl) Mount(ctx *core.Context) dom.Node {
 	var button, wrapper html.Ref
 	triggerID := NewID("sopro-menu-button")
 
-	trigger := html.Button(d.trigger).Class("sopro-btn", "sopro-btn--ghost", "sopro-dropdown-trigger").
+	trigger := html.Button(d.trigger).Class("sopro-btn", "sopro-dropdown-trigger").
 		ID(triggerID).Attr("aria-haspopup", "menu").BindAttr("aria-expanded", expanded).
 		OnClick(func() { open.Set(!open.Get()) }).Ref(&button)
+	if !d.lined || d.variant != Ghost {
+		trigger.Class("sopro-btn--" + string(d.variant))
+		if d.lined {
+			trigger.Class("sopro-btn--outlined")
+		}
+	}
 	if d.label != "" {
 		trigger.Attr("aria-label", d.label)
 	}
@@ -201,7 +218,21 @@ type DialogEl struct {
 	head       Component // before the content, set by BottomSheet
 	width      Length
 	height     Length
+	sticky     Length                 // set by Drawer.Sticky
+	name       reactive.Value[string] // the title, when it changes
+	icon       Component
+	fixed      bool                 // set by Persistent
+	busy       reactive.Value[bool] // the user cannot close it while it is true
+	// dock is set by Drawer.Docked: whether the panel is beside the page.
+	dock   func(sc *reactive.Scope) reactive.Value[bool]
+	moving bool // between beside and over the page
+	// ready is called when the dialog has been shown.
+	ready func()
 }
+
+// raiseToasts brings the messages of a mounted Toaster over a dialog that
+// has just opened.
+var raiseToasts func()
 
 // Dialog returns a modal dialog shown while open is true. The body is
 // mounted when the dialog opens and unmounted when it closes.
@@ -227,21 +258,69 @@ func (d *DialogEl) Footer(children ...Component) *DialogEl { d.footer = children
 // CloseLabel sets the accessible name of the close button (default "Close").
 func (d *DialogEl) CloseLabel(text string) *DialogEl { d.closeLabel = text; return d }
 
+// Width sets the width of the dialog (default 480px). It never exceeds the
+// viewport.
+func (d *DialogEl) Width(l Length) *DialogEl { d.width = l; return d }
+
+// TitleOf makes the title follow a value, in the place of the one given at
+// construction: "Edit Ana Lima", for a dialog that serves every record.
+func (d *DialogEl) TitleOf(title reactive.Value[string]) *DialogEl { d.name = title; return d }
+
+// Icon shows an icon before the title.
+func (d *DialogEl) Icon(icon Component) *DialogEl { d.icon = icon; return d }
+
+// Persistent leaves the dialog open until the application sets open to
+// false: there is no close button, and neither Escape nor the backdrop
+// closes it. Use it only for what the user has to wait for, such as a
+// server that restarts, or cannot go on without answering.
+func (d *DialogEl) Persistent() *DialogEl { d.fixed = true; return d }
+
+// locked reports whether the user is kept from closing the dialog now.
+func (d *DialogEl) locked() bool { return d.fixed || d.busy != nil && d.busy.Get() }
+
 // Mount implements Component.
 //
 //go:noinline
 func (d *DialogEl) Mount(ctx *core.Context) dom.Node {
 	titleID := NewID("sopro-dialog-title")
-	var lead Component = html.H2(html.Text(d.title)).ID(titleID).Class("sopro-dialog-title")
+	title := html.Text(d.title)
+	if d.name != nil {
+		title = html.TextOf(d.name)
+	}
+	var beside reactive.Value[bool]
+	if d.dock != nil {
+		beside = d.dock(ctx.Scope())
+	}
+	docked := func() bool { return beside != nil && beside.Get() }
+	var opener dom.Node // had the focus when a docked panel opened
+	leave := func() {
+		if d.locked() {
+			return
+		}
+		back := docked() && opener.Valid()
+		d.open.Set(false)
+		if back {
+			opener.Focus() // of a modal one the browser takes care
+		}
+	}
+	var lead Component = html.H2(title).ID(titleID).Class("sopro-dialog-title")
 	if len(d.header) > 0 {
 		lead = html.Div(d.header...).Class("sopro-dialog-lead")
 	}
+	head := html.Div().Class("sopro-dialog-head")
+	if d.icon != nil {
+		head.Add(html.Span(d.icon).Class("sopro-dialog-icon").Attr("aria-hidden", "true"))
+	}
+	head.Add(lead)
+	if !d.fixed {
+		x := IconButton(icons.Close()).Label(d.closeLabel).Variant(Ghost).Size(Small).OnClick(leave)
+		if d.busy != nil {
+			x.Disabled(d.busy)
+		}
+		head.Add(x)
+	}
 	content := html.Div(
-		html.Div(
-			lead,
-			IconButton(icons.Close()).Label(d.closeLabel).Variant(Ghost).Size(Small).
-				OnClick(func() { d.open.Set(false) }),
-		).Class("sopro-dialog-head"),
+		head,
 		html.Div(d.body...).Class("sopro-dialog-body"),
 	).Class("sopro-dialog-panel")
 	if len(d.footer) > 0 {
@@ -256,30 +335,61 @@ func (d *DialogEl) Mount(ctx *core.Context) dom.Node {
 	if d.height != "" {
 		el.Style("--sopro-panel-height", string(d.height))
 	}
-	if len(d.header) > 0 {
+	if d.sticky != "" {
+		el.Class("sopro-drawer--sticky").Style("--sopro-panel-top", string(d.sticky))
+	}
+	if len(d.header) > 0 && d.name != nil {
+		el.BindAttr("aria-label", d.name)
+	} else if len(d.header) > 0 {
 		el.Attr("aria-label", d.title)
 	} else {
 		el.BindAttrWhen("aria-labelledby", titleID, d.open) // the title exists only while open
+	}
+	if d.fixed || d.busy != nil {
+		el.On("cancel", func(e dom.Event) { // Escape
+			if d.locked() {
+				e.PreventDefault()
+			}
+		})
+	}
+	if beside != nil {
+		el.BindClass("sopro-drawer--docked", beside)
 	}
 	n = el.
 		On("close", func(dom.Event) {
 			// Escape, or CloseDialog below. The browser tells of a close
 			// later, when the dialog may have been opened again.
-			if !n.BoolProp("open") {
+			switch {
+			case n.BoolProp("open") || !d.open.Get() || d.moving:
+			case d.locked(): // a browser may insist after a second Escape
+				n.ShowModal()
+			default:
 				d.open.Set(false)
 			}
 		}).
 		On("click", func(e dom.Event) {
-			if e.TargetIs(n) { // the dialog itself has no padding: this is the backdrop
-				d.open.Set(false)
+			if e.TargetIs(n) && !docked() { // the dialog itself has no padding: this is the backdrop
+				leave()
 			}
 		}).Mount(ctx)
 
 	sync := func() {
-		if d.open.Get() {
-			n.ShowModal()
-		} else {
+		switch {
+		case !d.open.Get():
 			n.CloseDialog()
+		case docked():
+			// Part of the page: the focus stays where it is.
+			opener, _ = dom.ActiveElement()
+			n.SetAttr("open", "")
+			n.SetBoolProp("open", true)
+		default:
+			n.ShowModal()
+			if d.ready != nil {
+				d.ready()
+			}
+			if raiseToasts != nil {
+				raiseToasts()
+			}
 		}
 	}
 	// showModal needs the element in the document, so the initial state is
@@ -295,12 +405,16 @@ func (d *DialogEl) Mount(ctx *core.Context) dom.Node {
 		sync()
 	}, d.open)
 	ctx.OnMount(sync)
+	if beside != nil {
+		d.follow(ctx, n, beside, sync)
+	}
 	return n
 }
 
 // DrawerEl is the result of Drawer.
 type DrawerEl struct {
 	dialog *DialogEl
+	sticky Length
 	side   []string // the classes of the edge; set by the methods, so that an edge never asked for costs nothing
 }
 
@@ -340,6 +454,60 @@ func (d *DrawerEl) Width(l Length) *DrawerEl { d.dialog.width = l; return d }
 // 320px). It never exceeds the viewport.
 func (d *DrawerEl) Height(l Length) *DrawerEl { d.dialog.height = l; return d }
 
+// Docked puts the drawer beside the page from the breakpoint on, and leaves
+// it over the page below it. There it is part of the layout: it takes its
+// Width where it is mounted, as the last child of an HBox beside the grid
+// whose record it shows, and the page stays in use while it is open. Escape
+// closes it only when it is over the page.
+//
+//	ui.HBox(ui.Box(grid).Grow(1), ui.Drawer(open, "Order", details).Docked(ui.XL))
+func (d *DrawerEl) Docked(from Breakpoint) *DrawerEl {
+	d.dialog.dock = func(sc *reactive.Scope) reactive.Value[bool] {
+		narrow := Below(sc, from)
+		return reactive.NewComputed(sc, func() bool { return !narrow.Get() }, narrow)
+	}
+	return d
+}
+
+// Sticky keeps a Docked drawer in view while the page scrolls beside it, at
+// this distance from the top: the height of what is fixed there, such as an
+// AppBar, and some room. The drawer is then no taller than the window, and
+// its content scrolls inside it.
+//
+//	ui.Drawer(open, "Order", details).Docked(ui.LG).Sticky(ui.Px(72))
+func (d *DrawerEl) Sticky(top Length) *DrawerEl { d.sticky = top; return d }
+
+// Class adds CSS classes to the drawer.
+func (d *DrawerEl) Class(names ...string) *DrawerEl {
+	d.dialog.classes = append(d.dialog.classes, names...)
+	return d
+}
+
+// follow changes a panel that is open between beside and over the page.
+func (d *DialogEl) follow(ctx *core.Context, n dom.Node, beside reactive.Value[bool], show func()) {
+	was := beside.Get()
+	reactive.NewEffect(ctx.Scope(), func() {
+		if now := beside.Get(); now != was {
+			was = now
+			if d.open.Get() {
+				ctx.OnMount(func() { // after what beside also changes, as the class
+					d.moving = true
+					n.CloseDialog()
+					show()
+					d.moving = false
+				})
+			}
+		}
+	}, beside)
+}
+
+// TitleOf makes the title follow a value, in the place of the one given at
+// construction.
+func (d *DrawerEl) TitleOf(title reactive.Value[string]) *DrawerEl { d.dialog.TitleOf(title); return d }
+
+// Icon shows an icon before the title.
+func (d *DrawerEl) Icon(icon Component) *DrawerEl { d.dialog.Icon(icon); return d }
+
 // Header sets what the band at the top shows in the place of the title,
 // which still names the drawer for assistive technology.
 func (d *DrawerEl) Header(children ...Component) *DrawerEl { d.dialog.Header(children...); return d }
@@ -354,6 +522,8 @@ func (d *DrawerEl) CloseLabel(text string) *DrawerEl { d.dialog.CloseLabel(text)
 //
 //go:noinline
 func (d *DrawerEl) Mount(ctx *core.Context) dom.Node {
-	d.dialog.classes = append([]string{"sopro-drawer"}, d.side...)
-	return d.dialog.Mount(ctx)
+	inner := *d.dialog
+	inner.classes = append(append([]string{"sopro-drawer"}, d.side...), inner.classes...)
+	inner.sticky = d.sticky
+	return inner.Mount(ctx)
 }

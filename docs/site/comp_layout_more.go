@@ -201,6 +201,11 @@ func layoutSurface(call string, build func(ui.Component) *ui.Layout) []ui.Compon
 				),
 				call+".Padding(8).HideBelow(ui.MD)\n"+call+".Padding(8).HideFrom(ui.MD)"),
 		),
+		section("Another tag",
+			prose("`As` changes the tag and nothing else, for a container that is also a `section`, a `nav` or a `header`."),
+			example(box("A section").Padding(8).As("section").Attr("aria-label", "Example"),
+				call+".Padding(8).As(\"section\").Attr(\"aria-label\", \"Example\")"),
+		),
 		section("Classes, attributes and the element",
 			prose("For what has no method: `Class`, `ID`, `Attr` and `Style` set them on the element, and `Element` gives the element itself, for events and bindings. Double click the last box."),
 			example(

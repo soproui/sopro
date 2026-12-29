@@ -17,7 +17,7 @@ type Space string
 // The spacing scale: 4, 8, 12, 16, 24 and 32 pixels with the default unit
 // and density.
 const (
-	SpaceNone Space = "0"
+	SpaceNone Space = "0px"
 	SpaceXS   Space = "calc(var(--sopro-space, 4px) * var(--sopro-density))"
 	SpaceSM   Space = "calc(var(--sopro-space, 4px) * 2 * var(--sopro-density))"
 	SpaceMD   Space = "calc(var(--sopro-space, 4px) * 3 * var(--sopro-density))"

@@ -22,6 +22,9 @@ type Form struct {
 	// rowPrefix is set while a FieldList builds a row: the fields created
 	// then take their names from it.
 	rowPrefix *string
+	// transient is set by FormDialog: what was sent does not become the
+	// initial value of the fields.
+	transient bool
 	// What asynchronous checks need. settle is set by the first CheckAsync,
 	// so that a form without one does not ship the waiting.
 	async    []asyncCheck
@@ -184,7 +187,9 @@ func (f *Form) send(send func(done func(error))) {
 				return
 			}
 			for _, commit := range commits {
-				commit()
+				if !f.transient {
+					commit()
+				}
 			}
 			f.recalc()
 		})
@@ -193,6 +198,11 @@ func (f *Form) send(send func(done func(error))) {
 		}
 	})
 }
+
+// ClearError takes away the message of the last failed submission, for
+// instance when the user goes back to a step. The values and the messages
+// of the fields stay; Reset clears everything.
+func (f *Form) ClearError() { f.err.Set("") }
 
 // SetError shows err as Submit does for a failed submission.
 func (f *Form) SetError(err error) {
@@ -214,7 +224,7 @@ func (f *Form) SetError(err error) {
 	}
 	for name, msg := range fields {
 		if !matched[name] {
-			rest = append(rest, name+": "+msg)
+			rest = append(rest, msg)
 		}
 	}
 	if len(rest) > 0 {

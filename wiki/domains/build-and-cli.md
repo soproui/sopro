@@ -13,11 +13,12 @@ code_paths:
   - bridge
   - splash
   - scripts
-updated: 2026-12-27
+updated: 2026-12-28
 reviewed_sources:
-  - "cmd/sopro@2f199129284c"
-  - "scripts@4ccf5c97226d"
-verified_at: 2026-12-27
+  - "bridge@28f4dbf71461"
+  - "cmd/sopro@71732f458af4"
+  - "scripts@04dc33f2182d"
+verified_at: 2026-12-28
 ---
 
 # Build and command line
@@ -32,6 +33,9 @@ verified_at: 2026-12-27
 - `splash.json` and `pwa.json` beside the main package turn on the splash screen and the installed application.
 - A Content Security Policy is written by default; `-policy none` leaves it out, as `-splash none` and `-pwa none` do for theirs.
 - The build of Sopro's styles reads the compiled binary: [[rules/css-sections-need-markers]].
+
+- `sopro dev -load-time 4s` sends the WebAssembly file slowly, to look at the splash screen. It is a made-up time and exists only there: a build has no minimum time, by decision of the owner.
+- `sopro dev` answers `/sw.js` with a worker that removes itself and what an older one kept. It then loads every open page of the address again. Chrome only looks for it when the old worker is idle, about 30 s; Firefox and Safari change in seconds. `sopro build` warns when its release is not that of the module; a build from a checkout does not.
 
 ## Traps
 

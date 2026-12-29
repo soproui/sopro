@@ -19,7 +19,7 @@ import (
 type span struct{ from, to int }
 
 // placed is a row and its position among all rows.
-type placed[T comparable] struct {
+type placed[T any] struct {
 	row T
 	at  int
 }
@@ -60,8 +60,13 @@ func follow(ctx *core.Context, scroller *html.Ref, rows reactive.Source, count f
 	return rng, measure
 }
 
+// placedSame compares rows with their positions, given how to compare rows.
+func placedSame[T any](same func(a, b T) bool) func(a, b placed[T]) bool {
+	return func(a, b placed[T]) bool { return a.at == b.at && same(a.row, b.row) }
+}
+
 // window returns the rows of the span, each with its position.
-func window[T comparable](sc *reactive.Scope, rows reactive.Value[[]T], rng *reactive.Signal[span]) reactive.Value[[]placed[T]] {
+func window[T any](sc *reactive.Scope, same func(a, b placed[T]) bool, rows reactive.Value[[]T], rng *reactive.Signal[span]) reactive.Value[[]placed[T]] {
 	return reactive.NewComputedFunc(sc, func() []placed[T] {
 		all, r := rows.Get(), rng.Get()
 		r.to = min(r.to, len(all))
@@ -70,7 +75,7 @@ func window[T comparable](sc *reactive.Scope, rows reactive.Value[[]T], rng *rea
 			out = append(out, placed[T]{all[i], i})
 		}
 		return out
-	}, slices.Equal[[]placed[T]], rows, rng)
+	}, func(a, b []placed[T]) bool { return slices.EqualFunc(a, b, same) }, rows, rng)
 }
 
 // pixels is a computed height in pixels, for the space that stands for
@@ -80,9 +85,10 @@ func pixels(sc *reactive.Scope, rows func() int, rowHeight int, deps ...reactive
 }
 
 // VirtualEl is the result of VirtualList.
-type VirtualEl[T comparable, K comparable] struct {
+type VirtualEl[T any, K comparable] struct {
 	items     reactive.Value[[]T]
 	key       func(T) K
+	same      func(a, b T) bool
 	rowHeight int
 	render    func(T) Component
 	extra     int
@@ -101,7 +107,14 @@ type VirtualEl[T comparable, K comparable] struct {
 // A row that scrolls out of view is unmounted, and with it what was typed
 // or focused in it: keep in the items, not in the rows, what must last.
 func VirtualList[T comparable, K comparable](items reactive.Value[[]T], key func(T) K, rowHeight int, render func(T) Component) *VirtualEl[T, K] {
-	return &VirtualEl[T, K]{items: items, key: key, rowHeight: max(rowHeight, 1), render: render, extra: spare, height: Px(320)}
+	return VirtualListFunc(items, key, equal[T], rowHeight, render)
+}
+
+// VirtualListFunc is VirtualList for items that cannot be compared with ==,
+// such as a struct with a slice in it: same tells whether an item is what
+// it was, and one that is not is rendered again.
+func VirtualListFunc[T any, K comparable](items reactive.Value[[]T], key func(T) K, same func(a, b T) bool, rowHeight int, render func(T) Component) *VirtualEl[T, K] {
+	return &VirtualEl[T, K]{items: items, key: key, same: same, rowHeight: max(rowHeight, 1), render: render, extra: spare, height: Px(320)}
 }
 
 // Height sets the height of the box, 320 pixels by default. Any CSS length
@@ -146,9 +159,10 @@ func (v *VirtualEl[T, K]) Mount(ctx *core.Context) dom.Node {
 			BindStyle("height", pixels(sc, rows, v.rowHeight, v.items, rng))
 	}
 	height := strconv.Itoa(v.rowHeight) + "px"
+	same := placedSame(v.same)
 	root := html.Div(
 		pad(func() int { return rng.Get().from }),
-		core.For(window(sc, v.items, rng), func(p placed[T]) K { return v.key(p.row) }, func(p placed[T]) Component {
+		core.ForFunc(window(sc, same, v.items, rng), func(p placed[T]) K { return v.key(p.row) }, same, func(p placed[T]) Component {
 			return html.Div(v.render(p.row)).Class("sopro-virtual-item").Style("height", height).
 				Attr("role", "listitem").Attr("aria-posinset", strconv.Itoa(p.at+1)).BindAttr("aria-setsize", total)
 		}),
@@ -197,7 +211,7 @@ func (v *VirtualEl[T, K]) Mount(ctx *core.Context) dom.Node {
 //
 // It is a function and not a method of the grid because of what it costs:
 // as a method, TinyGo kept 1.2 KB of it in every application with a grid.
-func VirtualRows[T comparable, K comparable](g *GridEl[T, K], rowHeight int, height Length) *GridEl[T, K] {
+func VirtualRows[T any, K comparable](g *GridEl[T, K], rowHeight int, height Length) *GridEl[T, K] {
 	g.rowHeight, g.height = max(rowHeight, 1), height
 	g.body = func(ctx *core.Context, v *gridView, table *html.Element, cols any, role func(*html.Element, string) *html.Element) {
 		virtualBody(g, ctx, v, table, cols.([]gridCol[T]), role)
@@ -216,7 +230,7 @@ func VirtualRows[T comparable, K comparable](g *GridEl[T, K], rowHeight int, hei
 
 // virtualBody adds to the table the rows in view, between two bodies that
 // stand for the rest.
-func virtualBody[T comparable, K comparable](g *GridEl[T, K], ctx *core.Context, v *gridView, table *html.Element, cols []gridCol[T], role func(*html.Element, string) *html.Element) {
+func virtualBody[T any, K comparable](g *GridEl[T, K], ctx *core.Context, v *gridView, table *html.Element, cols []gridCol[T], role func(*html.Element, string) *html.Element) {
 	sc := ctx.Scope()
 	count := func() int { return len(g.rows.Get()) }
 	rng, onScroll := follow(ctx, &v.wrap, g.rows, count, g.rowHeight, spare)
@@ -236,9 +250,10 @@ func virtualBody[T comparable, K comparable](g *GridEl[T, K], ctx *core.Context,
 		trail = 1
 	}
 	table.BindAttr("aria-rowcount", reactive.NewComputed(sc, func() string { return strconv.Itoa(count() + lead + trail) }, g.rows))
+	same := placedSame(g.same)
 	table.Add(
 		pad(func() int { return rng.Get().from }),
-		core.For(window(sc, g.rows, rng), func(p placed[T]) K { return g.key(p.row) }, func(p placed[T]) Component {
+		core.ForFunc(window(sc, same, g.rows, rng), func(p placed[T]) K { return g.key(p.row) }, same, func(p placed[T]) Component {
 			return g.row(p.row, p.at+lead-1, cols, role)
 		}),
 		pad(func() int { return count() - rng.Get().to }),

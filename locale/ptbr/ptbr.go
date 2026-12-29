@@ -27,6 +27,7 @@ var Locale = ui.Locale{
 	Date: ui.DateLocale{
 		Months:   [12]string{"Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"},
 		Weekdays: [7]string{"Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"},
+		DayNames: [7]string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
 		Order:    "dmy", Sep: "/",
 		Open: "Escolher data", Previous: "Mês anterior", Next: "Próximo mês",
 	},
@@ -34,10 +35,12 @@ var Locale = ui.Locale{
 	Close: "Fechar", Dismiss: "Dispensar", Confirm: "Confirmar", Cancel: "Cancelar", Clear: "Limpar",
 	Resize:     "Redimensionar",
 	ColorShade: "Saturação e brilho", ColorHue: "Matiz", ColorCode: "Código da cor",
-	Loading:   "Carregando",
-	Retry:     "Tentar de novo",
-	LogLevels: [4]string{"Informação", "Aviso", "Erro", "Depuração"},
-	LogToEnd:  "Ir para o fim",
+	Loading:       "Carregando",
+	ShowPassword:  "Mostrar a senha",
+	TypeToConfirm: func(name string) string { return "Digite " + name + " para confirmar" },
+	Retry:         "Tentar de novo",
+	LogLevels:     [4]string{"Informação", "Aviso", "Erro", "Depuração"},
+	LogToEnd:      "Ir para o fim",
 	LogNewLines: func(n int) string {
 		if n == 1 {
 			return "1 linha nova"

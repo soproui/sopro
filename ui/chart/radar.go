@@ -183,7 +183,7 @@ func (r *RadarEl) Mount(ctx *core.Context) dom.Node {
 		return "M" + strconv.Itoa(box/2) + "," + strconv.Itoa(box/2) + "L" + strconv.Itoa(x) + "," + strconv.Itoa(y)
 	}, on, at, count)))
 	for k, s := range r.series {
-		svg.Add(html.SVG("path").Class("sopro-radar-shape", "sopro-chart-s"+strconv.Itoa(k%6+1)).
+		svg.Add(s.paint(html.SVG("path")).Class("sopro-radar-shape", "sopro-chart-s"+strconv.Itoa(k%6+1)).
 			BindClass("is-dim", reactive.NewComputed(sc, func() bool { return focus.Get() >= 0 && focus.Get() != k }, focus)).
 			BindClass("is-hot", reactive.NewComputed(sc, func() bool { return focus.Get() == k }, focus)).
 			BindAttr("d", reactive.NewComputed(sc, func() string {
@@ -218,7 +218,7 @@ func (r *RadarEl) Mount(ctx *core.Context) dom.Node {
 				return t
 			}, append(moved, on, at, count)...)
 		}
-		web.Add(html.Div().Class("sopro-chart-dot", "sopro-chart-s"+strconv.Itoa(k%6+1)).
+		web.Add(s.paint(html.Div()).Class("sopro-chart-dot", "sopro-chart-s"+strconv.Itoa(k%6+1)).
 			BindStyle("left", where(true)).BindStyle("top", where(false)))
 	}
 	// The names of the axes, around the web.
@@ -276,7 +276,7 @@ func (r *RadarEl) Mount(ctx *core.Context) dom.Node {
 			return "–"
 		}, append(moved, on, at)...)
 		tip.Add(html.Div(
-			html.Span().Class("sopro-chart-key", "sopro-chart-s"+strconv.Itoa(k%6+1)),
+			s.paint(html.Span()).Class("sopro-chart-key", "sopro-chart-s"+strconv.Itoa(k%6+1)),
 			html.Span(html.Text(s.Name)).Class("sopro-chart-tip-name"),
 			html.Span(html.TextFunc(value, func(s string) string { return s })).Class("sopro-chart-tip-value"),
 		).Class("sopro-chart-tip-row"))
@@ -336,7 +336,7 @@ func (r *RadarEl) Mount(ctx *core.Context) dom.Node {
 	if len(r.series) > 1 {
 		legend := html.Div().Class("sopro-chart-legend").Attr("aria-hidden", "true")
 		for k, s := range r.series {
-			legend.Add(html.Span(html.Span().Class("sopro-chart-key", "sopro-chart-s"+strconv.Itoa(k%6+1)), html.Text(s.Name)).
+			legend.Add(html.Span(s.paint(html.Span()).Class("sopro-chart-key", "sopro-chart-s"+strconv.Itoa(k%6+1)), html.Text(s.Name)).
 				BindClass("is-dim", reactive.NewComputed(sc, func() bool { return focus.Get() >= 0 && focus.Get() != k }, focus)).
 				On("pointerenter", func(dom.Event) { focus.Set(k) }).
 				On("pointerleave", func(dom.Event) { focus.Set(-1) }))

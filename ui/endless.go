@@ -25,7 +25,7 @@ const endlessNear = 240
 //
 // It is a function and not a method of the grid so that a grid without it
 // does not carry its code.
-func EndlessRows[T comparable, K comparable](g *GridEl[T, K], list *RemoteView[T], height Length) *GridEl[T, K] {
+func EndlessRows[T any, K comparable](g *GridEl[T, K], list *RemoteView[T], height Length) *GridEl[T, K] {
 	g.frame = func(wrap *html.Element, v *gridView) {
 		near := func() {
 			if n, ok := v.wrap.Node(); ok && n.ScrollEnd() < endlessNear {

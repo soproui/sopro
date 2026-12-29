@@ -221,6 +221,7 @@ type field struct {
 	decode    bool
 	encode    bool
 	omitEmpty bool
+	null      bool // a nil slice or map is written as null
 }
 
 // file writes the codecs of the marked types of one source file.
@@ -365,8 +366,18 @@ func (g *generator) fields(st *ast.StructType, prefix string, inside map[string]
 				fl.decode = false
 			case "omitempty":
 				fl.omitEmpty = true
+			case "null":
+				switch t := f.Type.(type) {
+				case *ast.MapType:
+					fl.null = true
+				case *ast.ArrayType:
+					fl.null = t.Len == nil
+				}
+				if !fl.null {
+					return nil, g.errorf(f.Pos(), "null is for slices and maps, not for %s", g.typeText(f.Type))
+				}
 			default:
-				return nil, g.errorf(f.Pos(), "the json tag has the option %q; decode, encode and omitempty are the ones known", option)
+				return nil, g.errorf(f.Pos(), "the json tag has the option %q; decode, encode, omitempty and null are the ones known", option)
 			}
 		}
 		if name != "" && len(f.Names) > 1 {
@@ -444,6 +455,9 @@ func (g *generator) encoder(w *bytes.Buffer, name, recv string, fields []field) 
 		code, err := g.encode(value, f.typ, f.pos, 0)
 		if err != nil {
 			return err
+		}
+		if f.null {
+			code = fmt.Sprintf("if %s == nil {\ne.Null()\n} else {\n%s\n}", value, code)
 		}
 		code = fmt.Sprintf("e.Key(%q)\n%s", f.name, code)
 		// The usual case reads better on one line.
@@ -536,7 +550,7 @@ func (g *generator) typeText(typ ast.Expr) string {
 }
 
 func (g *generator) unsupported(typ ast.Expr, pos token.Pos) error {
-	return g.errorf(pos, "a field of type %s is not written by the generator (strings, booleans, numbers, structs with codecs, pointers and slices of them are); write the codecs of this type by hand", g.typeText(typ))
+	return g.errorf(pos, "a field of type %s is not written by the generator (strings, booleans, numbers, structs with codecs, pointers, slices and maps of them are, the keys of a map being strings); write the codecs of this type by hand", g.typeText(typ))
 }
 
 // decode returns the statements that read a value into target.
@@ -580,6 +594,24 @@ func (g *generator) decode(target string, typ ast.Expr, pos token.Pos, depth int
 			return fmt.Sprintf("%s = json.Slice(d, func(d *json.Decoder) %s { return %s })", target, elem, rest), nil
 		}
 		return fmt.Sprintf("%s = json.Slice(d, func(d *json.Decoder) %s {\nvar %s %s\n%s\nreturn %s\n})", target, elem, v, elem, inner, v), nil
+	case *ast.MapType:
+		if b, ok := g.basicOf(t.Key); !ok || b.wire != "string" {
+			break
+		}
+		k, v := "k", "v"
+		if depth > 0 {
+			k, v = k+strconv.Itoa(depth), v+strconv.Itoa(depth)
+		}
+		inner, err := g.decode(v, t.Value, pos, depth+1)
+		if err != nil {
+			return "", err
+		}
+		at := k
+		if key := g.typeText(t.Key); key != "string" {
+			at = key + "(" + k + ")"
+		}
+		return fmt.Sprintf("if d.Null() {\n%s = nil\n} else {\n%s = %s{}\nd.Object(func(%s string) {\nvar %s %s\n%s\n%s[%s] = %s\n})\n}",
+			target, target, text, k, v, g.typeText(t.Value), inner, target, at, v), nil
 	}
 	return "", g.unsupported(typ, pos)
 }
@@ -616,6 +648,23 @@ func (g *generator) encode(value string, typ ast.Expr, pos token.Pos, depth int)
 			return "", err
 		}
 		return fmt.Sprintf("e.Array(func() {\nfor _, %s := range %s {\n%s\n}\n})", v, value, inner), nil
+	case *ast.MapType:
+		if b, ok := g.basicOf(t.Key); !ok || b.wire != "string" {
+			break
+		}
+		k := "k"
+		if depth > 0 {
+			k += strconv.Itoa(depth)
+		}
+		inner, err := g.encode(value+"["+k+"]", t.Value, pos, depth+1)
+		if err != nil {
+			return "", err
+		}
+		key := k
+		if g.typeText(t.Key) != "string" {
+			key = "string(" + k + ")"
+		}
+		return fmt.Sprintf("e.Object(func() {\nfor _, %s := range json.Keys(%s) {\ne.Key(%s)\n%s\n}\n})", k, value, key, inner), nil
 	}
 	return "", g.unsupported(typ, pos)
 }
@@ -639,6 +688,8 @@ func (g *generator) filled(value string, typ ast.Expr, pos token.Pos) (string, e
 		if t.Len == nil {
 			return "len(" + value + ") > 0", nil
 		}
+	case *ast.MapType:
+		return "len(" + value + ") > 0", nil
 	}
-	return "", g.errorf(pos, "omitempty is for strings, booleans, numbers, pointers and slices, not for %s", g.typeText(typ))
+	return "", g.errorf(pos, "omitempty is for strings, booleans, numbers, pointers, slices and maps, not for %s", g.typeText(typ))
 }

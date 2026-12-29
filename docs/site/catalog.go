@@ -113,6 +113,7 @@ var catalog = []part{
 		// (in the order of the menu: related ones side by side)
 		{id: "form", path: "/ui/form", title: "Form", summary: "The fields of a form, their checks and the submission.", render: formPage, category: "forms"},
 		{id: "input", path: "/ui/input", title: "Input", summary: "A line of text, with its label, help, error, adornments and masks.", render: inputPage, category: "forms", old: []string{"/ui/inputs"}},
+		{id: "password-input", path: "/ui/password-input", title: "PasswordInput", summary: "A password, with a button that shows it.", render: passwordInputPage, category: "forms"},
 		{id: "textarea", path: "/ui/textarea", title: "TextArea", summary: "Several lines of text.", render: textAreaPage, category: "forms"},
 		{id: "select", path: "/ui/select", title: "Select", summary: "One choice among a few, in the select of the browser.", render: selectPage, category: "forms"},
 		{id: "number-input", path: "/ui/number-input", title: "NumberInput", summary: "A whole number inside limits.", render: numberInputPage, category: "forms", old: []string{"/ui/numbers"}},
@@ -130,6 +131,7 @@ var catalog = []part{
 			preview: func() ui.Component { return ui.Checkbox(ui.NewField(ui.NewForm(), "preview", true)).Label("Accept") }},
 		{id: "switch", path: "/ui/switch", title: "Switch", summary: "Something turned on or off.", render: switchPage, category: "selection",
 			preview: func() ui.Component { return ui.Switch(ui.NewField(ui.NewForm(), "preview", true)).Label("Active") }},
+		{id: "segmented", path: "/ui/segmented", title: "Segmented", summary: "A few joined options, of which one is always chosen.", render: segmentedPage, category: "selection"},
 		{id: "radio-group", path: "/ui/radio-group", title: "RadioGroup", summary: "One choice among a few, all in view.", render: radioGroupPage, category: "selection"},
 		{id: "checkbox-group", path: "/ui/checkbox-group", title: "CheckboxGroup", summary: "Several choices among a few, held as a list.", render: checkboxGroupPage, category: "selection"},
 		{id: "combobox", path: "/ui/combobox", title: "Combobox", summary: "One choice among many, typed or picked.", render: comboboxPage, category: "selection", old: []string{"/ui/choices", "/ui/pickers"}},
@@ -171,6 +173,8 @@ var catalog = []part{
 
 		{id: "alert", path: "/ui/alert", title: "Alert", summary: "A message in the page: information, success, warning or error.", render: alertPage, category: "display", old: []string{"/ui/display"}},
 		{id: "card", path: "/ui/card", title: "Card", summary: "A surface with a border, for what belongs together.", render: cardPage, category: "display"},
+		{id: "list", path: "/ui/list", title: "List", summary: "Records one under the other, with an icon, two lines and actions.", render: listPage, category: "display"},
+		{id: "key-values", path: "/ui/key-values", title: "KeyValues", summary: "The facts of a record: names and their values.", render: keyValuesPage, category: "display"},
 		{id: "badge", path: "/ui/badge", title: "Badge", summary: "A small label for a status or a count.", render: badgePage, category: "display",
 			preview: func() ui.Component { return ui.Badge("active").Variant(ui.Success) }},
 		{id: "dot", path: "/ui/dot", title: "Dot", summary: "A small colored mark for a state.", render: dotPage, category: "display"},
@@ -211,6 +215,7 @@ var catalog = []part{
 		// ---- overlays ----
 		// (in the order of the menu: related ones side by side)
 		{id: "dialog", path: "/ui/dialog", title: "Dialog", summary: "A question or a short task, answered before going back to the page.", render: dialogPage, category: "overlays", old: []string{"/ui/overlays"}},
+		{id: "form-dialog", path: "/ui/form-dialog", title: "FormDialog", summary: "A form in a dialog that waits for the server.", render: formDialogPage, category: "overlays"},
 		{id: "drawer", path: "/ui/drawer", title: "Drawer", summary: "A panel from any edge of the viewport, for a form or the details of a record.", render: drawerPage, category: "overlays", old: []string{"/ui/windows"}},
 		{id: "dropdown", path: "/ui/dropdown", title: "Dropdown", summary: "A button that opens a menu of actions.", render: dropdownPage, category: "overlays"},
 		{id: "popover", path: "/ui/popover", title: "Popover", summary: "A panel beside its button, for content richer than a menu.", render: popoverPage, category: "overlays"},

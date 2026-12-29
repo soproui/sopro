@@ -11,7 +11,9 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -37,6 +39,7 @@ func cmdDev(args []string) error {
 	compiler := fl.String("compiler", "tinygo", "compiler: tinygo or go (go builds faster, tinygo is what ships)")
 	proxy := fl.String("proxy", "", "backend URL that receives the requests under -proxy-prefix, e.g. http://127.0.0.1:9000")
 	prefix := fl.String("proxy-prefix", "/api/", "path prefix sent to -proxy")
+	loadTime := fl.Duration("load-time", 0, "make the application take this long to arrive, such as 4s, to look at the\nsplash screen; only here, never in a build")
 	fl.Parse(args)
 	pkg := "."
 	if fl.NArg() > 0 {
@@ -88,6 +91,12 @@ func cmdDev(args []string) error {
 			w.Header().Set("Content-Type", "text/javascript")
 			w.Header().Set("Cache-Control", "no-store")
 			io.WriteString(w, devScript)
+		case r.URL.Path == "/"+workerFile:
+			w.Header().Set("Content-Type", "text/javascript")
+			w.Header().Set("Cache-Control", "no-store")
+			io.WriteString(w, noWorker)
+		case *loadTime > 0 && filepath.Ext(r.URL.Path) == ".wasm":
+			sendSlowly(w, r, filepath.Join(dist, filepath.FromSlash(path.Clean("/"+r.URL.Path))), *loadTime)
 		case backend != nil && strings.HasPrefix(r.URL.Path, *prefix):
 			backend.ServeHTTP(w, r)
 		case filepath.Ext(r.URL.Path) != "" && r.URL.Path != "/index.html":
@@ -105,6 +114,43 @@ func cmdDev(args []string) error {
 	})
 	fmt.Printf("serving at http://%s (reloads on change; Ctrl+C to stop)\n", *addr)
 	return http.ListenAndServe(*addr, handler)
+}
+
+// noWorker is what a browser gets in place of a service worker. One of a
+// build that was served at this address before would go on answering with its
+// own files, and what is being developed would never be seen: this takes its
+// place, throws away what it kept, leaves, and loads the open pages again.
+const noWorker = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil((async () => {
+  for (const name of await caches.keys()) if (name.startsWith("sopro:/:")) await caches.delete(name);
+  await self.registration.unregister();
+  for (const page of await self.clients.matchAll({ type: "window" })) page.navigate(page.url);
+})()));
+`
+
+// sendSlowly sends a file in small pieces over a time, so that the progress
+// the page shows is the real one of a slow connection.
+func sendSlowly(w http.ResponseWriter, r *http.Request, name string, over time.Duration) {
+	data, err := os.ReadFile(name)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/wasm")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+	steps := int(max(over/(50*time.Millisecond), 1))
+	tick := time.NewTicker(over / time.Duration(steps))
+	defer tick.Stop()
+	for i := range steps {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-tick.C:
+		}
+		w.Write(data[len(data)*i/steps : len(data)*(i+1)/steps])
+		http.NewResponseController(w).Flush()
+	}
 }
 
 // broadcaster tells every open page that a new build is ready.
@@ -211,7 +257,7 @@ func snapshot(pkg string) string {
 		}
 		for _, e := range entries {
 			ext := filepath.Ext(e.Name())
-			if e.IsDir() || (ext != ".go" && ext != ".css" && ext != ".js" && e.Name() != "go.mod") {
+			if e.IsDir() || (ext != ".go" && ext != ".css" && ext != ".js" && e.Name() != "go.mod" && e.Name() != splashFile) {
 				continue
 			}
 			if info, err := e.Info(); err == nil {

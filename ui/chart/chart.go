@@ -28,15 +28,31 @@ type Series struct {
 	Name string
 	// Values are the points, in order.
 	Values reactive.Value[[]float64]
+
+	color string
 }
 
 // Of returns the series of the values that v holds, which the chart
 // follows.
-func Of(name string, v reactive.Value[[]float64]) Series { return Series{name, v} }
+func Of(name string, v reactive.Value[[]float64]) Series { return Series{Name: name, Values: v} }
+
+// Color draws the series in a color of its own, in the place of the one the
+// theme has for its position: a color of CSS, or a token of the theme such
+// as "var(--sopro-danger)", which follows the light and the dark. The slices of a Pie have the colors of
+// the theme.
+func (s Series) Color(css string) Series { s.color = css; return s }
+
+// paint gives an element the color of the series, when it has one.
+func (s Series) paint(el *html.Element) *html.Element {
+	if s.color != "" {
+		el.Style("color", s.color)
+	}
+	return el
+}
 
 // Fixed returns a series of values that do not change.
 func Fixed(name string, values ...float64) Series {
-	return Series{name, reactive.NewSignalFunc(values, nil)}
+	return Of(name, reactive.NewSignalFunc(values, nil))
 }
 
 // Push adds v at the end of the points that s holds and drops the oldest
@@ -62,6 +78,8 @@ type El struct {
 	format  func(float64) string
 	ranged  bool
 	lo, hi  float64
+	least   float64
+	window  int
 	names   reactive.Value[[]string]
 	height  int
 	classes []string
@@ -102,6 +120,29 @@ func (c *El) Range(lo, hi float64) *El {
 		c.ranged, c.lo, c.hi = true, lo, hi
 	}
 	return c
+}
+
+// AtLeast makes the scale reach top even when every value is lower, and go
+// past it when one is higher: a chart of what is nearly still does not look
+// like one that jumps.
+func (c *El) AtLeast(top float64) *El { c.least = top; return c }
+
+// Window gives the chart room for this many points from the start: the ones
+// there are stand at the end edge, and each new one pushes them, as in a
+// monitor. Of more points only the last ones are shown.
+func (c *El) Window(points int) *El { c.window = points; return c }
+
+// lastOf returns the last n items of all, with fill in the place of the
+// ones that are missing before them.
+func lastOf[T any](all []T, n int, fill T) []T {
+	if len(all) >= n {
+		return all[len(all)-n:]
+	}
+	out := make([]T, 0, n)
+	for len(out) < n-len(all) {
+		out = append(out, fill)
+	}
+	return append(out, all...)
 }
 
 // Unit is written after every value: "%", " MB".
@@ -304,6 +345,22 @@ func (c *El) shown() []label {
 //go:noinline
 func (c *El) Mount(ctx *core.Context) dom.Node {
 	sc := ctx.Scope()
+	if c.window > 0 {
+		own := *c // the chart itself keeps its values, to be mounted again
+		c = &own
+		zero := 0.0
+		none := zero / zero // not a number: a point that is not drawn
+		series := make([]Series, len(c.series))
+		for i, s := range c.series {
+			values := s.Values
+			s.Values = reactive.NewComputedFunc(sc, func() []float64 { return lastOf(values.Get(), c.window, none) }, nil, values)
+			series[i] = s
+		}
+		c.series = series
+		if names := c.names; names != nil {
+			c.names = reactive.NewComputedFunc(sc, func() []string { return lastOf(names.Get(), c.window, "") }, nil, names)
+		}
+	}
 	var deps []reactive.Source
 	for _, s := range c.series {
 		deps = append(deps, s.Values)
@@ -329,9 +386,9 @@ func (c *El) Mount(ctx *core.Context) dom.Node {
 					}
 				}
 			}
-			return fit([][]float64{sums})
+			return fit([][]float64{sums, {c.least}})
 		}
-		return fit(sets())
+		return fit(append(sets(), []float64{c.least}))
 	}, deps...)
 	moved := append(append([]reactive.Source{}, deps...), scale)
 
@@ -358,14 +415,14 @@ func (c *El) Mount(ctx *core.Context) dom.Node {
 		tone := "sopro-chart-s" + strconv.Itoa(k%6+1)
 		switch {
 		case c.bars:
-			svg.Add(html.SVG("path").Class("sopro-chart-bar", tone).BindClass("is-dim", dim(k)).
+			svg.Add(s.paint(html.SVG("path")).Class("sopro-chart-bar", tone).BindClass("is-dim", dim(k)).
 				BindAttr("d", reactive.NewComputed(sc, func() string { return c.rects(sets(), k, scale.Get()) }, moved...)))
 		default:
 			if c.area {
-				svg.Add(html.SVG("path").Class("sopro-chart-area", tone).BindClass("is-dim", dim(k)).
+				svg.Add(s.paint(html.SVG("path")).Class("sopro-chart-area", tone).BindClass("is-dim", dim(k)).
 					BindAttr("d", reactive.NewComputed(sc, func() string { return c.line(s.Values.Get(), scale.Get(), true) }, moved...)))
 			}
-			svg.Add(html.SVG("path").Class("sopro-chart-line", tone).BindClass("is-dim", dim(k)).
+			svg.Add(s.paint(html.SVG("path")).Class("sopro-chart-line", tone).BindClass("is-dim", dim(k)).
 				BindAttr("d", reactive.NewComputed(sc, func() string { return c.line(s.Values.Get(), scale.Get(), false) }, moved...)))
 		}
 	}
@@ -422,12 +479,12 @@ func (c *El) Mount(ctx *core.Context) dom.Node {
 			return "–"
 		}, on, at)
 		tip.Add(html.Div(
-			html.Span().Class("sopro-chart-key", tone),
+			s.paint(html.Span()).Class("sopro-chart-key", tone),
 			html.Span(html.Text(s.Name)).Class("sopro-chart-tip-name"),
 			html.Span(html.TextFunc(value, func(s string) string { return s })).Class("sopro-chart-tip-value"),
 		).Class("sopro-chart-tip-row"))
 		if !c.bars {
-			plot.Add(html.Div().Class("sopro-chart-dot", tone).BindStyle("left", left).
+			plot.Add(s.paint(html.Div()).Class("sopro-chart-dot", tone).BindStyle("left", left).
 				BindStyle("top", reactive.NewComputed(sc, func() string {
 					if v := s.Values.Get(); on.Get() && at.Get() < len(v) && v[at.Get()] == v[at.Get()] {
 						return tenths(scale.Get().at(v[at.Get()]))
@@ -533,7 +590,7 @@ func (c *El) Mount(ctx *core.Context) dom.Node {
 	if len(c.series) > 1 {
 		legend := html.Div().Class("sopro-chart-legend").Attr("aria-hidden", "true")
 		for k, s := range c.series {
-			legend.Add(html.Span(html.Span().Class("sopro-chart-key", "sopro-chart-s"+strconv.Itoa(k%6+1)), html.Text(s.Name)).
+			legend.Add(html.Span(s.paint(html.Span()).Class("sopro-chart-key", "sopro-chart-s"+strconv.Itoa(k%6+1)), html.Text(s.Name)).
 				BindClass("is-dim", dim(k)).
 				On("pointerenter", func(dom.Event) { focus.Set(k) }).
 				On("pointerleave", func(dom.Event) { focus.Set(-1) }))

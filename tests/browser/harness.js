@@ -18,9 +18,16 @@ const post = (data) =>
 // The last check that passed is reported too: a crash inside the
 // application has no assertion to say where the scenario was.
 let lastPassed = "none";
+// A window that is covered is not painted: no frame, no animation and no
+// change of width arrives, and what fails then says nothing about the code.
+let covered = document.hidden;
+document.addEventListener("visibilitychange", () => { covered = covered || document.hidden; });
 const fail = (err) =>
-  post({ ok: false, error: String(err) + ` (last check passed: ${lastPassed})` + (err && err.stack ? "\n" + err.stack : "") });
+  post({ ok: false, error: String(err) + ` (last check passed: ${lastPassed})` + (covered ? " (the window was covered or behind another, where the browser does not paint: run it again in sight)" : "") + (err && err.stack ? "\n" + err.stack : "") });
 window.addEventListener("error", (e) => fail(e.error || e.message));
+// Go waits 120 s for an answer. What waits for something that never comes,
+// such as the load of a frame, says before that where it was.
+setTimeout(() => fail(new Error("the scenario did not end within 110 s")), 110000);
 window.addEventListener("unhandledrejection", (e) => fail(e.reason));
 
 // The page's Content Security Policy: anything it refuses fails the

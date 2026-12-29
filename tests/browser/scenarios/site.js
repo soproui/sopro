@@ -351,7 +351,7 @@ scenario(async () => {
 
   // Accordion: one section at a time.
   navLinkTo("/ui/accordion").click();
-  const sections = [...document.querySelectorAll("[data-testid=demo] .sopro-accordion-trigger")];
+  const sections = [...document.querySelector("[data-testid=demo] .sopro-accordion").querySelectorAll(".sopro-accordion-trigger")];
   equal(sections.map((b) => b.getAttribute("aria-expanded")).join(), "true,false,false", "accordion starts with the first section open");
   sections[1].click();
   equal(sections.map((b) => b.getAttribute("aria-expanded")).join(), "false,true,false", "opening a section closes the other");
@@ -962,8 +962,8 @@ scenario(async () => {
     let f = await loadFrame(1000, "/theming", "page-title");
     let d = f.contentDocument, w = f.contentWindow;
     const boxes = () => [...d.querySelectorAll(".doc-code-box")];
-    const [goBox, cssBox] = boxes();
-    equal(boxes().map((b) => b.querySelector(".doc-code-label").textContent).join(), "Go,CSS", "each block names its language");
+    const goBox = boxes()[0], cssBox = boxes()[2];
+    equal(boxes().map((b) => b.querySelector(".doc-code-label").textContent).join(), "Go,Go,CSS", "each block names its language");
     const css = ":root {\n    --sopro-primary: #4f46e5;\n    --sopro-radius-md: 6px;\n    --sopro-density: 0.85;\n    --sopro-font-family: Inter, system-ui, sans-serif;\n}";
     equal(cssBox.querySelector("pre").textContent, css, "the text of a block is its source, to the space");
     const color = (el) => w.getComputedStyle(el).color;
@@ -1761,11 +1761,11 @@ scenario(async () => {
     press(multi, "ArrowDown");
     press(multi, "ArrowDown");
     press(multi, "Enter");
-    const chips = () => [...d.querySelectorAll(".sopro-chip")].map((c) => c.textContent.trim()).join();
+    const chips = () => [...multi.closest("[data-testid=demo]").querySelectorAll(".sopro-chip")].map((c) => c.textContent.trim()).join();
     equal(chips(), "Lisbon,Recife,Porto", "the multi-select adds a chip");
     a11y("multi-select open", d);
     press(multi, "Escape");
-    d.querySelector(".sopro-chip-remove").click();
+    multi.closest("[data-testid=demo]").querySelector(".sopro-chip-remove").click();
     equal(chips(), "Recife,Porto", "a chip can be removed");
 
     // Date picker: open, move with the keyboard, pick.

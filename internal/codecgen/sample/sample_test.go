@@ -72,3 +72,28 @@ func TestWhatTheServerSends(t *testing.T) {
 		t.Fatal("a type marked decode can be encoded")
 	}
 }
+
+func TestMapsAndNull(t *testing.T) {
+	sent := Rules{
+		Labels: map[string]string{"b": "2", "a": "1"}, Levels: map[Status]Level{"open": 3},
+		Paths: map[string][]Address{"/x": {{City: "Natal"}}}, Homes: map[string]*Address{"ana": {City: "Recife"}, "rui": nil},
+		Nested: map[string]map[string]int{"n": {"m": 1}}, Hidden: []string{},
+	}
+	text := json.Marshal(sent)
+	want := `{"labels":{"a":"1","b":"2"},"levels":{"open":3},"paths":{"/x":[{"street":"","city":"Natal","zip":""}]},` +
+		`"homes":{"ana":{"street":"","city":"Recife","zip":""},"rui":null},"nested":{"n":{"m":1}},"hidden":[]}`
+	if text != want {
+		t.Fatalf("written:\n%s\nwant:\n%s", text, want)
+	}
+	var got Rules
+	if err := json.Unmarshal(text, &got); err != nil || !reflect.DeepEqual(got, sent) {
+		t.Fatalf("read back: %+v, %v", got, err)
+	}
+	if got := json.Marshal(Rules{}); got != `{"labels":{},"paths":null,"nested":{},"hidden":null}` {
+		t.Fatalf("empty: %s", got)
+	}
+	got = sent
+	if err := json.Unmarshal(`{"labels":null,"hidden":null}`, &got); err != nil || got.Labels != nil || got.Hidden != nil {
+		t.Fatalf("null: %+v, %v", got, err)
+	}
+}

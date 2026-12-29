@@ -139,3 +139,47 @@ func Stale() reactive.Value[bool] { start(); return stale }
 // Check asks the browser to look for a newer build now. It does so on its
 // own when the application is opened, and from time to time.
 func Check() { start(); send("check") }
+
+// AutoUpdate keeps the application on its newest build without asking the
+// user: a build that is ready is applied, which loads the page again, as
+// soon as safe reports that nothing would be lost, such as when no form has
+// changes. It also looks for a build every half hour, for a page that stays
+// open for days. A nil safe is always safe.
+//
+//	pwa.AutoUpdate(func() bool { return !form.Dirty().Get() })
+//
+// Call it once, when the application starts. Without it a new build waits
+// until every window of the application is closed, or for Apply.
+func AutoUpdate(safe func() bool) {
+	start()
+	waiting, left := false, false
+	var try func()
+	try = func() {
+		waiting = false
+		if left || !update.Get() && !stale.Get() {
+			return
+		}
+		if safe != nil && !safe() {
+			waiting = true
+			dom.SetTimeout(2000, try)
+			return
+		}
+		if stale.Get() {
+			left = true
+			dom.Reload()
+			return
+		}
+		Apply()
+	}
+	reactive.NewEffect(nil, func() {
+		if !waiting {
+			try()
+		}
+	}, update, stale)
+	var look func()
+	look = func() {
+		Check()
+		dom.SetTimeout(30*60*1000, look)
+	}
+	dom.SetTimeout(30*60*1000, look)
+}

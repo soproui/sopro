@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"os/exec"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -32,6 +34,32 @@ func releaseVersion() string {
 		return ""
 	}
 	return v
+}
+
+// warnVersion says so when the application asks for another release of Sopro
+// than this command is: the styles, the script and the worker it writes are
+// those of its own release.
+func warnVersion(pkgDir string) {
+	mine := releaseVersion()
+	if mine == "" {
+		return
+	}
+	list := exec.Command("go", "list", "-m", "-f", "{{if not .Replace}}{{.Version}}{{end}}", "github.com/soproui/sopro")
+	list.Dir = pkgDir
+	out, err := list.Output()
+	if err != nil {
+		return
+	}
+	if warning := versionWarning(mine, strings.TrimSpace(string(out))); warning != "" {
+		fmt.Fprintln(os.Stderr, warning)
+	}
+}
+
+func versionWarning(mine, theirs string) string {
+	if theirs == "" || theirs == mine {
+		return ""
+	}
+	return fmt.Sprintf("sopro: warning: this command is %s and the application uses Sopro %s; install the same with\n  go install github.com/soproui/sopro/cmd/sopro@%s", mine, theirs, theirs)
 }
 
 func cmdVersion() {

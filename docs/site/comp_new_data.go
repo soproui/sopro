@@ -157,7 +157,10 @@ chart.Line(chart.Of("Processor", load)).
 chart.Line(uptime).Label("Uptime").Range(90, 100).Unit("%")
 
 money := func(v float64) string { return "R$ " + strconv.Itoa(int(v)) }
-chart.Line(sales).Label("Sales").Format(money)`, "ui/chart")),
+chart.Line(sales).Label("Sales").Format(money)
+
+chart.Line(load).AtLeast(10) // the scale reaches 10 even when every value is lower
+chart.Line(load.Color("var(--sopro-danger)")).Window(30) // room for 30 points`, "ui/chart")),
 			prose("Without `Range` the scale starts at zero, or below it for negative values, and ends at a round number. `Format` takes the place of `Unit`."),
 		),
 		section("Names along the bottom",
@@ -348,7 +351,9 @@ ui.Button("Add a reading").OnClick(func() { chart.Push(stock, 18, 4) }) // keeps
 chart.Bar(score).Label("Score").Range(0, 100).Unit("%")
 
 money := func(v float64) string { return "R$ " + strconv.Itoa(int(v)) }
-chart.Bar(balance).Label("Balance").Format(money) // negative values go below zero`, "ui/chart")),
+chart.Bar(balance).Label("Balance").Format(money) // negative values go below zero
+
+chart.Bar(visits.Color("var(--sopro-info)")).Window(7).AtLeast(10) // the last seven, on a scale up to 10 at least`, "ui/chart")),
 		),
 		section("Height and class",
 			example(
@@ -487,7 +492,7 @@ chart.Pie(chart.Fixed("", 5, 0, -2, 3)).
 		pieChartPlayground(),
 		section("Properties and methods",
 			api("Pie PieEl"),
-			api("Of Fixed Series"),
+			api("Of Fixed"),
 		),
 		section("Keyboard and accessibility",
 			prose("A pie is read by the list beside it: name, value and share of each slice. The circle itself is hidden from screen readers and does not take the focus."),
@@ -564,11 +569,11 @@ chart.Radar(
 		section("Unit, format, size and class",
 			example(
 				chartWide(
-					chart.Radar(chart.Fixed("Goal reached", 80, 60, 95)).Label("Goals").Labels("Sales", "Support", "Stock").Unit("%").Size(200),
+					chart.Radar(chart.Fixed("Goal reached", 80, 60, 95).Color("var(--sopro-success)")).Label("Goals").Labels("Sales", "Support", "Stock").Unit("%").Size(200),
 					chart.Radar(chart.Fixed("Budget", 800, 600, 950)).Label("Budget").Labels("Sales", "Support", "Stock").Format(chartMoney).Size(200).Class("doc-wide"),
 				),
 				imported(`
-chart.Radar(goals).Label("Goals").Labels(areas...).Unit("%").Size(200)
+chart.Radar(goals.Color("var(--sopro-success)")).Label("Goals").Labels(areas...).Unit("%").Size(200)
 
 money := func(v float64) string { return "R$ " + strconv.Itoa(int(v)) }
 chart.Radar(budget).Label("Budget").Labels(areas...).Format(money).Size(200).Class("doc-wide")`, "ui/chart")),
@@ -671,7 +676,7 @@ ui.Button("New reading").OnClick(func() { chart.Push(trend, read(), 12) })`, "ui
 		),
 		section("Properties and methods",
 			api("Spark SparkEl"),
-			api("Of Fixed Push Series"),
+			api("Of Fixed Push"),
 		),
 		section("Keyboard and accessibility",
 			prose("With a `Label` the line is an image with that name. Without one it is hidden from screen readers. It does not take the focus and does not answer the pointer."),

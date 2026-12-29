@@ -8,6 +8,7 @@ import (
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
 	"github.com/soproui/sopro/html"
+	"github.com/soproui/sopro/internal/num"
 	"github.com/soproui/sopro/reactive"
 )
 
@@ -153,10 +154,26 @@ func (v *DataView[T]) Text(field string, get func(T) string) *DataView[T] {
 // filter takes a number (120), a comparison (>100, >=100, <50, <=50) or a
 // range (100..200). Text that is none of these keeps no row.
 func (v *DataView[T]) Number(field string, get func(T) int) *DataView[T] {
+	return v.Int64(field, func(row T) int64 { return int64(get(row)) })
+}
+
+// Int64 is Number for numbers that do not fit an int, which has 32 bits in
+// the browser: a size in bytes, a time in seconds since 1970.
+func (v *DataView[T]) Int64(field string, get func(T) int64) *DataView[T] {
 	return v.add(viewField[T]{
 		name:  field,
 		less:  func(a, b T) bool { return get(a) < get(b) },
-		match: func(row T, query string) bool { return matchNumber(get(row), query) },
+		match: func(row T, query string) bool { return matchNumber(get(row), query, parseWhole) },
+	})
+}
+
+// Decimal is Number for numbers with decimals. The filter takes them with
+// the decimal separator of the locale or with a point.
+func (v *DataView[T]) Decimal(field string, get func(T) float64) *DataView[T] {
+	return v.add(viewField[T]{
+		name:  field,
+		less:  func(a, b T) bool { return get(a) < get(b) },
+		match: func(row T, query string) bool { return matchNumber(get(row), query, parseDecimal) },
 	})
 }
 
@@ -329,47 +346,68 @@ rows:
 }
 
 // matchNumber reports whether n satisfies a filter such as "120", ">100",
-// "<=50" or "100..200".
-func matchNumber(n int, query string) bool {
+// "<=50" or "100..200", whose numbers are read by parse.
+func matchNumber[N int64 | float64](n N, query string, parse func(string) (N, bool)) bool {
 	query = strings.ReplaceAll(query, " ", "")
 	if from, to, ok := strings.Cut(query, ".."); ok {
-		lo, err1 := strconv.Atoi(from)
-		hi, err2 := strconv.Atoi(to)
-		return err1 == nil && err2 == nil && n >= lo && n <= hi
+		lo, ok1 := parse(from)
+		hi, ok2 := parse(to)
+		return ok1 && ok2 && n >= lo && n <= hi
 	}
-	for _, op := range []string{">=", "<=", ">", "<", "="} {
-		rest, ok := strings.CutPrefix(query, op)
-		if !ok {
-			continue
+	op := ""
+	for _, o := range []string{">=", "<=", ">", "<", "="} {
+		if rest, ok := strings.CutPrefix(query, o); ok {
+			op, query = o, rest
+			break
 		}
-		value, err := strconv.Atoi(rest)
-		if err != nil {
-			return false
-		}
-		switch op {
-		case ">=":
-			return n >= value
-		case "<=":
-			return n <= value
-		case ">":
-			return n > value
-		case "<":
-			return n < value
-		}
-		return n == value
 	}
-	value, err := strconv.Atoi(query)
-	return err == nil && n == value
+	value, ok := parse(query)
+	if !ok {
+		return false
+	}
+	switch op {
+	case ">=":
+		return n >= value
+	case "<=":
+		return n <= value
+	case ">":
+		return n > value
+	case "<":
+		return n < value
+	}
+	return n == value
 }
 
-// FilterText returns a small search box bound to value, for the filter of
-// a column (ColumnFilters) or a search above a table. label names it
-// for assistive technology and is its placeholder.
-func FilterText(value *reactive.Signal[string], label string) Component {
-	return html.Input("search").Class("sopro-input", "sopro-filter").
-		Attr("aria-label", label).Attr("placeholder", label).Attr("autocomplete", "off").
-		BindProp("value", value).
-		On("input", func(e dom.Event) { value.Set(e.Value()) })
+func parseWhole(text string) (int64, bool) { return num.ParseInt(text) }
+
+// parseDecimal reads a number written with the decimal separator of the
+// locale or with a point. strconv.ParseFloat would add its tables to every
+// application with a DataView.
+func parseDecimal(text string) (float64, bool) {
+	if locale.Decimal != "" {
+		text = strings.Replace(text, locale.Decimal, ".", 1)
+	}
+	digits, negative := strings.CutPrefix(text, "-")
+	whole, part, _ := strings.Cut(digits, ".")
+	if whole+part == "" {
+		return 0, false
+	}
+	v, scale := 0.0, 1.0
+	for i, group := range [2]string{whole, part} {
+		for _, c := range []byte(group) {
+			if c < '0' || c > '9' {
+				return 0, false
+			}
+			v = v*10 + float64(c-'0')
+			if i == 1 {
+				scale *= 10
+			}
+		}
+	}
+	if negative {
+		v = -v
+	}
+	return v / scale, true
 }
 
 // FilterSelect returns a small select bound to value, for the filter of a
@@ -424,7 +462,7 @@ func (p *gridParts) rows(thead, table *html.Element, n int, cell func(i int, foo
 	}
 }
 
-func partsOf[T comparable, K comparable](g *GridEl[T, K]) *gridParts {
+func partsOf[T any, K comparable](g *GridEl[T, K]) *gridParts {
 	if g.parts == nil {
 		g.parts = &gridParts{}
 		g.extraRows = g.parts.rows
@@ -435,7 +473,7 @@ func partsOf[T comparable, K comparable](g *GridEl[T, K]) *gridParts {
 // ColumnFilters gives the grid a row of filters under the titles, and
 // returns the grid. filters has the control of each column that filters,
 // by the ID of the column: FilterText, FilterSelect or any other.
-func ColumnFilters[T comparable, K comparable](g *GridEl[T, K], filters ColumnParts) *GridEl[T, K] {
+func ColumnFilters[T any, K comparable](g *GridEl[T, K], filters ColumnParts) *GridEl[T, K] {
 	partsOf(g).filters = filters
 	return g
 }
@@ -443,7 +481,7 @@ func ColumnFilters[T comparable, K comparable](g *GridEl[T, K], filters ColumnPa
 // ColumnFooters gives the grid a row under the rows, for a total, a count
 // or an average, and returns the grid. footers has what each column shows,
 // by the ID of the column.
-func ColumnFooters[T comparable, K comparable](g *GridEl[T, K], footers ColumnParts) *GridEl[T, K] {
+func ColumnFooters[T any, K comparable](g *GridEl[T, K], footers ColumnParts) *GridEl[T, K] {
 	partsOf(g).footers = footers
 	return g
 }
@@ -453,7 +491,7 @@ func ColumnFooters[T comparable, K comparable](g *GridEl[T, K], footers ColumnPa
 // as with DataGrid.Sort; a click with Shift adds the column to the order,
 // or reverses it when it is already there, and each header in the order
 // shows its place. sorts is usually DataView.Sorts.
-func SortMany[T comparable, K comparable](g *GridEl[T, K], sorts *reactive.Signal[[]SortBy]) *GridEl[T, K] {
+func SortMany[T any, K comparable](g *GridEl[T, K], sorts *reactive.Signal[[]SortBy]) *GridEl[T, K] {
 	g.sortHead = func(sc *reactive.Scope, th *html.Element, title, field string) *html.Element {
 		at := func() (int, SortBy) {
 			for i, s := range sorts.Get() {

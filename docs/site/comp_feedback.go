@@ -108,6 +108,9 @@ ui.ConfirmDialog(open, "Delete 3 products?", remove,
     ).Gap(12),
 ).Labels("Delete", "Keep").Danger()`),
 		),
+		confirmWait(),
+		confirmTyped(),
+		confirmTexts(),
 		confirmPlayground(),
 		section("Properties and methods", api("ConfirmDialog ConfirmEl")),
 		section("Keyboard and accessibility",
@@ -116,7 +119,7 @@ ui.ConfirmDialog(open, "Delete 3 products?", remove,
 				"Escape and the backdrop cancel; the focus returns to where it was.",
 			),
 		),
-		section("Related components", related("toaster", "button")),
+		section("Related components", related("form-dialog", "toaster", "button")),
 	)
 }
 

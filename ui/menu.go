@@ -13,6 +13,12 @@ func MenuSeparator() Component {
 	return html.Div().Class("sopro-menu-separator").Attr("role", "separator")
 }
 
+// MenuLabel returns a line of text in a menu that is not an item, such as the
+// name of a group or of who is signed in. The arrows pass over it.
+func MenuLabel(text string) Component {
+	return html.Div(html.Text(text)).Class("sopro-menu-title").Attr("role", "presentation")
+}
+
 // MenuItemKeys is MenuItem with the keys of its shortcut shown at the end,
 // such as "Ctrl+S". It only shows and announces them: the shortcut itself
 // is handled by the application.

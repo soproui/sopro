@@ -153,6 +153,157 @@ func (a Account) EncodeJSON(e *json.Encoder) {
 }
 
 // DecodeJSON implements json.Unmarshaler.
+func (r *Rules) DecodeJSON(d *json.Decoder) {
+	d.Object(func(key string) {
+		switch key {
+		case "labels":
+			if d.Null() {
+				r.Labels = nil
+			} else {
+				r.Labels = map[string]string{}
+				d.Object(func(k string) {
+					var v string
+					v = d.String()
+					r.Labels[k] = v
+				})
+			}
+		case "levels":
+			if d.Null() {
+				r.Levels = nil
+			} else {
+				r.Levels = map[Status]Level{}
+				d.Object(func(k string) {
+					var v Level
+					v = Level(d.Int64())
+					r.Levels[Status(k)] = v
+				})
+			}
+		case "paths":
+			if d.Null() {
+				r.Paths = nil
+			} else {
+				r.Paths = map[string][]Address{}
+				d.Object(func(k string) {
+					var v []Address
+					v = json.SliceOf[Address](d)
+					r.Paths[k] = v
+				})
+			}
+		case "homes":
+			if d.Null() {
+				r.Homes = nil
+			} else {
+				r.Homes = map[string]*Address{}
+				d.Object(func(k string) {
+					var v *Address
+					if d.Null() {
+						v = nil
+					} else {
+						v = new(Address)
+						v.DecodeJSON(d)
+					}
+					r.Homes[k] = v
+				})
+			}
+		case "nested":
+			if d.Null() {
+				r.Nested = nil
+			} else {
+				r.Nested = map[string]map[string]int{}
+				d.Object(func(k string) {
+					var v map[string]int
+					if d.Null() {
+						v = nil
+					} else {
+						v = map[string]int{}
+						d.Object(func(k1 string) {
+							var v1 int
+							v1 = d.Int()
+							v[k1] = v1
+						})
+					}
+					r.Nested[k] = v
+				})
+			}
+		case "hidden":
+			r.Hidden = json.Slice(d, func(d *json.Decoder) string { return d.String() })
+		}
+	})
+}
+
+// EncodeJSON implements json.Marshaler.
+func (r Rules) EncodeJSON(e *json.Encoder) {
+	e.Object(func() {
+		e.Key("labels")
+		e.Object(func() {
+			for _, k := range json.Keys(r.Labels) {
+				e.Key(k)
+				e.String(r.Labels[k])
+			}
+		})
+		if len(r.Levels) > 0 {
+			e.Key("levels")
+			e.Object(func() {
+				for _, k := range json.Keys(r.Levels) {
+					e.Key(string(k))
+					e.Int64(int64(r.Levels[k]))
+				}
+			})
+		}
+		e.Key("paths")
+		if r.Paths == nil {
+			e.Null()
+		} else {
+			e.Object(func() {
+				for _, k := range json.Keys(r.Paths) {
+					e.Key(k)
+					e.Array(func() {
+						for _, v1 := range r.Paths[k] {
+							e.Value(v1)
+						}
+					})
+				}
+			})
+		}
+		if len(r.Homes) > 0 {
+			e.Key("homes")
+			e.Object(func() {
+				for _, k := range json.Keys(r.Homes) {
+					e.Key(k)
+					if r.Homes[k] == nil {
+						e.Null()
+					} else {
+						e.Value(*r.Homes[k])
+					}
+				}
+			})
+		}
+		e.Key("nested")
+		e.Object(func() {
+			for _, k := range json.Keys(r.Nested) {
+				e.Key(k)
+				e.Object(func() {
+					for _, k1 := range json.Keys(r.Nested[k]) {
+						e.Key(k1)
+						e.Int(r.Nested[k][k1])
+					}
+				})
+			}
+		})
+		e.Key("hidden")
+		if r.Hidden == nil {
+			e.Null()
+		} else {
+			e.Array(func() {
+				for _, v := range r.Hidden {
+					e.String(v)
+				}
+			})
+		}
+	})
+}
+
+// DecodeJSON implements json.Unmarshaler.
 func (t *Totals) DecodeJSON(d *json.Decoder) {
 	d.Object(func(key string) {
 		switch key {

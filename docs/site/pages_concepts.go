@@ -173,12 +173,21 @@ ui.SetTheme(ui.NewTheme().
     Primary("#4f46e5").
     BorderRadius(6).
     Density(ui.Compact).
-    FontFamily("Inter, system-ui, sans-serif"))
+    FontFamily("Inter, system-ui, sans-serif").
+    FontMono("JetBrains Mono, monospace"))
 
 ui.SetTheme(themes.HighContrast()) // package ui/themes
 ui.SetScheme(ui.Dark)              // or ui.Light, ui.System`),
 			prose("Package `ui/themes` has themes ready to use: `Business`, for the screens of a company system, and `HighContrast`, each with a `Dark` one for the dark scheme, and `Square`, `Rounded` and `Dense`, which change the shape and leave the colors."),
-			prose("`Layout.Theme` and `Layout.Scheme` apply the same to one region instead of the whole page."),
+			code(`
+// The colors of a brand, one theme for the light and another for the dark.
+// They change with SetScheme and, in ui.System, with the user's device.
+ui.SetThemes(
+    ui.NewTheme().Primary("#0b5cad"),
+    ui.NewTheme().Primary("#2f81f7"),
+)`),
+			prose("`Layout.Theme` and `Layout.Scheme` apply the same to one region instead of the whole page. A region with a scheme of its own has the theme `SetThemes` gave to that scheme, and its `Theme` changes only what it says."),
+			prose("A font that is not in the device is declared in a stylesheet of the application, with `@font-face`; the theme only names it."),
 			prose("A density is the height of a control of one line: `ui.Compact` is 32 pixels, for a screen of intensive work, `ui.Standard` 36, for a desktop, and `ui.Comfortable` 44, for a finger. An application that chooses none gets 36 with a mouse and 44 on a screen that is touched, and the space between things stays the same."),
 			prose("A color a theme sets brings its shades with it: `Primary` alone gives the color under the pointer, the pressed one, the tint of what is selected and the color of links and of the focus ring."),
 		),
@@ -225,12 +234,14 @@ ui.VBox(
 			code(`
 core.Func(func(ctx *core.Context) core.Component {
     file := app.Query(ctx.Scope(), "file")     // ?file=report
+    app.SetQuery("type", "A", "page", "")      // several at once; an empty one goes out
+    app.PushQuery("folder", path)              // the same, and the back button undoes it
     open := app.QueryList(ctx.Scope(), "open") // &open=src&open=docs
     return ui.Tree(nodes...).Label("Files").Selected(file).Opened(open)
 })`),
 			list(
 				"`Query` is a parameter of the query as a signal, both ways: it follows the address, also with the back button, and setting it writes the address.",
-				"Setting replaces the history entry, so that the back button does not go through every value. Use `Navigate` where it should.",
+				"Setting replaces the history entry, so that the back button does not go through every value. Use `PushQuery` where it should.",
 				"The other parameters are kept and an empty value takes the parameter out. `QueryList` writes a list as the parameter repeated.",
 				"When a `Guard` or a `Block` does not let the change through, the signal goes back to what the address says.",
 			),
@@ -309,7 +320,38 @@ cancel := client.Get(api, "/customers/3", func(c Customer, err error) {
 api.Timeout = 30 * time.Second // of every request; none when not set
 
 api.OnRequest = func(req *dom.Request) { /* add a header to every request */ }
-api.OnError = func(err error) { /* seen first, for what is common: a 401 goes to the login */ }`),
+api.OnError = func(err error) { /* seen first, for what is common: a 401 goes to the login */ }
+api.OnResponse = func(status int, h client.Headers) { /* the headers of every answer */ }
+
+// A token the server gives in a cookie and wants back in a header.
+api.OnRequest = func(req *dom.Request) {
+    if token, ok := dom.Cookie("XSRF-TOKEN"); ok {
+        req.Headers = append(req.Headers, [2]string{"X-XSRF-TOKEN", token})
+    }
+}`),
+			prose("`api.Busy()` is a value that is true while a request is on its way, for a bar at the top of the page."),
+			prose("The messages for each field of a refused form are read from `fields`, with a text for each, or from `errors`, with a list for each, which is how several server frameworks answer."),
+		),
+		section("What the server sends on its own",
+			code(`
+progress := reactive.NewSignal(0)
+
+stream := client.Events(api, "/scans/7", func(e client.Event) {
+    var p Progress
+    if json.Unmarshal(e.Data, &p) == nil {
+        progress.Set(p.Percent)
+    }
+})
+ctx.OnCleanup(stream.Close) // leaving the page ends it
+
+stream.State() // Connecting, Open or Ended, as a reactive value
+stream.Err()   // why the server refused it`),
+			list(
+				"These are server-sent events: one request that stays open, and a line of text whenever there is news. It takes the headers of `OnRequest`, as any other request.",
+				"A connection that falls is opened again by itself, and the server is told the last event that arrived.",
+				"The server ends it with status 204, or refuses it with any status outside 2xx except 502, 503 and 504.",
+				"Over HTTP/1.1 a browser opens six connections to a server, and each stream holds one.",
+			),
 		),
 		section("Every method, and forms",
 			code(`
@@ -396,9 +438,20 @@ list := client.NewResource(ctx.Scope(), func(done func(client.Page[Customer], er
 
 list.State() // Loading, Ready or Failed, as a reactive value
 list.Data()  // the last good value; kept while reloading
-list.Err()`),
+list.Err()
+
+list.Refresh()    // loads again and stays Ready: nothing flickers
+list.Refreshing() // true meanwhile, as a reactive value
+list.LastError()  // Err, as a reactive value
+
+list.RefreshThen(func(err error) { busy.Set(false) }) // told when it ends
+
+client.NewResource(sc, load, folder).
+    Quiet().                                             // a new folder does not empty the screen
+    OnRefreshError(func(err error) { toasts.Error(err.Error()) })`),
 			list(
 				"It loads at once, when a dependency changes and on `Reload`.",
+				"`Refresh` is for a screen that asks from time to time, with `ui.Every`. When it fails, what is shown stays and `Err` says why.",
 				"Starting a load cancels the one in flight, and a late answer to an old load is discarded, so results never land out of order.",
 				"Disposing the scope cancels the request: leaving a page aborts what the page asked for.",
 			),
@@ -418,11 +471,11 @@ type Customer struct {
 			list(
 				"`//sopro:json` above a struct asks for both methods; `//sopro:json decode` or `encode` for one.",
 				"A field is named in JSON after its Go name, in snake case: `CustomerID` is `customer_id`. A `json` tag gives another name, and `json:\"-\"` leaves the field out.",
-				"After the name, `decode` is for a field that is only read, `encode` for one that is only sent, and `omitempty` leaves an empty value out of what is sent.",
-				"Strings, booleans, numbers and types named after them, structs with codecs, pointers (`null`) and slices of all of these are written. The fields of an embedded struct are members of the same object.",
+				"After the name, `decode` is for a field that is only read, `encode` for one that is only sent, `omitempty` leaves an empty value out of what is sent, and `null` sends a nil slice or map as `null` where it would be an empty one.",
+				"Strings, booleans, numbers and types named after them, structs with codecs, pointers (`null`), slices and maps with text keys of all of these are written. The fields of an embedded struct are members of the same object.",
 				"The command writes `name_json.go` beside `name.go`; keep it in the repository. `sopro generate codec -check` fails when it is out of date, for a pipeline.",
 			),
-			prose("A map, a date or anything else the generator refuses is written by hand, in a type without the mark. This is what the generator writes, and what one would write:"),
+			prose("A date or anything else the generator refuses is written by hand, in a type without the mark. This is what the generator writes, and what one would write:"),
 			code(`
 func (c *Customer) DecodeJSON(d *json.Decoder) {
     d.Object(func(key string) {

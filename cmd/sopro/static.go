@@ -16,12 +16,16 @@ import (
 // Sopro did not generate.
 var staticTypes = map[string]bool{
 	".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".avif": true,
-	".svg": true, ".ico": true, ".woff2": true, ".txt": true, ".pdf": true, ".webmanifest": true, ".json": true,
+	".svg": true, ".ico": true, ".woff2": true, ".ttf": true, ".otf": true, ".txt": true, ".pdf": true, ".webmanifest": true, ".json": true,
 }
 
 // faviconNames are looked for, in this order, at the top of the static
-// directory; the first one found becomes the page's icon.
-var faviconNames = []string{"favicon.svg", "favicon.png", "favicon.ico"}
+// directory and then in its directory icons; the first one found becomes the
+// page's icon.
+var faviconNames = []string{
+	"favicon.svg", "favicon.png", "favicon.ico",
+	"icons/favicon.svg", "icons/favicon.png", "icons/favicon.ico",
+}
 
 // packageDir returns the directory of a main package.
 func packageDir(pkg string) (string, error) {

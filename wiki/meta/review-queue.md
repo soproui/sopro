@@ -11,13 +11,105 @@ Source changes waiting for a person or an agent to compare them with the notes t
 ## Pending
 
 <!-- opm:pending:start -->
-Nothing is waiting for review.
+- `docs/assets/sopro-avatar.png` · modified · `930f1f4cd3fb` · since 2026-12-28 · notes: [[domains/visual-identity]]
+- `docs/assets/sopro-icon.png` · modified · `9172e09c800d` · since 2026-12-28 · notes: [[domains/visual-identity]]
+- `docs/assets/sopro-ui-logo.png` · modified · `07e307b89120` · since 2026-12-28 · notes: [[domains/visual-identity]]
+- `docs/design-system/previas/404-desktop-Claro.png` · modified · `01c72bd6c6d6` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/404-desktop-Escuro.png` · modified · `6881ebcd50da` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/404-mobile-Claro.png` · modified · `ba0faf40bb85` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/404-mobile-Escuro.png` · modified · `091be4acb151` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/agenda-desktop-Claro.png` · modified · `c413479a80ec` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/agenda-desktop-Escuro.png` · modified · `4c6d9b20a137` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/agenda-mobile-Claro.png` · modified · `b5c556910397` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/agenda-mobile-Escuro.png` · modified · `0cfe5589981e` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/cards-desktop-Claro.png` · modified · `a36000bad652` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/cards-desktop-Escuro.png` · modified · `4ff4626c8443` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/cards-mobile-Claro.png` · modified · `a322b216579a` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/cards-mobile-Escuro.png` · modified · `8b13a1538393` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/categorias-desktop-Claro.png` · modified · `ac76bae65172` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/categorias-desktop-Escuro.png` · modified · `c2c81e887905` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/categorias-mobile-Claro.png` · modified · `9c6f2aa02b14` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/categorias-mobile-Escuro.png` · modified · `071e90d5b282` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/clientes-desktop-Claro.png` · modified · `6851cb4da333` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/clientes-desktop-Escuro.png` · modified · `560f89010639` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/clientes-mobile-Claro.png` · modified · `53c354f7cc50` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/clientes-mobile-Escuro.png` · modified · `f74bc1e7888b` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/componentes-biblioteca-Claro.png` · modified · `65210ebb9b65` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/componentes-biblioteca-Escuro.png` · modified · `937f53e74af9` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/cor-desktop-Claro.png` · modified · `b6577c63b625` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/cor-desktop-Escuro.png` · modified · `5fb3efaf5048` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/cor-mobile-Claro.png` · modified · `53600424eb6a` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/cor-mobile-Escuro.png` · modified · `01741ab5342d` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/data-desktop-Claro.png` · modified · `9c511098807a` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/data-desktop-Escuro.png` · modified · `5029d550b8d5` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/data-mobile-Claro.png` · modified · `137b14d582dd` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/data-mobile-Escuro.png` · modified · `aec8ce3618bb` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/dataview-desktop-Claro.png` · modified · `b4d6532f5a9a` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/dataview-desktop-Escuro.png` · modified · `cd3c5078e309` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/dataview-mobile-Claro.png` · modified · `dc934ebabdf7` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/dataview-mobile-Escuro.png` · modified · `b2ff1ea10db4` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/desktop-Claro.png` · modified · `7ae8ca329a28` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/desktop-Escuro.png` · modified · `d5f1965f39ff` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/erro-desktop-Claro.png` · modified · `8b79e0a89b05` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/erro-desktop-Escuro.png` · modified · `446a693811b9` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/erro-mobile-Claro.png` · modified · `1499c49e3f8a` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/erro-mobile-Escuro.png` · modified · `8f8c2485ec51` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/faturamento-desktop-Claro.png` · modified · `6841b9b424a8` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/faturamento-desktop-Escuro.png` · modified · `464cf29a7c20` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/faturamento-mobile-Claro.png` · modified · `0194da6f225b` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/faturamento-mobile-Escuro.png` · modified · `4bb7ca1fa20a` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/feedback-biblioteca-Claro.png` · modified · `ed3d99797a36` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/feedback-biblioteca-Escuro.png` · modified · `80fde6aeaa9d` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/fundamentos-biblioteca-Claro.png` · modified · `db712e8c67eb` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/fundamentos-biblioteca-Escuro.png` · modified · `cd70c1cf4226` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/grupos-desktop-Claro.png` · modified · `0073c8bcb3c5` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/grupos-desktop-Escuro.png` · modified · `8e3a085346ad` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/grupos-mobile-Claro.png` · modified · `06071f813eb8` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/grupos-mobile-Escuro.png` · modified · `c65c2879827a` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/iconografia-desktop-Claro.png` · modified · `cbd9ed88f8f7` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/iconografia-desktop-Escuro.png` · modified · `ff646adc55b4` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/kanban-desktop-Claro.png` · modified · `77b35a07db54` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/kanban-desktop-Escuro.png` · modified · `ec7a4feca4c3` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/kanban-mobile-Claro.png` · modified · `b5e1223350ba` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/kanban-mobile-Escuro.png` · modified · `2736955e8a1f` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/lista-Claro.png` · modified · `cadfb7044a7b` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/lista-Escuro.png` · modified · `7f6b9cc923ab` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/login-desktop-Claro.png` · modified · `401a601b4fba` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/login-desktop-Escuro.png` · modified · `d650d11874d2` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/login-mobile-Claro.png` · modified · `1eee02bc7e2b` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/login-mobile-Escuro.png` · modified · `06726fe628db` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/offline-desktop-Claro.png` · modified · `4692870d2834` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/offline-desktop-Escuro.png` · modified · `e63bfc852a03` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/offline-mobile-Claro.png` · modified · `1f1c99c5933b` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/offline-mobile-Escuro.png` · modified · `d38f16775fdf` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/recuperar-desktop-Claro.png` · modified · `eb0918632065` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/recuperar-desktop-Escuro.png` · modified · `6fa74f6d9626` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/recuperar-mobile-Claro.png` · modified · `5d64c348d29e` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/recuperar-mobile-Escuro.png` · modified · `afa461918059` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/remessas-desktop-Claro.png` · modified · `98b2babe11d3` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/remessas-desktop-Escuro.png` · modified · `a8ac91490373` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/remessas-mobile-Claro.png` · modified · `ac7429592502` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/remessas-mobile-Escuro.png` · modified · `11f2ecaa3fa8` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/selecao-biblioteca-Claro.png` · modified · `c1460dba5617` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/selecao-biblioteca-Escuro.png` · modified · `25d60ea5f432` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/tipografia-desktop-Claro.png` · modified · `6edcf958b59f` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/previas/tipografia-desktop-Escuro.png` · modified · `69b793b62065` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/sopro-logo-dark.png` · modified · `a11ddfb97da6` · since 2026-12-28 · notes: [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/sopro-logo-light.png` · modified · `b72b6589dd99` · since 2026-12-28 · notes: [[design/design-system]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/sopro-ui-design-system.figcraft` · modified · `7b3dd4fc7f76` · since 2026-12-28 · notes: [[design/boards]], [[design/design-system]], [[design/geometry-and-density]], [[design/interface-patterns]], [[design/tokens]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/design-system/sopro-ui-design-system.md` · modified · `ab285f990900` · since 2026-12-28 · notes: [[decisions/design-direction]], [[design/design-system]], [[design/geometry-and-density]], [[design/interface-patterns]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/design-files-are-read-only]], [[rules/english-in-the-repository]]
+- `docs/site/static/favicon.png` · modified · `d8d3b3172a15` · since 2026-12-28 · notes: [[domains/tutor]], [[domains/visual-identity]]
+- `docs/site/static/icon-192.png` · modified · `6cd822660a1b` · since 2026-12-28 · notes: [[domains/tutor]], [[domains/visual-identity]]
+- `docs/site/static/icon-512.png` · modified · `9172e09c800d` · since 2026-12-28 · notes: [[domains/tutor]], [[domains/visual-identity]]
+- `docs/site/static/icon-maskable-512.png` · modified · `652982dfc74c` · since 2026-12-28 · notes: [[domains/tutor]], [[domains/visual-identity]]
+- `docs/site/static/logo-dark.png` · modified · `bea3257edb2a` · since 2026-12-28 · notes: [[domains/tutor]], [[domains/visual-identity]]
+- `docs/site/static/logo.png` · modified · `23e01b843382` · since 2026-12-28 · notes: [[domains/tutor]], [[domains/visual-identity]]
 <!-- opm:pending:end -->
 
 ## Coverage gaps
 
 <!-- opm:coverage:start -->
-- `ui/` · 8 source files no note documents · suggested owner: [[domains/component-library]]
+- `ui/` · 7 source files no note documents · suggested owner: [[domains/component-library]]
 - `internal/codecgen/sample/` · 2 source files no note documents · suggested owner: [[rules/heavy-packages-stay-out]]
 - `benchmarks/app/` · 1 source files no note documents
 - `benchmarks/depth/` · 1 source files no note documents
@@ -41,42 +133,41 @@ Nothing is waiting for review.
 - `internal/browser/` · 1 source files no note documents · suggested owner: [[rules/heavy-packages-stay-out]]
 - `internal/codecgen/` · 1 source files no note documents · suggested owner: [[rules/heavy-packages-stay-out]]
 - `internal/highlight/` · 1 source files no note documents · suggested owner: [[rules/heavy-packages-stay-out]]
-- `internal/static/` · 1 source files no note documents · suggested owner: [[rules/heavy-packages-stay-out]]
 <!-- opm:coverage:end -->
 
 ## Recently reviewed
 
 <!-- opm:reviewed:start -->
-- 2026-12-27 `docs/v0.4-roadmap.md` `b2323004aed6` · reviewed, behavior unchanged
-- 2026-12-27 `docs/limitations.md` `ce957d948ef9` · reviewed, behavior unchanged · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/open-api-decisions]], [[design/design-system]], [[design/geometry-and-density]], [[domains/component-library]], [[domains/data-grid]], [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]], [[rules/report-what-did-not-run]], [[rules/visual-work-starts-at-the-design-system]]
-- 2026-12-27 `docs/backlog.md` `8be518020aad` · reviewed, behavior unchanged · [[plans/v0-5-candidates]]
-- 2026-12-27 `docs/accessibility.md` `3182f0b0a9d1` · reviewed, behavior unchanged
-- 2026-12-27 `README.md` `c5268649151f` · reviewed, behavior unchanged
-- 2026-12-27 `CONTRIBUTING.md` `8dab1d67632f` · reviewed, behavior unchanged · [[rules/english-in-the-repository]]
-- 2026-12-27 `tests/browser/scenarios/homolog.js` `d185d9c0cfb7` · reviewed, behavior unchanged · [[domains/testing]]
-- 2026-12-27 `docs/benchmarks/v0.4.md` `692b54b65709` · reviewed, behavior unchanged · [[flows/release]], [[plans/v0-4-5-log-viewer-and-example]]
-- 2026-12-27 `CHANGELOG.md` `d5dcca9fb010` · reviewed, behavior unchanged · [[decisions/gaps-are-filled-in-v0-4-x]]
-- 2026-12-27 `ui/styles/ui.css` `ab7913fd6fd4` · notes updated · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `ui/admin/styles/admin.css` `587579b29db9` · notes updated · [[design/geometry-and-density]], [[domains/admin-kit]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `tests/browser/scenarios/touchsite.js` `e32b1437bce4` · notes updated · [[domains/testing]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `tests/browser/scenarios/site.js` `9dd85c0fe3a1` · notes updated · [[domains/testing]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `tests/browser/scenarios/homolog.js` `172b007034dc` · notes updated · [[domains/testing]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/static/search/pt-BR.json` `eb087fd577aa` · notes updated · [[domains/tutor]], [[rules/tutor-texts-are-translated]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/static/search/es.json` `85cae85c0a14` · notes updated · [[domains/tutor]], [[rules/tutor-texts-are-translated]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/static/search/en.json` `37dff6aeaff6` · notes updated · [[domains/tutor]], [[rules/tutor-texts-are-translated]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/static/i18n/pt-BR.json` `45ab3485295d` · notes updated · [[domains/tutor]], [[flows/changing-the-tutor]], [[rules/tutor-texts-are-translated]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/static/i18n/es.json` `2ea5fd0cbf07` · notes updated · [[domains/tutor]], [[flows/changing-the-tutor]], [[rules/tutor-texts-are-translated]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/site.css` `f0952bc68790` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/pages_workspace.go` `dd97deb85f01` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/pages_dataview.go` `d9852ec9bb5e` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/pages_color.go` `5c30b3b6c1ee` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/comp_selection.go` `40f460d10baf` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/comp_new_navigation.go` `6dba5d56442c` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/comp_new_forms.go` `740d7cefbd19` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/comp_navigation.go` `9b9f9ba24d50` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/comp_forms.go` `00e779f5f2d4` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/comp_display.go` `a168827d6411` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
-- 2026-12-27 `docs/site/comp_dates.go` `9d931e5a618c` · notes updated · [[domains/tutor]] · Compared the 22 examples, styles, generated tutor data and regression scenarios with the design, tutor, admin kit and testing notes.
+- 2026-12-28 `ui/widgets.go` `fcdca646e56c` · notes updated · [[domains/component-library]]
+- 2026-12-28 `ui/v047_round2_test.go` `8be4f2302532` · notes updated · [[domains/data-grid]]
+- 2026-12-28 `ui/ui.go` `b1fc16aca7c2` · notes updated · [[domains/component-library]]
+- 2026-12-28 `ui/timepicker.go` `7b845fbf7070` · notes updated · [[domains/component-library]]
+- 2026-12-28 `ui/theme.go` `9eb8a20b4c2d` · notes updated · [[design/geometry-and-density]], [[domains/component-library]], [[domains/visual-identity]]
+- 2026-12-28 `ui/styles/ui.css` `ed96551e4ee5` · notes updated · [[design/tokens]], [[design/typography-and-icons]], [[domains/visual-identity]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
+- 2026-12-28 `ui/overlay.go` `842529926a5b` · notes updated · [[domains/component-library]]
+- 2026-12-28 `ui/locale.go` `67a47a59bc42` · notes updated · [[domains/component-library]]
+- 2026-12-28 `ui/list.go` `3e975f8da6da` · notes updated · [[domains/component-library]]
+- 2026-12-28 `ui/inputs.go` `0be2fb73da3e` · notes updated · [[domains/forms]]
+- 2026-12-28 `ui/icons/icons.go` `3029e382988c` · notes updated · [[design/typography-and-icons]], [[domains/component-library]], [[rules/visual-work-starts-at-the-design-system]]
+- 2026-12-28 `ui/group.go` `65e307f7d7b7` · notes updated
+- 2026-12-28 `ui/gridrow.go` `126690c831ca` · notes updated · [[domains/data-grid]]
+- 2026-12-28 `ui/grid.go` `4a9b1bc5501f` · notes updated · [[domains/data-grid]]
+- 2026-12-28 `ui/formdialog.go` `ca60f41f3624` · notes updated · [[domains/component-library]], [[domains/forms]]
+- 2026-12-28 `ui/format.go` `af8eff45e956` · notes updated
+- 2026-12-28 `ui/feedback.go` `e025593792f1` · notes updated
+- 2026-12-28 `ui/datepicker.go` `6239275d9954` · notes updated · [[domains/component-library]]
+- 2026-12-28 `ui/controls.go` `7341e7042b6e` · notes updated
+- 2026-12-28 `ui/combobox.go` `59e4fd02ee18` · notes updated · [[domains/forms]]
+- 2026-12-28 `ui/card.go` `73db69e8e3cc` · notes updated · [[domains/component-library]]
+- 2026-12-28 `ui/admin/styles/admin.css` `01fae6cb3605` · notes updated · [[design/geometry-and-density]], [[domains/admin-kit]], [[rules/css-sections-need-markers]], [[rules/visual-work-starts-at-the-design-system]]
+- 2026-12-28 `ui/admin/sidebar.go` `5d1f55c29cd3` · notes updated · [[domains/admin-kit]]
+- 2026-12-28 `tests/browser/scenarios/shell.js` `8b010eebda8f` · notes updated · [[domains/testing]]
+- 2026-12-28 `tests/browser/scenarios/panels.js` `f970ad1ec6c5` · notes updated · [[domains/testing]]
+- 2026-12-28 `tests/browser/panels/main.go` `744e9521c3e6` · notes updated · [[domains/testing]]
+- 2026-12-28 `tests/browser/browser_test.go` `7ec5192e1ca2` · notes updated · [[domains/testing]]
+- 2026-12-28 `serve/serve_test.go` `15019aa127ec` · notes updated
+- 2026-12-28 `serve/serve.go` `e6e4521ee918` · notes updated · [[domains/application-layer]]
+- 2026-12-28 `router/query_test.go` `1047d7de405a` · notes updated · [[domains/application-layer]]
 <!-- opm:reviewed:end -->
 
 ## Notes

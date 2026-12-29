@@ -10,9 +10,9 @@ code_paths:
   - ui/admin/styles
 updated: 2026-12-27
 reviewed_sources:
-  - "ui/admin/styles@4a019b69e850"
-  - "ui/styles@63bda6cf8007"
-verified_at: 2026-12-27
+  - "ui/admin/styles@65602b419f59"
+  - "ui/styles@e7e25a0ec631"
+verified_at: 2026-12-28
 ---
 
 # Visual work starts at the design system

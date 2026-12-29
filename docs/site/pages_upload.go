@@ -115,7 +115,17 @@ files.Clear()   // as after they were sent
 
 // Files is a reactive value: it can be a dependency.
 none := reactive.NewComputed(sc, func() bool { return len(files.Get()) == 0 }, files)`),
-			prose("Each `dom.File` has `Name()`, `Size()` and `Type()`. Its content stays with the browser: the application can send it, not read it."),
+			prose("Each `dom.File` has `Name()`, `Size()` and `Type()`. Its content stays with the browser until the application sends it or reads it:"),
+			code(`
+file.Text(func(text string, err error) {
+    if err == dom.ErrEncoding { // not UTF-8: a file of an older spreadsheet
+        file.TextAs("windows-1252", load)
+        return
+    }
+    load(text, err)
+})
+cancel := file.Bytes(func(data []byte, err error) { })
+cancel() // another file was chosen before this one was read`),
 		),
 		uploadSections(),
 		section("Properties and methods",

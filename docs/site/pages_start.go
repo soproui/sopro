@@ -109,6 +109,7 @@ func commandLine() ui.Component {
 				"`sopro dev [package]` builds, serves and reloads on change. `-proxy http://127.0.0.1:9000` sends requests under `/api/` to a backend. `-compiler go` builds faster while you work; TinyGo is what ships.",
 				"`sopro build [package]` writes `dist/`. `-compiler`, `-o`, `-title`, `-lang`, `-base`, `-fallback`, `-routes`, `-connect`, `-policy` and `-precompress` adjust it. `-revision <text>` puts the text in `<meta name=\"sopro-revision\">`, for the application to show which build it is: this tutor shows it under its logo.",
 				"`sopro serve [dir]` serves a build, with the cache headers and the route fallback a production server needs. `-base` serves it under a path.",
+				"In a Go server, `serve.FS(dist)` of package `serve` does the same for a build embedded in the program. `serve.FS(dist, serve.Missing(page))` says what answers while there is no build.",
 				"`sopro version` says which release the command is.",
 				"`sopro size [dir]` reports raw, Gzip and Brotli sizes per file. `-budget-kb` turns it into a check.",
 				"`sopro audit [dir]` verifies that the output holds only what Sopro generates.",

@@ -23,16 +23,41 @@ code_paths:
   - ui/tree_load.go
   - ui/locale.go
   - ui/log.go
+  - ui/card.go
+  - ui/list.go
+  - ui/segmented.go
+  - ui/filter.go
+  - ui/progress.go
+  - ui/accordion.go
+  - ui/palette.go
+  - ui/theme.go
+  - ui/v047_data_test.go
+  - ui/v047_display_test.go
   - ui/calendar.go
   - ui/data.go
 updated: 2026-12-27
 reviewed_sources:
-  - "ui/locale.go@5906cac4bbed"
-  - "ui/log.go@20ee35253c80"
-  - "ui/menu.go@03ad7afbe5db"
-  - "ui/tree.go@fccf659c70b3"
+  - "ui/accordion.go@cf1785ddfd68"
+  - "ui/card.go@73db69e8e3cc"
+  - "ui/chip.go@a064b3d356ca"
+  - "ui/data.go@8e2473f7362e"
+  - "ui/filter.go@c1fee55865f5"
+  - "ui/list.go@3e975f8da6da"
+  - "ui/locale.go@67a47a59bc42"
+  - "ui/log.go@7b882a2a42d4"
+  - "ui/menu.go@05e4028830d4"
+  - "ui/overlay.go@842529926a5b"
+  - "ui/palette.go@27c19f997697"
+  - "ui/progress.go@a9d5c2223c14"
+  - "ui/segmented.go@dbb60aa62530"
+  - "ui/theme.go@9eb8a20b4c2d"
+  - "ui/tree.go@4eb73407fe24"
   - "ui/tree_load.go@18e0eaf64e22"
-verified_at: 2026-12-27
+  - "ui/ui.go@b1fc16aca7c2"
+  - "ui/v047_data_test.go@644f87540ee3"
+  - "ui/v047_display_test.go@70c76fbaa63b"
+  - "ui/widgets.go@fcdca646e56c"
+verified_at: 2026-12-28
 ---
 
 # Component library
@@ -44,8 +69,10 @@ Package `ui`: layout, controls, overlays, navigation, dates, feedback and data c
 | Subject | Files |
 |---|---|
 | Layout, tokens and themes | `ui/ui.go`, `ui/layout.go`, `ui/theme.go`, `ui/themes/themes.go` |
-| Buttons, badges, chips, cards | `ui/widgets.go`, `ui/chip.go` |
-| Dialog, drawer, popover, window, bottom sheet | `ui/overlay.go`, `ui/popover.go`, `ui/window.go` |
+| Buttons, badges, chips, alerts | `ui/widgets.go`, `ui/chip.go` |
+| Cards, lists, names and values, segmented options | `ui/card.go`, `ui/list.go`, `ui/segmented.go` |
+| Search of a toolbar, progress, accordion | `ui/filter.go`, `ui/progress.go`, `ui/accordion.go` |
+| Dialog, drawer, form dialog, popover, window, bottom sheet | `ui/overlay.go`, `ui/formdialog.go`, `ui/popover.go`, `ui/window.go` |
 | Menus, palette, shortcuts, tabs, stepper, tree | `ui/menu.go`, `ui/palette.go`, `ui/shortcut.go`, `ui/tabs.go`, `ui/stepper.go`, `ui/tree.go`, `ui/tree_load.go` |
 | Log viewer | `ui/log.go` |
 | Dates and times | `ui/calendar.go`, `ui/datepicker.go`, `ui/datepickers.go`, `ui/timepicker.go` |
@@ -66,7 +93,22 @@ An outside evaluation on 2026-12-27 listed these as missing and they exist: `Tre
 
 - `LogView` has its own virtual rows of 24px, built on the helpers of `ui/virtual.go`; `Log` keeps the last `keep` lines.
 - Following stops only when the scroll position goes up, so the view moving itself to the end does not turn it off. Trimmed old lines do not move what a reader scrolled up is looking at.
+- `Replace` takes the whole text and `Tail` its last lines (v0.4.7). Both compare the text of the lines and add only what is new, so the reader keeps the place.
 - Lines do not wrap and nothing streams them: the application adds them. Limits are in `docs/limitations.md`.
+
+## Dialogs (v0.4.7)
+
+- What an option adds to a `Dialog` is a function field, so a dialog without it does not carry it.
+- A marker of a CSS section has to be a `sopro-*` class: `sopro-drawer--docked` and not `is-docked`. `TestRealStylesheetsAreWellFormed` checks it.
+- A docked drawer closes and opens again when the breakpoint is crossed; `moving` keeps that from telling the application that it closed.
+
+## Cards, themes and pages of options (v0.4.7)
+
+- `Card`, `Alert` and `FilterText` have types of their own. In a card, its own methods come before those of `Layout`, which return `*Layout`.
+- A card with `Href` or `OnClick` is one control: nothing that is pressed goes inside it.
+- `SetThemes(light, dark)` follows `SetScheme` and the system; `SetTheme` takes its place. A mounted part with `Scheme` gets the theme of its scheme (`dressPart`, `schemed`), and its own `Theme` wins. A color the document already has is not written: the rules `[style*="--sopro-..."]` derive shades from any color on the element.
+- `ui.Fragment` is a `span` with `display: contents`; `Layout.As` changes the tag of any container. `Drawer.Sticky` keeps a docked drawer in view.
+- `SearchPages` of `Combobox` and `MultiSelect` counts pages from 1.
 
 ## Known gaps
 

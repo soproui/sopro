@@ -57,6 +57,36 @@ func (r *Router) QueryList(sc *reactive.Scope, name string) *reactive.Signal[[]s
 	return s
 }
 
+// SetQuery changes several parameters of the query at once, given as a name
+// and its value, one after the other. The others are kept, an empty value
+// takes its parameter out, and the entry of the history is replaced, as with
+// Query.
+//
+//	r.SetQuery("type", "A", "page", "")
+func (r *Router) SetQuery(pairs ...string) {
+	if to, changed := r.withPairs(pairs); changed {
+		r.Replace(to)
+	}
+}
+
+// PushQuery is SetQuery with an entry of its own in the history, so that the
+// back button undoes it: the folder one is in, the record that is open.
+//
+//	r.PushQuery("folder", path, "page", "")
+func (r *Router) PushQuery(pairs ...string) {
+	if to, changed := r.withPairs(pairs); changed {
+		r.Navigate(to)
+	}
+}
+
+func (r *Router) withPairs(pairs []string) (to string, changed bool) {
+	at := r.location.Get()
+	for i := 0; i+1 < len(pairs); i += 2 {
+		at.Query = withQuery(at.Query, pairs[i], []string{pairs[i+1]})
+	}
+	return at.String(), at != r.location.Get()
+}
+
 // writeQuery replaces the address with one where name has values.
 func (r *Router) writeQuery(name string, values []string) {
 	at := r.location.Get()

@@ -12,6 +12,13 @@ code_paths:
   - ui/gridcols.go
   - ui/virtual.go
 updated: 2026-12-27
+reviewed_sources:
+  - "ui/gridcols.go@99d6a04edd47"
+  - "ui/gridgroup.go@c76346fe246d"
+  - "ui/gridhead.go@e7d509f4f759"
+  - "ui/gridrowedit.go@2afb7f42ad04"
+  - "ui/virtual.go@17ec7271041b"
+verified_at: 2026-12-28
 ---
 
 # Optional grid features are functions

@@ -15,6 +15,11 @@ type ProgressEl struct {
 	max     int
 	label   string
 	classes []string
+	variant Variant
+	unknown reactive.Value[bool]
+	limits  bool
+
+	warning, danger int
 }
 
 // ProgressBar returns a bar that fills as value goes from 0 to 100 (or to
@@ -29,6 +34,21 @@ func (p *ProgressEl) Max(n int) *ProgressEl { p.max = max(n, 1); return p }
 
 // Label sets the accessible name, for example "Uploading report".
 func (p *ProgressEl) Label(text string) *ProgressEl { p.label = text; return p }
+
+// Variant sets the color of the bar.
+func (p *ProgressEl) Variant(v Variant) *ProgressEl { p.variant = v; return p }
+
+// Thresholds changes the color as the bar fills: Warning from warning on and
+// Danger from danger on, in the unit of the value. It is for what runs out,
+// such as a disk.
+func (p *ProgressEl) Thresholds(warning, danger int) *ProgressEl {
+	p.warning, p.danger, p.limits = warning, danger, true
+	return p
+}
+
+// Indeterminate shows, while v is true, that work is going on without saying
+// how much is done: before a total is known, for instance.
+func (p *ProgressEl) Indeterminate(v reactive.Value[bool]) *ProgressEl { p.unknown = v; return p }
 
 // Class adds CSS classes.
 func (p *ProgressEl) Class(names ...string) *ProgressEl {
@@ -45,17 +65,38 @@ func (p *ProgressEl) Mount(ctx *core.Context) dom.Node {
 	if p.label != "" {
 		el.Attr("aria-label", p.label)
 	}
+	if p.variant != "" {
+		el.Class("sopro-progress--" + string(p.variant))
+	}
 	if p.value == nil {
 		return el.Class("sopro-progress--indeterminate").Mount(ctx)
 	}
-	sc := ctx.Scope()
-	current := func() int { return min(max(p.value.Get(), 0), p.max) }
-	el.Attr("aria-valuemin", "0").Attr("aria-valuemax", strconv.Itoa(p.max)).
-		BindAttr("aria-valuenow", reactive.NewComputed(sc, func() string { return strconv.Itoa(current()) }, p.value))
-	bar.BindStyle("width", reactive.NewComputed(sc, func() string {
-		return strconv.Itoa(current()*100/p.max) + "%"
-	}, p.value))
-	return el.Mount(ctx)
+	el.Attr("aria-valuemin", "0").Attr("aria-valuemax", strconv.Itoa(p.max))
+	sources := []reactive.Source{p.value}
+	if p.unknown != nil {
+		sources = append(sources, p.unknown)
+	}
+	var fill html.Ref
+	bar.Ref(&fill)
+	n := el.Mount(ctx)
+	inner, _ := fill.Node()
+	reactive.NewEffect(ctx.Scope(), func() {
+		now := min(max(p.value.Get(), 0), p.max)
+		unknown := p.unknown != nil && p.unknown.Get()
+		n.ToggleClass("sopro-progress--indeterminate", unknown)
+		if unknown {
+			n.RemoveAttr("aria-valuenow")
+			inner.SetStyle("width", "")
+		} else {
+			n.SetAttr("aria-valuenow", strconv.Itoa(now))
+			inner.SetStyle("width", strconv.Itoa(now*100/p.max)+"%")
+		}
+		if p.limits {
+			n.ToggleClass("sopro-progress--danger", !unknown && now >= p.danger)
+			n.ToggleClass("sopro-progress--warning", !unknown && now >= p.warning && now < p.danger)
+		}
+	}, sources...)
+	return n
 }
 
 // SkeletonEl is the result of Skeleton.

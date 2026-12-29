@@ -41,11 +41,15 @@ type Control struct {
 	text       *Field[string]
 	flag       *Field[bool]
 	options    []Option
+	follow     *followed                                      // the options, when they change
+	empty      Component                                      // the first option of a Select
+	extra      func(value string, option Component) Component // set by Extra
 	typ        string
 	clearable  bool
 	clearLabel string
 	limit      int
 	mask       *maskHooks
+	tool       func(control *html.Ref) Component // a button of the control, as that of PasswordInput
 }
 
 // maskHooks is what a control needs from a mask. They are function values
@@ -83,6 +87,39 @@ func Select(f *Field[string], options ...Option) *Control {
 	return c
 }
 
+// OptionsOf makes the options of a Select or RadioGroup follow a value, in
+// the place of those given at construction. The field keeps its value while
+// no option has it, so the options may arrive after the record.
+func (c *Control) OptionsOf(options reactive.Value[[]Option]) *Control {
+	c.follow = followOptions(options)
+	return c
+}
+
+// Empty adds a first option to a Select, with this label and the value "":
+// "Any", "None", "Choose a city". Without it a Select whose field is ""
+// shows nothing.
+func (c *Control) Empty(label string) *Control {
+	c.empty = html.El("option", html.Text(label)).Attr("value", "")
+	return c
+}
+
+// Extra shows a component beside the option of a RadioGroup with this
+// value: the time of "At a time", a badge, the price of a plan. It is
+// outside the label of the option, so it may be a control.
+func (c *Control) Extra(value string, beside Component) *Control {
+	before := c.extra
+	c.extra = func(v string, option Component) Component {
+		if v == value {
+			return html.Div(option, beside).Class("sopro-check-row")
+		}
+		if before != nil {
+			return before(v, option)
+		}
+		return option
+	}
+	return c
+}
+
 // RadioGroup returns a group of radio buttons bound to f.
 func RadioGroup(f *Field[string], options ...Option) *Control {
 	c := newControl(kindRadio)
@@ -103,6 +140,58 @@ func Switch(f *Field[bool]) *Control {
 	c := newControl(kindSwitch)
 	c.flag = f
 	return c
+}
+
+// PasswordInput returns a text input for a password bound to f, with a
+// button that shows what was typed and hides it again. Say what it is for,
+// so that the browser offers the right one:
+//
+//	ui.PasswordInput(password).Label("Password").Attr("autocomplete", "current-password")
+//
+// Use "new-password" where one is chosen.
+func PasswordInput(f *Field[string]) *Control {
+	c := Input(f).Type("password")
+	c.tool = func(control *html.Ref) Component {
+		return core.Func(func(ctx *core.Context) core.Component {
+			shown := reactive.NewSignal(false)
+			pressed := reactive.NewComputed(ctx.Scope(), func() string { return strconv.FormatBool(shown.Get()) }, shown)
+			return html.Button(core.If(shown, icons.EyeOff(), icons.Eye())).Class("sopro-input-clear").
+				Attr("aria-label", locale.ShowPassword).Attr("title", locale.ShowPassword).BindAttr("aria-pressed", pressed).
+				// The focus and the place of the caret stay in the control.
+				On("mousedown", func(e dom.Event) { e.PreventDefault() }).
+				OnClick(func() {
+					shown.Set(!shown.Get())
+					if n, ok := control.Node(); ok {
+						if shown.Get() {
+							n.SetAttr("type", "text")
+						} else {
+							n.SetAttr("type", "password")
+						}
+					}
+				})
+		})
+	}
+	return c.Attr("autocapitalize", "none").Attr("spellcheck", "false")
+}
+
+// Variant sets the color of a Switch that is on: Warning or Danger for
+// what is better left off, Success for a service that runs.
+func (c *Control) Variant(v Variant) *Control {
+	return c.onControl(func(el *html.Element) { el.Class("sopro-switch--" + string(v)) })
+}
+
+// OnEnter sets a function called when Enter is pressed in an Input, with
+// the field already holding what was typed. Enter then does not submit the
+// form around it.
+func (c *Control) OnEnter(fn func()) *Control {
+	return c.onControl(func(el *html.Element) {
+		el.On("keydown", func(e dom.Event) {
+			if e.Key() == "Enter" && !e.Composing() {
+				e.PreventDefault()
+				fn()
+			}
+		})
+	})
 }
 
 // Type sets the type of an Input: "email", "password", "search", "tel",
@@ -150,6 +239,61 @@ func (c *Control) Mask(m Mask) *Control {
 	return c
 }
 
+// followed is a list of options that changes. each is a function value so
+// that an application whose options are fixed does not ship what follows
+// them.
+type followed struct {
+	options reactive.Value[[]Option]
+	each    func(build func(Option) Component) Component
+}
+
+func followOptions(options reactive.Value[[]Option]) *followed {
+	return &followed{options, func(build func(Option) Component) Component {
+		return core.For(options, func(o Option) Option { return o }, build)
+	}}
+}
+
+// caption is the label of a Checkbox or Switch, beside it; nothing when
+// there is none, as in a row of a table that names it by aria-label.
+func (b *fieldBase[S]) caption() Component {
+	if b.label == nil {
+		return nil
+	}
+	return html.Span(b.labelParts()...).Class(b.labelClass)
+}
+
+// legend is the label of a group of options.
+func (b *fieldBase[S]) legend() Component {
+	return html.El("legend", b.labelParts()...).Class("sopro-label", b.labelClass)
+}
+
+// addOptions adds the options of a RadioGroup or CheckboxGroup to group:
+// those of fixed or, when it is set, those of follow. control becomes what
+// takes the focus of the field.
+func (b *fieldBase[S]) addOptions(group *html.Element, control *html.Ref, fixed []Option, follow *followed,
+	extra func(value string, option Component) Component, build func(Option) *html.Element) {
+	add := func(el *html.Element, o Option) Component {
+		label := html.Label(el, html.Span(html.Text(o.Label))).Class("sopro-check")
+		if extra != nil {
+			return extra(o.Value, label)
+		}
+		return label
+	}
+	if follow != nil {
+		// The first option may change: the group itself takes the focus.
+		group.Attr("tabindex", "-1").Ref(control)
+		group.Add(follow.each(func(o Option) Component { return add(build(o), o) }))
+		return
+	}
+	for i, o := range fixed {
+		el := build(o)
+		if i == 0 {
+			el.Ref(control)
+		}
+		group.Add(add(el, o))
+	}
+}
+
 // Mount implements Component.
 //
 //go:noinline
@@ -166,17 +310,17 @@ func (c *Control) Mount(ctx *core.Context) dom.Node {
 	}
 	described, help, _ := c.described(id)
 	decorate := c.decorator(ctx, described, shown)
-	errText := html.P(html.TextOf(shown)).ID(id+"-error").Class("sopro-field-error").Attr("aria-live", "polite")
+	errText := errorLine(id+"-error", shown)
 
 	var control html.Ref
 	var root *html.Element
 	if c.kind == kindRadio {
 		f := c.text
-		group := html.El("fieldset", html.El("legend", c.labelParts()...).Class("sopro-label")).
+		group := html.El("fieldset", c.legend()).
 			Class("sopro-radio-group").Attr("role", "radiogroup").
 			On("focusout", func(dom.Event) { f.Touch() })
 		decorate(group)
-		for i, o := range c.options {
+		option := func(o Option) *html.Element {
 			radio := html.Input("radio").Class("sopro-radio").Attr("name", id).Attr("value", o.Value).
 				On("change", func(dom.Event) { f.Set(o.Value) }).
 				Use(func(ctx *core.Context, n dom.Node) {
@@ -189,11 +333,9 @@ func (c *Control) Mount(ctx *core.Context) dom.Node {
 			if c.disabled != nil {
 				radio.BindBoolProp("disabled", c.disabled)
 			}
-			if i == 0 {
-				radio.Ref(&control)
-			}
-			group.Add(html.Label(radio, html.Span(html.Text(o.Label))).Class("sopro-check"))
+			return radio
 		}
+		c.addOptions(group, &control, c.options, c.follow, c.extra, option)
 		root = html.Div(group, help, errText)
 		attach(ctx, f, &control, c.disabled)
 	} else {
@@ -211,12 +353,12 @@ func (c *Control) Mount(ctx *core.Context) dom.Node {
 			input.Class("sopro-switch").Attr("role", "switch")
 		}
 		root = html.Div(
-			html.Label(input, html.Span(c.labelParts()...)).Class("sopro-check"),
+			html.Label(input, c.caption()).Class("sopro-check"),
 			help, errText,
 		)
 		attach(ctx, f, &control, c.disabled)
 	}
-	return root.Class("sopro-field").Class(c.classes...).Mount(ctx)
+	return sized(root.Class("sopro-field").Class(c.classes...), c.width, c.grow).Mount(ctx)
 }
 
 // mountText mounts Input, TextArea and Select.
@@ -240,8 +382,18 @@ func (c *Control) mountText(ctx *core.Context) dom.Node {
 			el = html.Textarea().Class("sopro-input", "sopro-textarea")
 		case kindSelect:
 			el = html.El("select").Class("sopro-input", "sopro-select")
-			for _, o := range c.options {
-				el.Add(html.El("option", html.Text(o.Label)).Attr("value", o.Value))
+			if c.empty != nil {
+				el.Add(c.empty)
+			}
+			option := func(o Option) Component {
+				return html.El("option", html.Text(o.Label)).Attr("value", o.Value)
+			}
+			if c.follow != nil {
+				el.Add(c.follow.each(option))
+			} else {
+				for _, o := range c.options {
+					el.Add(option(o))
+				}
 			}
 			event = "change"
 		default:
@@ -258,7 +410,10 @@ func (c *Control) mountText(ctx *core.Context) dom.Node {
 			// native appearance ignores the radius of the theme in Safari.
 			return html.Span(el).Class("sopro-select-wrap")
 		}
-		var clear Component
+		var buttons []Component
+		if c.tool != nil {
+			buttons = append(buttons, c.tool(&control))
+		}
 		if c.clearable {
 			// Nothing to clear, or nothing that may be changed: no button.
 			sources := []reactive.Source{f}
@@ -275,16 +430,16 @@ func (c *Control) mountText(ctx *core.Context) dom.Node {
 			if label == "" {
 				label = locale.Clear
 			}
-			clear = html.Button(icons.Close()).Attr("type", "button").Class("sopro-input-clear").
+			buttons = append(buttons, html.Button(icons.Close()).Attr("type", "button").Class("sopro-input-clear").
 				Attr("aria-label", label).BindBoolProp("hidden", hidden).
 				OnClick(func() {
 					f.Set("")
 					if n, ok := control.Node(); ok {
 						n.Focus()
 					}
-				})
+				}))
 		}
-		return c.wrap(el, clear)
+		return c.wrap(el, buttons...)
 	})
 	f.disabled = withinFieldset(ctx, c.disabled)
 	// The value is applied once the element has its children, so that a
@@ -297,6 +452,10 @@ func (c *Control) mountText(ctx *core.Context) dom.Node {
 		if c.kind != kindInput {
 			m = nil
 		}
+		sources := []reactive.Source{f}
+		if c.follow != nil {
+			sources = append(sources, c.follow.options) // the one of the field may have arrived
+		}
 		reactive.NewEffect(sc, func() {
 			v := f.Get()
 			if m != nil {
@@ -305,7 +464,7 @@ func (c *Control) mountText(ctx *core.Context) dom.Node {
 			if n.Prop("value") != v {
 				n.SetProp("value", v)
 			}
-		}, f)
+		}, sources...)
 	})
 	ctx.OnCleanup(func() { f.node, f.disabled = dom.Node{}, nil })
 	return root.Mount(ctx)

@@ -16,13 +16,22 @@ var apiOf = map[string]apiEntry{
 		{"Class", "Class(names ...string) *AccordionEl", "Class adds CSS classes to the container.", false},
 	}},
 	"Alert": {function: true, members: []member{
-		{"Alert", "Alert(v Variant, children ...Component) *Widget", "", false},
+		{"Alert", "Alert(v Variant, children ...Component) *AlertEl", "", false},
+	}},
+	"AlertEl": {members: []member{
+		{"Title", "Title(text string) *AlertEl", "Title shows a line in bold, of the color of the alert, over its text.", false},
+		{"TitleOf", "TitleOf(text reactive.Value[string]) *AlertEl", "TitleOf is Title with a text that changes.", false},
+		{"Icon", "Icon(icon Component) *AlertEl", "Icon shows an icon before the text.", false},
+		{"Class", "Class(names ...string) *AlertEl", "Class adds CSS classes.", false},
+		{"Attr", "Attr(name, value string) *AlertEl", "Attr sets an attribute.", false},
+		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
 	}},
 	"AppBar": {function: true, members: []member{
 		{"AppBar", "AppBar(children ...core.Component) *AppBarEl", "AppBar returns a horizontal bar that lays out any children in a row.", false},
 	}},
 	"AppBarEl": {members: []member{
 		{"Sticky", "Sticky() *AppBarEl", "Sticky keeps the bar at the top of the viewport while the page scrolls.", false},
+		{"Busy", "Busy(v reactive.Value[bool]) *AppBarEl", "Busy shows a thin bar that moves along the edge of the app bar while v is true: the page is waiting for the server.", false},
 	}, embeds: []string{"Layout"}},
 	"AspectRatio": {function: true, members: []member{
 		{"AspectRatio", "AspectRatio(width, height int, child Component) *Layout", "AspectRatio returns a box that keeps the proportion width:height whatever its width, filled by child.", false},
@@ -33,6 +42,9 @@ var apiOf = map[string]apiEntry{
 	"AvatarEl": {members: []member{
 		{"Image", "Image(src string) *AvatarEl", "Image shows a picture over the initials.", false},
 		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
+		{"Icon", "Icon(icon Component) *AvatarEl", "Icon shows an icon in the place of the initials, for what is not a person: a group, a server.", false},
+		{"Square", "Square() *AvatarEl", "Square draws it with the corners of a control instead of round.", false},
+		{"Variant", "Variant(v Variant) *AvatarEl", "Variant sets the color.", false},
 		{"Size", "Size(s Size) *AvatarEl", "Size sets the scale.", false},
 		{"Class", "Class(names ...string) *AvatarEl", "Class adds CSS classes.", false},
 	}},
@@ -53,6 +65,9 @@ var apiOf = map[string]apiEntry{
 	"BellEl": {members: []member{
 		{"OnClick", "OnClick(handler func()) *BellEl", "OnClick sets the function called when the bell is activated.", true},
 		{"Label", "Label(fn func(unread int) string) *BellEl", "Label sets the function that produces the accessible name from the unread count, for applications in other languages.", false},
+	}},
+	"BottomNav": {function: true, members: []member{
+		{"BottomNav", "BottomNav(items ...core.Component) *NavMenuEl", "BottomNav returns the navigation of a phone: a bar at the bottom of the window, where the thumb is, with three to five NavItem or NavAction side by side, each with an icon over a short label.", false},
 	}},
 	"BottomSheet": {function: true, members: []member{
 		{"BottomSheet", "BottomSheet(open *reactive.Signal[bool], title string, body ...Component) *SheetEl", "", false},
@@ -77,10 +92,16 @@ var apiOf = map[string]apiEntry{
 		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
 		{"OnClick", "OnClick(handler func()) *ButtonEl", "OnClick sets the function called when the button is activated by mouse, touch or keyboard.", true},
 		{"Disabled", "Disabled(v reactive.Value[bool]) *ButtonEl", "Disabled disables the button while v is true.", false},
+		{"Busy", "Busy(v reactive.Value[bool]) *ButtonEl", "Busy shows, while v is true, that what the button does is being done: a spinner before the label, or in the place of its icon, and the button disabled, so that it is not asked for twice.", false},
+		{"LabelOf", "LabelOf(text reactive.Value[string]) *ButtonEl", "LabelOf makes the text of the button follow a value: \"Start\", \"Stop\".", false},
 		{"Variant", "Variant(v Variant) *ButtonEl", "Variant sets the visual intent.", false},
 		{"Size", "Size(s Size) *ButtonEl", "Size sets the scale.", false},
 		{"Outlined", "Outlined() *ButtonEl", "Outlined draws the button of a variant as a line and a text of its color over the surface, instead of a filled shape.", false},
+		{"Tone", "Tone(v Variant) *ButtonEl", "Tone gives the text and the icon the color of a variant and leaves the shape alone: with Variant(Ghost), a discreet action that still says it destroys.", false},
+		{"Block", "Block() *ButtonEl", "Block makes the button as wide as its container.", false},
+		{"AlignStart", "AlignStart() *ButtonEl", "AlignStart puts the content at the start of the button instead of its middle, which shows when it is wider than its text.", false},
 		{"Icon", "Icon(icon Component) *ButtonEl", "Icon shows an icon before the label.", false},
+		{"IconBelow", "IconBelow(bp Breakpoint) *ButtonEl", "IconBelow leaves only the icon of the button on viewports narrower than bp, where a toolbar has no room for words.", false},
 		{"Label", "Label(text string) *ButtonEl", "Label sets the accessible name, also shown as a tooltip.", false},
 		{"BorderRadius", "BorderRadius(px int) *ButtonEl", "BorderRadius overrides the corner radius of this button, in pixels.", false},
 		{"Class", "Class(names ...string) *ButtonEl", "Class adds CSS classes.", false},
@@ -103,8 +124,25 @@ var apiOf = map[string]apiEntry{
 		{"Class", "Class(names ...string) *CalendarEl", "Class adds CSS classes to the calendar.", false},
 	}},
 	"Card": {function: true, members: []member{
-		{"Card", "Card(children ...Component) *Layout", "Card returns a container drawn as a surface with a border.", false},
+		{"Card", "Card(children ...Component) *CardEl", "Card returns a container drawn as a surface with a border.", false},
 	}},
+	"CardEl": {members: []member{
+		{"Title", "Title(text string) *CardEl", "Title shows a header with a title, a heading of level 3 unless Level says otherwise.", false},
+		{"TitleOf", "TitleOf(text reactive.Value[string]) *CardEl", "TitleOf is Title with a text that changes.", false},
+		{"Level", "Level(n int) *CardEl", "Level sets the heading level of the title, 1 to 6.", false},
+		{"Subtitle", "Subtitle(text string) *CardEl", "Subtitle shows a line under the title.", false},
+		{"SubtitleOf", "SubtitleOf(text reactive.Value[string]) *CardEl", "SubtitleOf is Subtitle with a text that changes.", false},
+		{"Icon", "Icon(icon Component) *CardEl", "Icon shows an icon, or an Avatar, before the title.", false},
+		{"Actions", "Actions(actions ...Component) *CardEl", "Actions shows components at the end of the header, such as buttons or a Badge.", false},
+		{"Footer", "Footer(children ...Component) *CardEl", "Footer shows a band under the content, on a background of its own.", false},
+		{"Flush", "Flush() *CardEl", "Flush takes away the padding of the content, so that a List or a table goes from edge to edge.", false},
+		{"Gap", "Gap(px int) *CardEl", "Gap puts the children one under the other with a space between them, in pixels.", false},
+		{"GapOf", "GapOf(s Space) *CardEl", "GapOf is Gap with a step of the spacing scale.", false},
+		{"Collapsible", "Collapsible(below Breakpoint) *CardEl", "Collapsible gives the header, on viewports narrower than below, a button that shows and hides the rest, which starts hidden.", false},
+		{"Open", "Open(open *reactive.Signal[bool]) *CardEl", "Open binds whether a Collapsible card shows its content to a signal of the application: filters that start open and close when there is an answer.", false},
+		{"Href", "Href(path string, visit func(path string)) *CardEl", "Href makes the whole card a link to an address of the application.", false},
+		{"OnClick", "OnClick(fn func()) *CardEl", "OnClick makes the whole card a button, pressed by the pointer, Enter or Space.", true},
+	}, embeds: []string{"Layout"}},
 	"Center": {function: true, members: []member{
 		{"Center", "Center(children ...Component) *Layout", "Center puts its children in the middle of the space it has, in both directions.", false},
 	}},
@@ -112,6 +150,7 @@ var apiOf = map[string]apiEntry{
 		{"Check", "Check[T any](ok func(T) bool, message string) func(T) string", "Check adapts any predicate into a validator.", false},
 	}},
 	"CheckGroupEl": {members: []member{
+		{"OptionsOf", "OptionsOf(options reactive.Value[[]Option]) *CheckGroupEl", "OptionsOf makes the options follow a value, in the place of those given at construction.", false},
 		{"Inline", "Inline() *CheckGroupEl", "", false},
 	}, embeds: []string{"fieldBase"}},
 	"Checkbox": {function: true, members: []member{
@@ -125,6 +164,7 @@ var apiOf = map[string]apiEntry{
 	}},
 	"ChipEl": {members: []member{
 		{"Variant", "Variant(v Variant) *ChipEl", "Variant sets the color of the chip: the tone of a status over a background that is almost the surface.", false},
+		{"Attr", "Attr(name, value string) *ChipEl", "Attr sets an attribute of the chip, such as \"title\".", false},
 		{"Icon", "Icon(icon Component) *ChipEl", "Icon shows an icon before the label.", false},
 		{"Count", "Count(n int) *ChipEl", "Count shows a number after the label, such as how many rows a filter leaves.", false},
 		{"CountOf", "CountOf(n reactive.Value[int]) *ChipEl", "CountOf is Count with a number that changes.", false},
@@ -147,20 +187,23 @@ var apiOf = map[string]apiEntry{
 		{"Class", "Class(names ...string) *ColorPickerEl", "Class adds CSS classes to the picker.", false},
 	}},
 	"ColumnFilters": {function: true, members: []member{
-		{"ColumnFilters", "ColumnFilters[T comparable, K comparable](g *GridEl[T, K], filters ColumnParts) *GridEl[T, K]", "", false},
+		{"ColumnFilters", "ColumnFilters[T any, K comparable](g *GridEl[T, K], filters ColumnParts) *GridEl[T, K]", "", false},
 	}},
 	"ColumnFooters": {function: true, members: []member{
-		{"ColumnFooters", "ColumnFooters[T comparable, K comparable](g *GridEl[T, K], footers ColumnParts) *GridEl[T, K]", "ColumnFooters gives the grid a row under the rows, for a total, a count or an average, and returns the grid.", false},
+		{"ColumnFooters", "ColumnFooters[T any, K comparable](g *GridEl[T, K], footers ColumnParts) *GridEl[T, K]", "ColumnFooters gives the grid a row under the rows, for a total, a count or an average, and returns the grid.", false},
 	}},
 	"ColumnMenu": {function: true, members: []member{
-		{"ColumnMenu", "ColumnMenu[T comparable, K comparable](g *GridEl[T, K]) *GridEl[T, K]", "", false},
+		{"ColumnMenu", "ColumnMenu[T any, K comparable](g *GridEl[T, K]) *GridEl[T, K]", "", false},
 	}},
 	"Columns": {function: true, members: []member{
 		{"Columns", "Columns(n int) Prop", "", false},
 	}},
 	"ComboEl": {members: []member{
+		{"OptionsOf", "OptionsOf(options reactive.Value[[]Option]) *ComboEl", "OptionsOf makes the options follow a value, in the place of those given at construction: what a server sent, or what another field allows.", false},
 		{"Search", "Search(fn func(query string, done func([]Option)) (cancel func())) *ComboEl", "Search makes the suggestions come from fn instead of from the options given at construction.", false},
+		{"SearchPages", "SearchPages(fn func(query string, page int, done func(options []Option, more bool)) (cancel func())) *ComboEl", "SearchPages is Search for a list too long to be answered at once: fn is also told which page is wanted, from 1 on, and done says whether there is another after it.", false},
 		{"Known", "Known(v reactive.Value[[]Option]) *ComboEl", "Known gives the control options whose labels it should know although no search has returned them yet: typically the option of a value that came from the URL or from a saved record, loaded on its own.", false},
+		{"Free", "Free() *ComboEl", "Free accepts what the user types although no option has it: the options are suggestions.", false},
 		{"EmptyText", "EmptyText(text string) *ComboEl", "", false},
 		{"RemoveLabel", "RemoveLabel(fn func(label string) string) *ComboEl", "RemoveLabel sets the accessible name of the button that removes a chosen option of a MultiSelect (default \"Remove \" followed by its label).", false},
 	}, embeds: []string{"fieldBase"}},
@@ -175,7 +218,18 @@ var apiOf = map[string]apiEntry{
 	}},
 	"ConfirmEl": {members: []member{
 		{"Labels", "Labels(confirm, cancel string) *ConfirmEl", "Labels sets the texts of the confirm and cancel buttons.", false},
+		{"LabelsOf", "LabelsOf(confirm reactive.Value[string], cancel string) *ConfirmEl", "LabelsOf is Labels with a confirm button whose text changes, for a dialog that serves both \"Turn on\" and \"Turn off\".", false},
 		{"Danger", "Danger() *ConfirmEl", "Danger styles the confirm button for a destructive action.", false},
+		{"Variant", "Variant(v Variant) *ConfirmEl", "Variant styles the confirm button, Primary by default.", false},
+		{"Disabled", "Disabled(v reactive.Value[bool]) *ConfirmEl", "Disabled keeps the confirm button from being pressed while v is true.", false},
+		{"Icon", "Icon(icon Component) *ConfirmEl", "Icon shows an icon before the title.", false},
+		{"CloseLabel", "CloseLabel(text string) *ConfirmEl", "CloseLabel sets the accessible name of the close button (default \"Close\").", false},
+		{"TitleOf", "TitleOf(title reactive.Value[string]) *ConfirmEl", "TitleOf makes the title follow a value, in the place of the one given at construction: \"Delete Ana Lima?\".", false},
+		{"Wait", "Wait(send func(done func(error))) *ConfirmEl", "Wait runs send when the user confirms and keeps the dialog open, busy and refusing to close, until send calls done with the outcome.", false},
+		{"Typed", "Typed(name string) *ConfirmEl", "Typed asks the user to type name before the confirm button works, for what cannot be undone and is easy to mistake for another: a domain, a database.", false},
+		{"IgnoreCase", "IgnoreCase() *ConfirmEl", "IgnoreCase makes Typed take \"srv01\" for \"SRV01\", for names in which the case means nothing.", false},
+		{"TypedLabel", "TypedLabel(label func(name string) string) *ConfirmEl", "TypedLabel sets the label of the field of Typed, made from the name to type; the locale has one.", false},
+		{"TypedOf", "TypedOf(name reactive.Value[string]) *ConfirmEl", "TypedOf is Typed with a name that changes, for a dialog that serves every record.", false},
 	}},
 	"Content": {function: true, members: []member{
 		{"Content", "Content(children ...core.Component) *ui.Layout", "Content returns the main content region of the page.", false},
@@ -189,6 +243,11 @@ var apiOf = map[string]apiEntry{
 		{"Items", "Items(fn func(e dom.Event) []Component) *ContextMenuEl", "Items makes the items of the menu depend on where it is opened: fn is called at each opening, with the click, the touch or the key that asks for the menu, and what it returns takes the place of the items given to ContextMenu.", false},
 	}},
 	"Control": {members: []member{
+		{"OptionsOf", "OptionsOf(options reactive.Value[[]Option]) *Control", "OptionsOf makes the options of a Select or RadioGroup follow a value, in the place of those given at construction.", false},
+		{"Empty", "Empty(label string) *Control", "Empty adds a first option to a Select, with this label and the value \"\": \"Any\", \"None\", \"Choose a city\".", false},
+		{"Extra", "Extra(value string, beside Component) *Control", "Extra shows a component beside the option of a RadioGroup with this value: the time of \"At a time\", a badge, the price of a plan.", false},
+		{"Variant", "Variant(v Variant) *Control", "Variant sets the color of a Switch that is on: Warning or Danger for what is better left off, Success for a service that runs.", false},
+		{"OnEnter", "OnEnter(fn func()) *Control", "OnEnter sets a function called when Enter is pressed in an Input, with the field already holding what was typed.", true},
 		{"Type", "Type(typ string) *Control", "Type sets the type of an Input: \"email\", \"password\", \"search\", \"tel\", \"url\", \"number\", \"date\"...", false},
 		{"Rows", "Rows(n int) *Control", "Rows sets the visible height of a TextArea, in lines.", false},
 		{"Clearable", "Clearable() *Control", "Clearable adds a button that empties an Input or TextArea, shown while there is something to clear and the control can be edited.", false},
@@ -216,6 +275,8 @@ var apiOf = map[string]apiEntry{
 	"DataView": {members: []member{
 		{"Text", "Text(field string, get func(T) string) *DataView[T]", "", false},
 		{"Number", "Number(field string, get func(T) int) *DataView[T]", "", false},
+		{"Int64", "Int64(field string, get func(T) int64) *DataView[T]", "Int64 is Number for numbers that do not fit an int, which has 32 bits in the browser: a size in bytes, a time in seconds since 1970.", false},
+		{"Decimal", "Decimal(field string, get func(T) float64) *DataView[T]", "Decimal is Number for numbers with decimals.", false},
 		{"Compare", "Compare(field string, less func(a, b T) bool) *DataView[T]", "", false},
 		{"Match", "Match(field string, match func(row T, query string) bool) *DataView[T]", "", false},
 		{"Filter", "Filter(field string) *reactive.Signal[string]", "", false},
@@ -266,6 +327,10 @@ var apiOf = map[string]apiEntry{
 		{"Header", "Header(children ...Component) *DialogEl", "", false},
 		{"Footer", "Footer(children ...Component) *DialogEl", "", false},
 		{"CloseLabel", "CloseLabel(text string) *DialogEl", "", false},
+		{"Width", "Width(l Length) *DialogEl", "Width sets the width of the dialog (default 480px).", false},
+		{"TitleOf", "TitleOf(title reactive.Value[string]) *DialogEl", "TitleOf makes the title follow a value, in the place of the one given at construction: \"Edit Ana Lima\", for a dialog that serves every record.", false},
+		{"Icon", "Icon(icon Component) *DialogEl", "Icon shows an icon before the title.", false},
+		{"Persistent", "Persistent() *DialogEl", "Persistent leaves the dialog open until the application sets open to false: there is no close button, and neither Escape nor the backdrop closes it.", false},
 	}},
 	"Divider": {function: true, members: []member{
 		{"Divider", "Divider() *Widget", "Divider returns a horizontal rule between sections.", false},
@@ -285,6 +350,11 @@ var apiOf = map[string]apiEntry{
 		{"Bottom", "Bottom() *DrawerEl", "Bottom makes the drawer come up from the bottom edge, as wide as the viewport.", false},
 		{"Width", "Width(l Length) *DrawerEl", "", false},
 		{"Height", "Height(l Length) *DrawerEl", "", false},
+		{"Docked", "Docked(from Breakpoint) *DrawerEl", "Docked puts the drawer beside the page from the breakpoint on, and leaves it over the page below it.", false},
+		{"Sticky", "Sticky(top Length) *DrawerEl", "Sticky keeps a Docked drawer in view while the page scrolls beside it, at this distance from the top: the height of what is fixed there, such as an AppBar, and some room.", false},
+		{"Class", "Class(names ...string) *DrawerEl", "Class adds CSS classes to the drawer.", false},
+		{"TitleOf", "TitleOf(title reactive.Value[string]) *DrawerEl", "TitleOf makes the title follow a value, in the place of the one given at construction.", false},
+		{"Icon", "Icon(icon Component) *DrawerEl", "Icon shows an icon before the title.", false},
 		{"Header", "Header(children ...Component) *DrawerEl", "", false},
 		{"Footer", "Footer(children ...Component) *DrawerEl", "", false},
 		{"CloseLabel", "CloseLabel(text string) *DrawerEl", "", false},
@@ -295,6 +365,8 @@ var apiOf = map[string]apiEntry{
 	"DropdownEl": {members: []member{
 		{"AlignEnd", "AlignEnd() *DropdownEl", "AlignEnd aligns the menu with the end edge of the button instead of the start edge.", false},
 		{"Up", "Up() *DropdownEl", "Up opens the menu above the button, or below it when there is no room above.", false},
+		{"Variant", "Variant(v Variant) *DropdownEl", "Variant draws the button as a Button of that variant: Primary for the main action of a page, when it can be done in more than one way.", false},
+		{"Outlined", "Outlined() *DropdownEl", "Outlined gives the button a border: the look of a plain Button, or that of Button.Outlined when it has a Variant.", false},
 		{"Label", "Label(text string) *DropdownEl", "Label sets the accessible name of the button, for triggers without text.", false},
 		{"Class", "Class(names ...string) *DropdownEl", "Class adds CSS classes to the dropdown container.", false},
 	}},
@@ -308,7 +380,7 @@ var apiOf = map[string]apiEntry{
 		{"End", "End() *EditCellEl", "", false},
 	}},
 	"EditRows": {function: true, members: []member{
-		{"EditRows", "EditRows[T comparable, K comparable](g *GridEl[T, K], fields map[string]RowField[T], save func(row T, values map[string]string, done func(problem string))) *RowEditor[T, K]", "", false},
+		{"EditRows", "EditRows[T any, K comparable](g *GridEl[T, K], fields map[string]RowField[T], save func(row T, values map[string]string, done func(problem string))) *RowEditor[T, K]", "", false},
 	}},
 	"El": {members: []member{
 		{"Horizontal", "Horizontal() *El", "Horizontal lays the bars of a bar chart on their side, the names at the start and the values along the bottom: the way to show a ranking, or names too long to fit under a bar.", false},
@@ -316,6 +388,8 @@ var apiOf = map[string]apiEntry{
 		{"Label", "Label(text string) *El", "Label names the chart for assistive technology.", false},
 		{"Area", "Area() *El", "Area fills the space under each line.", false},
 		{"Range", "Range(lo, hi float64) *El", "Range fixes the lowest and the highest value shown, as 0 and 100 are for a percentage.", false},
+		{"AtLeast", "AtLeast(top float64) *El", "AtLeast makes the scale reach top even when every value is lower, and go past it when one is higher: a chart of what is nearly still does not look like one that jumps.", false},
+		{"Window", "Window(points int) *El", "Window gives the chart room for this many points from the start: the ones there are stand at the end edge, and each new one pushes them, as in a monitor.", false},
 		{"Unit", "Unit(text string) *El", "Unit is written after every value: \"%\", \" MB\".", false},
 		{"Format", "Format(fn func(float64) string) *El", "Format sets how a value is written, in the place of digits followed by the unit: a currency, a size in bytes, a duration.", false},
 		{"Labels", "Labels(names ...string) *El", "Labels names the points along the bottom: the months of a year, the hours of a day.", false},
@@ -330,7 +404,7 @@ var apiOf = map[string]apiEntry{
 		{"EmptyState", "EmptyState(title, description string, actions ...Component) *Widget", "EmptyState returns a placeholder for a list or page with nothing to show: a title, an explanation and, optionally, what to do next.", false},
 	}},
 	"EndlessRows": {function: true, members: []member{
-		{"EndlessRows", "EndlessRows[T comparable, K comparable](g *GridEl[T, K], list *RemoteView[T], height Length) *GridEl[T, K]", "EndlessRows makes a grid over an endless RemoteView grow as the user reaches its end: the grid gets this height and scrolls inside it, with its titles in place, and the next page is asked for a little before the last row.", false},
+		{"EndlessRows", "EndlessRows[T any, K comparable](g *GridEl[T, K], list *RemoteView[T], height Length) *GridEl[T, K]", "EndlessRows makes a grid over an endless RemoteView grow as the user reaches its end: the grid gets this height and scrolls inside it, with its titles in place, and the next page is asked for a little before the last row.", false},
 	}},
 	"Every": {function: true, members: []member{
 		{"Every", "Every(sc *reactive.Scope, ms int, fn func()) (stop func())", "Every calls fn every ms milliseconds, until sc is disposed or stop is called: a reading taken again and again, as the load of a server is.", false},
@@ -399,11 +473,21 @@ var apiOf = map[string]apiEntry{
 	"FilterByText": {function: true, members: []member{
 		{"FilterByText", "FilterByText(value *reactive.Signal[string]) HeaderFilter", "FilterByText is a filter with the conditions of text: contains, starts with, ends with, is equal to and does not contain.", false},
 	}},
+	"FilterEl": {members: []member{
+		{"Icon", "Icon(icon Component) *FilterEl", "Icon shows an icon at the start of the box, such as icons.Search.", false},
+		{"Clearable", "Clearable() *FilterEl", "Clearable shows, while there is a text, a button that empties it.", false},
+		{"Width", "Width(l Length) *FilterEl", "Width sets the width.", false},
+		{"MinWidth", "MinWidth(l Length) *FilterEl", "MinWidth sets the minimum width.", false},
+		{"MaxWidth", "MaxWidth(l Length) *FilterEl", "MaxWidth sets the maximum width.", false},
+		{"Grow", "Grow(factor int) *FilterEl", "Grow sets how much of the free space it takes inside an HBox.", false},
+		{"Class", "Class(names ...string) *FilterEl", "Class adds CSS classes.", false},
+		{"Attr", "Attr(name, value string) *FilterEl", "Attr sets an attribute of the input.", false},
+	}},
 	"FilterSelect": {function: true, members: []member{
 		{"FilterSelect", "FilterSelect(value *reactive.Signal[string], label, all string, options ...Option) Component", "", false},
 	}},
 	"FilterText": {function: true, members: []member{
-		{"FilterText", "FilterText(value *reactive.Signal[string], label string) Component", "", false},
+		{"FilterText", "FilterText(value *reactive.Signal[string], label string) *FilterEl", "", false},
 	}},
 	"Fixed": {function: true, members: []member{
 		{"Fixed", "Fixed(name string, values ...float64) Series", "Fixed returns a series of values that do not change.", false},
@@ -418,8 +502,23 @@ var apiOf = map[string]apiEntry{
 		{"Validate", "Validate() bool", "Validate runs every validator, shows the messages and moves focus to the first invalid field.", false},
 		{"Reset", "Reset()", "Reset puts every field back to its initial value and clears the errors.", false},
 		{"Submit", "Submit(send func(done func(error)))", "Submit validates the form and, when it is valid, calls send.", false},
+		{"ClearError", "ClearError()", "ClearError takes away the message of the last failed submission, for instance when the user goes back to a step.", false},
 		{"SetError", "SetError(err error)", "SetError shows err as Submit does for a failed submission.", false},
 		{"View", "View(onSubmit func(done func(error)), children ...Component) *html.Element", "View returns the <form> element.", false},
+	}},
+	"FormDialog": {function: true, members: []member{
+		{"FormDialog", "FormDialog(open *reactive.Signal[bool], title string, form *Form, onSubmit func(done func(error)), body ...Component) *FormDialogEl", "FormDialog returns a dialog with a form in it: the fields, a button that submits and one that gives up.", false},
+	}},
+	"FormDialogEl": {members: []member{
+		{"Labels", "Labels(submit, cancel string) *FormDialogEl", "Labels sets the texts of the button that submits, \"Save\" by default, and of the one that gives up.", false},
+		{"LabelsOf", "LabelsOf(submit reactive.Value[string], cancel string) *FormDialogEl", "LabelsOf is Labels with a button that submits whose text changes: \"Import 12 users\".", false},
+		{"Danger", "Danger() *FormDialogEl", "Danger styles the button that submits for a destructive action.", false},
+		{"Variant", "Variant(v Variant) *FormDialogEl", "Variant styles the button that submits, Primary by default.", false},
+		{"Disabled", "Disabled(v reactive.Value[bool]) *FormDialogEl", "Disabled keeps the form from being sent while v is true, for a condition that is of no field: a file still being read.", false},
+		{"CloseLabel", "CloseLabel(text string) *FormDialogEl", "CloseLabel sets the accessible name of the close button (default \"Close\").", false},
+		{"Width", "Width(l Length) *FormDialogEl", "Width sets the width of the dialog (default 480px).", false},
+		{"TitleOf", "TitleOf(title reactive.Value[string]) *FormDialogEl", "TitleOf makes the title follow a value, in the place of the one given at construction: \"Edit Ana Lima\".", false},
+		{"Icon", "Icon(icon Component) *FormDialogEl", "Icon shows an icon before the title.", false},
 	}},
 	"FormSection": {function: true, members: []member{
 		{"FormSection", "FormSection(title string, children ...Component) *FormSectionEl", "FormSection is a part of a long form with a heading: \"Address\", \"Billing\".", false},
@@ -433,6 +532,9 @@ var apiOf = map[string]apiEntry{
 	}},
 	"FormatColor": {function: true, members: []member{
 		{"FormatColor", "FormatColor(r, g, b int) string", "", false},
+	}},
+	"Fragment": {function: true, members: []member{
+		{"Fragment", "Fragment(children ...Component) Component", "Fragment returns several components as one, for what takes only one: a core.If, a cell.", false},
 	}},
 	"Gap": {function: true, members: []member{
 		{"Gap", "Gap(px int) Prop", "Gap is the space between children, in pixels.", false},
@@ -449,6 +551,7 @@ var apiOf = map[string]apiEntry{
 		{"Busy", "Busy(v reactive.Value[bool]) *GridEl[T, K]", "", false},
 		{"Sort", "Sort(s *reactive.Signal[SortBy]) *GridEl[T, K]", "", false},
 		{"Toolbar", "Toolbar(children ...Component) *GridEl[T, K]", "", false},
+		{"ToolbarRow", "ToolbarRow(children ...Component) *GridEl[T, K]", "ToolbarRow adds a line under the Toolbar, and may be called more than once: the filters under the search, or a SelectionBar.", false},
 		{"Footer", "Footer(children ...Component) *GridEl[T, K]", "", false},
 		{"Striped", "Striped() *GridEl[T, K]", "", false},
 		{"Lines", "Lines() *GridEl[T, K]", "", false},
@@ -457,27 +560,35 @@ var apiOf = map[string]apiEntry{
 		{"MinWidth", "MinWidth(l Length) *GridEl[T, K]", "", false},
 		{"Cards", "Cards() *GridEl[T, K]", "", false},
 		{"CardsAlways", "CardsAlways() *GridEl[T, K]", "", false},
+		{"CardsSkipEmpty", "CardsSkipEmpty() *GridEl[T, K]", "CardsSkipEmpty leaves out of each card the columns that have nothing to show for that row, so that more cards fit on a phone.", false},
 		{"Selection", "Selection(sel *Selection[K]) *GridEl[T, K]", "", false},
 		{"SelectionLabels", "SelectionLabels(all string, row func(T) string) *GridEl[T, K]", "", false},
 		{"Detail", "Detail(render func(row T) Component) *GridEl[T, K]", "", false},
 		{"DetailLabel", "DetailLabel(text string) *GridEl[T, K]", "DetailLabel sets the accessible name of the button that expands a row (default \"Show details\").", false},
 		{"HiddenColumns", "HiddenColumns() *reactive.Signal[string]", "HiddenColumns is the list of hidden column IDs, separated by commas.", false},
 		{"ColumnChooser", "ColumnChooser(label string) Component", "", false},
+		{"OnRowClick", "OnRowClick(fn func(row T)) *GridEl[T, K]", "OnRowClick makes the rows answer a click, and Enter when a row has the focus: fn gets the row.", true},
+		{"OnRowClickIf", "OnRowClickIf(can func(row T) bool, fn func(row T)) *GridEl[T, K]", "OnRowClickIf is OnRowClick for the rows that can returns true for: the folders of a list with files.", true},
+		{"RowClass", "RowClass(fn func(row T) string) *GridEl[T, K]", "RowClass gives each row the CSS classes that fn returns for it, separated by spaces: \"\" for none.", false},
+		{"Current", "Current(key reactive.Value[K]) *GridEl[T, K]", "Current marks the row whose key is the one key holds: the record shown beside the grid, for instance.", false},
 	}},
 	"GroupRows": {function: true, members: []member{
-		{"GroupRows", "GroupRows[T comparable, K comparable](g *GridEl[T, K], by *reactive.Signal[string], values map[string]func(T) string) *GridEl[T, K]", "", false},
+		{"GroupRows", "GroupRows[T any, K comparable](g *GridEl[T, K], by *reactive.Signal[string], values map[string]func(T) string) *GridEl[T, K]", "", false},
 	}},
 	"GroupTotals": {function: true, members: []member{
-		{"GroupTotals", "GroupTotals[T comparable, K comparable](g *GridEl[T, K], totals func(rows []T) ColumnParts) *GridEl[T, K]", "", false},
+		{"GroupTotals", "GroupTotals[T any, K comparable](g *GridEl[T, K], totals func(rows []T) ColumnParts) *GridEl[T, K]", "", false},
 	}},
 	"HBox": {function: true, members: []member{
 		{"HBox", "HBox(children ...Component) *Layout", "HBox lays its children out in a row.", false},
 	}},
 	"HeaderFilters": {function: true, members: []member{
-		{"HeaderFilters", "HeaderFilters[T comparable, K comparable](g *GridEl[T, K], filters map[string]HeaderFilter) *GridEl[T, K]", "", false},
+		{"HeaderFilters", "HeaderFilters[T any, K comparable](g *GridEl[T, K], filters map[string]HeaderFilter) *GridEl[T, K]", "", false},
 	}},
 	"Heading": {function: true, members: []member{
 		{"Heading", "Heading(s string) *Label", "Heading returns a level 2 heading; see Label.Level.", false},
+	}},
+	"HeadingOf": {function: true, members: []member{
+		{"HeadingOf", "HeadingOf(s reactive.Value[string]) *Label", "HeadingOf returns a level 2 heading whose text changes; see Label.Level.", false},
 	}},
 	"Icon": {function: true, members: []member{
 		{"Icon", "Icon(paths ...string) core.Component", "Icon builds a 24x24 stroked icon from SVG path data.", false},
@@ -498,11 +609,25 @@ var apiOf = map[string]apiEntry{
 		{"Columns", "Columns(tracks ...string) *InputGroupEl", "", false},
 		{"Class", "Class(names ...string) *InputGroupEl", "Class adds CSS classes to the group.", false},
 	}},
+	"KV": {function: true, members: []member{
+		{"KV", "KV(name string, value Component) KeyValue", "KV returns a name with its value, for KeyValues.", false},
+	}},
+	"KeyValues": {function: true, members: []member{
+		{"KeyValues", "KeyValues(pairs ...KeyValue) *KeyValuesEl", "KeyValues shows the facts of a record, each a name and a value, one under the other.", false},
+	}},
+	"KeyValuesEl": {members: []member{
+		{"Columns", "Columns(n int) *KeyValuesEl", "Columns puts the pairs side by side, n in a line, with the name over the value.", false},
+		{"Class", "Class(names ...string) *KeyValuesEl", "Class adds CSS classes.", false},
+		{"Attr", "Attr(name, value string) *KeyValuesEl", "Attr sets an attribute.", false},
+		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
+	}},
 	"Label": {members: []member{
 		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
 		{"Bold", "Bold() *Label", "Bold renders the text with a heavier weight.", false},
 		{"Muted", "Muted() *Label", "Muted renders the text in the secondary text color.", false},
+		{"Caption", "Caption() *Label", "Caption renders the text a size smaller, for what helps to read something else: a unit, a time, a note under a value.", false},
 		{"Level", "Level(n int) *Label", "Level sets the heading level (1 to 6) of a Heading.", false},
+		{"Size", "Size(level int) *Label", "Size gives a Heading the size of another level, 1 to 6, without changing what it is: a level 2 as small as a level 4.", false},
 		{"Class", "Class(names ...string) *Label", "Class adds CSS classes.", false},
 		{"Attr", "Attr(name, value string) *Label", "Attr sets an attribute.", false},
 	}},
@@ -519,6 +644,7 @@ var apiOf = map[string]apiEntry{
 		{"Scheme", "Scheme(s Scheme) *Layout", "Scheme selects the color scheme of this container and its descendants.", false},
 		{"HideBelow", "HideBelow(bp Breakpoint) *Layout", "HideBelow hides the container, and takes it out of the tab order and of the accessibility tree, on viewports narrower than bp.", false},
 		{"HideFrom", "HideFrom(bp Breakpoint) *Layout", "HideFrom hides the container on viewports of width bp and wider.", false},
+		{"As", "As(tag string) *Layout", "As changes the tag the container is rendered with, for a stack or a row that is also a \"section\" or a \"nav\":", false},
 		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch for anything Layout does not expose (events, bindings, ARIA attributes).", false},
 		{"Gap", "Gap(px int) *Layout", "Gap sets the space between children, in pixels.", false},
 		{"Padding", "Padding(px int) *Layout", "Padding sets the inner spacing on all sides, in pixels.", false},
@@ -552,8 +678,38 @@ var apiOf = map[string]apiEntry{
 	"Line": {function: true, members: []member{
 		{"Line", "Line(series ...Series) *El", "Line returns a chart with one line for each series.", false},
 	}},
+	"List": {function: true, members: []member{
+		{"List", "List(items ...Component) *ListEl", "List shows records one under the other, each with up to two lines, an icon before them and actions after.", false},
+	}},
+	"ListEl": {members: []member{
+		{"Label", "Label(text string) *ListEl", "Label names the list for assistive technology.", false},
+		{"Class", "Class(names ...string) *ListEl", "Class adds CSS classes.", false},
+		{"Attr", "Attr(name, value string) *ListEl", "Attr sets an attribute.", false},
+		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
+	}},
+	"ListItem": {function: true, members: []member{
+		{"ListItem", "ListItem(title string) *ListItemEl", "ListItem returns an item of a List.", false},
+	}},
+	"ListItemEl": {members: []member{
+		{"Text", "Text(text string) *ListItemEl", "Text shows a second line under the title.", false},
+		{"TextOf", "TextOf(text reactive.Value[string]) *ListItemEl", "TextOf is Text with a value that changes.", false},
+		{"Beside", "Beside(c ...Component) *ListItemEl", "Beside shows components after the title, on its line: who it was done to, in Muted; a mark.", false},
+		{"Under", "Under(c ...Component) *ListItemEl", "Under is Text with components: a second line where one part has a color, or follows a value of its own.", false},
+		{"End", "End(c ...Component) *ListItemEl", "End shows components at the end of the item and inside what is pressed: a time, a Badge, an arrow.", false},
+		{"Leading", "Leading(c Component) *ListItemEl", "Leading shows a component before the text: an icon, an Avatar.", false},
+		{"Trailing", "Trailing(c ...Component) *ListItemEl", "Trailing shows components at the end: a Badge, a value, a button.", false},
+		{"OnClick", "OnClick(fn func()) *ListItemEl", "OnClick makes the text of the item a button.", true},
+		{"Href", "Href(path string, visit func(path string)) *ListItemEl", "Href makes the text of the item a link; see CardEl.Href.", false},
+		{"Selected", "Selected(v reactive.Value[bool]) *ListItemEl", "Selected marks the item while v is true, as the one whose detail is shown.", false},
+		{"Disabled", "Disabled(v reactive.Value[bool]) *ListItemEl", "Disabled makes an item with OnClick refuse a press while v is true.", false},
+		{"Class", "Class(names ...string) *ListItemEl", "Class adds CSS classes.", false},
+		{"Attr", "Attr(name, value string) *ListItemEl", "Attr sets an attribute.", false},
+		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
+	}},
 	"Log": {members: []member{
 		{"Add", "Add(lines ...LogLine)", "Add appends lines, dropping the oldest ones beyond what is kept.", false},
+		{"Replace", "Replace(lines ...LogLine)", "Replace makes the log hold what the source has now, for one that is read whole each time: a file, or a command that is running.", false},
+		{"Tail", "Tail(lines ...LogLine)", "Tail adds what is new in lines, the last ones of a source that shows only so many each time it is asked.", false},
 		{"Clear", "Clear()", "Clear removes every line.", false},
 	}},
 	"LogLine": {members: []member{}},
@@ -599,6 +755,9 @@ var apiOf = map[string]apiEntry{
 	"MenuItemKeys": {function: true, members: []member{
 		{"MenuItemKeys", "MenuItemKeys(label, keys string) *ButtonEl", "MenuItemKeys is MenuItem with the keys of its shortcut shown at the end, such as \"Ctrl+S\".", false},
 	}},
+	"MenuLabel": {function: true, members: []member{
+		{"MenuLabel", "MenuLabel(text string) Component", "MenuLabel returns a line of text in a menu that is not an item, such as the name of a group or of who is signed in.", false},
+	}},
 	"MenuSeparator": {function: true, members: []member{
 		{"MenuSeparator", "MenuSeparator() Component", "MenuSeparator returns a line between two groups of items of a menu.", false},
 	}},
@@ -615,6 +774,12 @@ var apiOf = map[string]apiEntry{
 	}},
 	"MultiSelect": {function: true, members: []member{
 		{"MultiSelect", "MultiSelect(f *Field[[]string], options ...Option) *ComboEl", "MultiSelect is a Combobox that picks several options.", false},
+	}},
+	"NavAction": {function: true, members: []member{
+		{"NavAction", "NavAction(label string, do func()) *NavActionEl", "NavAction returns an item of a NavMenu or BottomNav that does something instead of going somewhere, such as opening the whole menu.", false},
+	}},
+	"NavActionEl": {members: []member{
+		{"Icon", "Icon(icon core.Component) *NavActionEl", "Icon sets the icon shown before the label.", false},
 	}},
 	"NavGroup": {function: true, members: []member{
 		{"NavGroup", "NavGroup(label string, items ...core.Component) *NavGroupEl", "NavGroup returns a labelled, collapsible group of navigation items.", false},
@@ -638,6 +803,7 @@ var apiOf = map[string]apiEntry{
 		{"OnNavigate", "OnNavigate(fn func(href string)) *NavMenuEl", "OnNavigate makes the items call fn with their href instead of loading a new page.", true},
 		{"Label", "Label(text string) *NavMenuEl", "Label sets the accessible name of the landmark (default \"Main\").", false},
 		{"Horizontal", "Horizontal() *NavMenuEl", "Horizontal lays the items out in a row, for navigation placed in an app bar.", false},
+		{"Size", "Size(s ui.Size) *NavMenuEl", "Size makes the items taller, with a larger text (ui.Large), or shorter (ui.Small).", false},
 	}},
 	"NewDataView": {function: true, members: []member{
 		{"NewDataView", "NewDataView[T any](sc *reactive.Scope, source reactive.Value[[]T]) *DataView[T]", "NewDataView returns a view of the rows of source.", false},
@@ -691,6 +857,7 @@ var apiOf = map[string]apiEntry{
 		{"Min", "Min(v int) *NumberEl", "", false},
 		{"Max", "Max(v int) *NumberEl", "Max sets the largest value accepted.", false},
 		{"Step", "Step(v int) *NumberEl", "Step sets how much the arrow keys change the value (default 1).", false},
+		{"EmptyAt", "EmptyAt(v int) *NumberEl", "EmptyAt makes v the value of an empty control, which is shown empty while the field holds it: EmptyAt(0) for a limit that 0 turns off, EmptyAt(-1) where 0 is an answer.", false},
 	}, embeds: []string{"fieldBase", "adorn"}},
 	"NumberInput": {function: true, members: []member{
 		{"NumberInput", "NumberInput(f *Field[int]) *NumberEl", "NumberInput returns a control for a whole number.", false},
@@ -728,9 +895,15 @@ var apiOf = map[string]apiEntry{
 	}},
 	"PaletteEl": {members: []member{
 		{"Source", "Source(find func(query string) []Command, deps ...reactive.Source) *PaletteEl", "", false},
+		{"Placeholder", "Placeholder(text string) *PaletteEl", "Placeholder sets the text shown in the field while it is empty, when it is not the name of the field: \"Type a name, a page or an order number\".", false},
+		{"Grouped", "Grouped() *PaletteEl", "Grouped puts together the commands of a group that Source returns apart, as results ordered by how well they match are.", false},
+		{"Footer", "Footer(children ...Component) *PaletteEl", "Footer shows a line under the results that does not scroll: what the keys do, or a link to a full search.", false},
 	}},
 	"ParseColor": {function: true, members: []member{
 		{"ParseColor", "ParseColor(text string) (r, g, b int, ok bool)", "", false},
+	}},
+	"PasswordInput": {function: true, members: []member{
+		{"PasswordInput", "PasswordInput(f *Field[string]) *Control", "PasswordInput returns a text input for a password bound to f, with a button that shows what was typed and hides it again.", false},
 	}},
 	"Pie": {function: true, members: []member{
 		{"Pie", "Pie(series Series) *PieEl", "Pie returns a circle cut in slices, one for each value, each as large as its share of the sum.", false},
@@ -760,6 +933,9 @@ var apiOf = map[string]apiEntry{
 	"ProgressEl": {members: []member{
 		{"Max", "Max(n int) *ProgressEl", "Max sets the value that means complete (default 100).", false},
 		{"Label", "Label(text string) *ProgressEl", "", false},
+		{"Variant", "Variant(v Variant) *ProgressEl", "Variant sets the color of the bar.", false},
+		{"Thresholds", "Thresholds(warning, danger int) *ProgressEl", "Thresholds changes the color as the bar fills: Warning from warning on and Danger from danger on, in the unit of the value.", false},
+		{"Indeterminate", "Indeterminate(v reactive.Value[bool]) *ProgressEl", "Indeterminate shows, while v is true, that work is going on without saying how much is done: before a total is known, for instance.", false},
 		{"Class", "Class(names ...string) *ProgressEl", "Class adds CSS classes.", false},
 	}},
 	"Push": {function: true, members: []member{
@@ -804,13 +980,13 @@ var apiOf = map[string]apiEntry{
 		{"Reload", "Reload()", "", false},
 	}},
 	"ReorderColumns": {function: true, members: []member{
-		{"ReorderColumns", "ReorderColumns[T comparable, K comparable](g *GridEl[T, K], order *reactive.Signal[string]) *GridEl[T, K]", "", false},
+		{"ReorderColumns", "ReorderColumns[T any, K comparable](g *GridEl[T, K], order *reactive.Signal[string]) *GridEl[T, K]", "", false},
 	}},
 	"Required": {function: true, members: []member{
 		{"Required", "Required[T comparable](message string) func(T) string", "Required rejects the zero value of T: an empty string, false, 0.", false},
 	}},
 	"ResizeColumns": {function: true, members: []member{
-		{"ResizeColumns", "ResizeColumns[T comparable, K comparable](g *GridEl[T, K], widths *reactive.Signal[string]) *GridEl[T, K]", "", false},
+		{"ResizeColumns", "ResizeColumns[T any, K comparable](g *GridEl[T, K], widths *reactive.Signal[string]) *GridEl[T, K]", "", false},
 	}},
 	"RowEditor": {members: []member{
 		{"Edit", "Edit(row T)", "Edit starts editing a row, as its button does.", false},
@@ -827,6 +1003,18 @@ var apiOf = map[string]apiEntry{
 		{"Both", "Both() *ScrollEl", "Both makes the area scroll in both directions.", false},
 		{"Label", "Label(text string) *ScrollEl", "Label names the area for assistive technology and makes it a region.", false},
 	}, embeds: []string{"Layout"}},
+	"Segmented": {function: true, members: []member{
+		{"Segmented", "Segmented(value *reactive.Signal[string], options ...Option) *SegmentedEl", "Segmented returns a few buttons joined in a row, of which one is always chosen: a period, a level of access, a way to see a list.", false},
+	}},
+	"SegmentedEl": {members: []member{
+		{"Label", "Label(text string) *SegmentedEl", "Label names the choice for assistive technology.", false},
+		{"OnChange", "OnChange(fn func(value string)) *SegmentedEl", "OnChange sets a function called when the user chooses another option, after the value changed.", true},
+		{"Icon", "Icon(value string, icon Component) *SegmentedEl", "Icon shows an icon before the text of the option with that value.", false},
+		{"Disabled", "Disabled(v reactive.Value[bool]) *SegmentedEl", "Disabled makes the whole choice refuse a press while v is true.", false},
+		{"Block", "Block() *SegmentedEl", "Block makes the options share the whole width.", false},
+		{"Class", "Class(names ...string) *SegmentedEl", "Class adds CSS classes.", false},
+		{"Attr", "Attr(name, value string) *SegmentedEl", "Attr sets an attribute.", false},
+	}},
 	"Select": {function: true, members: []member{
 		{"Select", "Select(f *Field[string], options ...Option) *Control", "Select returns a native drop-down list bound to f.", false},
 	}},
@@ -842,7 +1030,9 @@ var apiOf = map[string]apiEntry{
 	"SelectionBar": {function: true, members: []member{
 		{"SelectionBar", "SelectionBar[K comparable](sel *Selection[K], label func(n int) string, actions ...Component) Component", "SelectionBar returns a bar shown only while rows are selected: a text with how many, made by label, followed by the actions that apply to them.", false},
 	}},
-	"Series": {members: []member{}},
+	"Series": {members: []member{
+		{"Color", "Color(css string) Series", "Color draws the series in a color of its own, in the place of the one the theme has for its position: a color of CSS, or a token of the theme such as \"var(--sopro-danger)\", which follows the light and the dark.", false},
+	}},
 	"SheetEl": {members: []member{
 		{"Height", "Height(l Length) *SheetEl", "", false},
 		{"Header", "Header(children ...Component) *SheetEl", "", false},
@@ -864,6 +1054,12 @@ var apiOf = map[string]apiEntry{
 		{"DrawerOnly", "DrawerOnly() *SidebarEl", "DrawerOnly removes the sidebar from the layout on viewports of ui.MD and wider, leaving only the mobile drawer.", false},
 		{"Right", "Right() *SidebarEl", "Right marks the sidebar as placed after the content, which moves its border and makes the mobile drawer slide in from the right.", false},
 		{"Width", "Width(l ui.Length) *SidebarEl", "Width sets the expanded width (default 210px).", false},
+		{"Class", "Class(names ...string) *SidebarEl", "Class adds CSS classes to the sidebar.", false},
+		{"Attr", "Attr(name, value string) *SidebarEl", "Attr sets an attribute of the sidebar.", false},
+		{"Scheme", "Scheme(scheme ui.Scheme) *SidebarEl", "Scheme gives the sidebar a color scheme of its own: ui.Dark keeps it dark beside a page that is light.", false},
+		{"Theme", "Theme(t *ui.Theme) *SidebarEl", "Theme gives the sidebar, and what is in it, a theme of its own.", false},
+		{"ExpandOnHover", "ExpandOnHover() *SidebarEl", "ExpandOnHover shows the whole of a collapsed sidebar while the pointer or the focus is in it, over the page, which does not move.", false},
+		{"Remember", "Remember(key string) *SidebarEl", "Remember keeps in the storage of the browser, under this key, whether the sidebar is collapsed, and starts as it was left.", false},
 		{"Label", "Label(text string) *SidebarEl", "Label sets the accessible name of the region (default \"Sidebar\").", false},
 	}},
 	"Skeleton": {function: true, members: []member{
@@ -882,7 +1078,7 @@ var apiOf = map[string]apiEntry{
 		{"SkipLink", "SkipLink(label string) core.Component", "SkipLink returns a link that moves keyboard focus straight to Content, past the navigation.", false},
 	}},
 	"SortMany": {function: true, members: []member{
-		{"SortMany", "SortMany[T comparable, K comparable](g *GridEl[T, K], sorts *reactive.Signal[[]SortBy]) *GridEl[T, K]", "SortMany makes the headers of the sortable columns of the grid sort by several fields, and returns the grid.", false},
+		{"SortMany", "SortMany[T any, K comparable](g *GridEl[T, K], sorts *reactive.Signal[[]SortBy]) *GridEl[T, K]", "SortMany makes the headers of the sortable columns of the grid sort by several fields, and returns the grid.", false},
 	}},
 	"Spacer": {function: true, members: []member{
 		{"Spacer", "Spacer() *Layout", "Spacer takes up the free space of an HBox or VBox, pushing its siblings apart.", false},
@@ -1022,6 +1218,9 @@ var apiOf = map[string]apiEntry{
 		{"Opened", "Opened(ids *reactive.Signal[[]string]) *TreeEl", "Opened binds the IDs of the open items to ids: the tree opens and closes them as ids changes, and writes there what the user opens and closes.", false},
 		{"Load", "Load(fn func(id string, done func([]TreeNode, error)) (cancel func())) *TreeEl", "Load sets the function that gets the children of a node marked Lazy.", false},
 	}},
+	"TreeOf": {function: true, members: []member{
+		{"TreeOf", "TreeOf(nodes reactive.Value[[]TreeNode]) *TreeEl", "TreeOf is Tree with items that change.", false},
+	}},
 	"UserMenu": {function: true, members: []member{
 		{"UserMenu", "UserMenu(name string, items ...core.Component) *UserMenuEl", "UserMenu returns the user's avatar and name as a button that opens a menu of items (usually ui.MenuItem).", false},
 	}},
@@ -1043,7 +1242,7 @@ var apiOf = map[string]apiEntry{
 		{"VirtualList", "VirtualList[T comparable, K comparable](items reactive.Value[[]T], key func(T) K, rowHeight int, render func(T) Component) *VirtualEl[T, K]", "VirtualList shows a long list in a box that scrolls, creating only the rows in view: ten thousand items cost what thirty do.", false},
 	}},
 	"VirtualRows": {function: true, members: []member{
-		{"VirtualRows", "VirtualRows[T comparable, K comparable](g *GridEl[T, K], rowHeight int, height Length) *GridEl[T, K]", "VirtualRows makes the grid create only the rows in view, so that it can be given thousands of rows at once, and returns the grid.", false},
+		{"VirtualRows", "VirtualRows[T any, K comparable](g *GridEl[T, K], rowHeight int, height Length) *GridEl[T, K]", "VirtualRows makes the grid create only the rows in view, so that it can be given thousands of rows at once, and returns the grid.", false},
 	}},
 	"Widget": {members: []member{
 		{"Element", "Element() *html.Element", "Element returns the underlying element, as an escape hatch.", false},
@@ -1109,12 +1308,18 @@ var apiOf = map[string]apiEntry{
 	}},
 	"fieldBase": {members: []member{
 		{"Label", "Label(text string) S", "Label sets the visible label.", false},
+		{"LabelOf", "LabelOf(text reactive.Value[string]) S", "LabelOf is Label with a text that changes.", false},
+		{"HideLabel", "HideLabel() S", "HideLabel keeps the label for assistive technology and does not show it, for a control whose place already says what it is: a search in a toolbar, the only field under a title.", false},
 		{"LabelPosition", "LabelPosition(p LabelPosition) S", "LabelPosition sets where the label goes (default: above, or what WithFields says).", false},
 		{"Help", "Help(text string) S", "Help sets a hint shown under the control.", false},
 		{"Required", "Required() S", "Required marks the control as required, visually and for assistive technology.", false},
 		{"Disabled", "Disabled(v reactive.Value[bool]) S", "Disabled disables the control while v is true.", false},
 		{"Placeholder", "Placeholder(text string) S", "Placeholder sets the placeholder.", false},
+		{"PlaceholderOf", "PlaceholderOf(text reactive.Value[string]) S", "PlaceholderOf is Placeholder with a text that changes.", false},
+		{"Autofocus", "Autofocus() S", "Autofocus gives the control the focus when it appears, in the page or in a dialog that opens.", false},
 		{"Attr", "Attr(name, value string) S", "Attr sets an attribute of the control element, such as \"autocomplete\".", false},
 		{"Class", "Class(names ...string) S", "Class adds CSS classes to the field container.", false},
+		{"Width", "Width(l Length) S", "Width sets the width of the whole field: a short code beside a name.", false},
+		{"Grow", "Grow(factor int) S", "Grow sets how much of the free space the field takes inside an HBox.", false},
 	}},
 }

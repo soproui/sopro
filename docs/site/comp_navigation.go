@@ -755,6 +755,7 @@ ui.CommandPalette(open, "Search customers").Source(func(query string) []ui.Comma
     return found
 })`),
 		),
+		paletteParts(),
 		palettePlayground(),
 		section("Properties and methods",
 			api("CommandPalette PaletteEl",
