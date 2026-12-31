@@ -17,7 +17,7 @@ code_paths:
   - network
   - storage
   - pwa
-updated: 2026-12-28
+updated: 2026-12-31
 reviewed_sources:
   - "client@f2451cea3c35"
   - "json@b94deb2ff13e"
@@ -47,6 +47,9 @@ What an application needs around its screens: `router`, `client`, `json`, `i18n`
 - `Resource`: `RefreshThen` is told once when a load ends, with the outcome of the one that took its place if there was one; `Quiet` makes dependencies refresh instead of reload; `OnRefreshError` and `LastError` tell what the state does not. `Router.PushQuery` is `SetQuery` with an entry in the history.
 
 ## Traps
+
+- `updatefound` is for the pages that are open when a version starts to arrive. One loaded again meanwhile must look at `reg.installing` too, or `pwa.Update` stays false (fixed in v0.4.8).
+- The first load after a publication still shows the build in use: the worker answers with a whole build and brings the next one beside it. `pwa.AutoUpdate` moves to it when the application allows, and `pwa.Update` says that it waits.
 
 - In Safari `serviceWorker.register` and `update` at times never settle: nothing may wait for them. `bridge/bridge.js` speaks to the worker before registering.
 - Safari refuses to change the address after about 100 changes in 30 seconds.

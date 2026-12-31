@@ -451,6 +451,15 @@ func (n *NumberEl) Mount(ctx *core.Context) dom.Node {
 		}
 		return n.wrap(p.decorate(el).
 			On("input", func(e dom.Event) { f.Set(parse(e.Value())) }).
+			// Some browsers change the number under the wheel, in the place
+			// of scrolling the page. They leave alone a control that is
+			// read-only, which this one is while they decide.
+			On("wheel", func(dom.Event) {
+				if node, ok := control.Node(); ok && !node.BoolProp("readOnly") {
+					node.SetBoolProp("readOnly", true)
+					dom.SetTimeout(0, func() { node.SetBoolProp("readOnly", false) })
+				}
+			}).
 			On("blur", func(dom.Event) {
 				f.Set(n.clamp(f.Get()))
 				if node, ok := control.Node(); ok {

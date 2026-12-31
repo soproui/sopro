@@ -62,6 +62,10 @@ v0.4.2 adds `Chip`, a point of state, outlined buttons and a header of its own i
 - **The elements inside a dialog changed.** `Dialog`, `Drawer` and `BottomSheet` now hold `.sopro-dialog-panel`, with `.sopro-dialog-head`, `.sopro-dialog-body` and `.sopro-dialog-foot` in it, and the title and the footer are bands of the subtle color. CSS that reached into a dialog through `.sopro-v` or `.sopro-h`, or that counted on the padding being on the element around everything, must name the new classes. The body has the padding of 20px, and scrolls on its own in a `Dialog` too.
 - **`Badge` returns `*BadgeEl`**, where it returned `*Widget`. Only a variable or a function that named the type changes.
 
+## From v0.4.7 to v0.4.8
+
+Applications compile as they are. Build with the command line of the same version: the styles and the script beside the program are inside it. What looks different: the list of a `Combobox` or `MultiSelect` near the end of the window opens under its control, shorter, where it opened above it.
+
 ## From v0.4.6 to v0.4.7
 
 v0.4.7 adds a great deal and most applications compile as they are. Build with the command line of the same version: the styles are inside it. What may have to change:

@@ -960,7 +960,7 @@ func Reset() {
 	clear(media)
 	today = [3]int{2026, 1, 15}
 	base = ""
-	hashRoutes = false
+	hashRoutes, clipboardRefused = false, false
 	anchor, scrolled = "", Node{}
 	liveCallbacks -= len(mediaListeners)
 	clear(mediaListeners)
@@ -1403,16 +1403,25 @@ func removePair(list *[]pair, name string) {
 	*list = slices.DeleteFunc(*list, func(p pair) bool { return p.name == name })
 }
 
-var clipboard string
+var (
+	clipboard        string
+	clipboardRefused bool
+)
 
 // CopyText keeps text where Clipboard returns it and calls done, which may
-// be nil, with true.
+// be nil, with true, or only calls it with false after RefuseClipboard.
 func CopyText(text string, done func(ok bool)) {
-	clipboard = text
+	if !clipboardRefused {
+		clipboard = text
+	}
 	if done != nil {
-		done(true)
+		done(!clipboardRefused)
 	}
 }
+
+// RefuseClipboard makes CopyText fail, as in a browser that does not let the
+// page write to the clipboard, until Reset.
+func RefuseClipboard() { clipboardRefused = true }
 
 // Clipboard returns the last text given to CopyText.
 func Clipboard() string { return clipboard }

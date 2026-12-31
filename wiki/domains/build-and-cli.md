@@ -15,10 +15,10 @@ code_paths:
   - scripts
 updated: 2026-12-28
 reviewed_sources:
-  - "bridge@28f4dbf71461"
+  - "bridge@2597a57ba0d0"
   - "cmd/sopro@71732f458af4"
   - "scripts@04dc33f2182d"
-verified_at: 2026-12-28
+verified_at: 2026-12-31
 ---
 
 # Build and command line

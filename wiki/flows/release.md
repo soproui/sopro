@@ -14,8 +14,8 @@ code_paths:
 updated: 2026-12-27
 reviewed_sources:
   - ".github/workflows/ci.yml@8446423bae2b"
-  - "sopro.go@82a022548299"
-verified_at: 2026-12-29
+  - "sopro.go@43026526caea"
+verified_at: 2026-12-31
 ---
 
 # Release

@@ -1080,6 +1080,15 @@ var apiOf = map[string]apiEntry{
 	"SortMany": {function: true, members: []member{
 		{"SortMany", "SortMany[T any, K comparable](g *GridEl[T, K], sorts *reactive.Signal[[]SortBy]) *GridEl[T, K]", "SortMany makes the headers of the sortable columns of the grid sort by several fields, and returns the grid.", false},
 	}},
+	"SourceView": {function: true, members: []member{
+		{"SourceView", "SourceView(text reactive.Value[string]) *SourceViewEl", "SourceView shows a text as it is written, such as a configuration file, to be read, selected and copied, and not changed.", false},
+	}},
+	"SourceViewEl": {members: []member{
+		{"Label", "Label(text string) *SourceViewEl", "Label names the text for assistive technology.", false},
+		{"Height", "Height(l Length) *SourceViewEl", "Height sets the height of the box of the text, 320 pixels by default.", false},
+		{"OnCopy", "OnCopy(fn func(ok bool)) *SourceViewEl", "OnCopy sets the function called after the button copied the text, or tried to: a browser may refuse, and then ok is false and nothing on the screen says so but the application.", true},
+		{"Class", "Class(names ...string) *SourceViewEl", "Class adds CSS classes.", false},
+	}},
 	"Spacer": {function: true, members: []member{
 		{"Spacer", "Spacer() *Layout", "Spacer takes up the free space of an HBox or VBox, pushing its siblings apart.", false},
 	}},

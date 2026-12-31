@@ -35,7 +35,7 @@ code_paths:
   - ui/v047_display_test.go
   - ui/calendar.go
   - ui/data.go
-updated: 2026-12-27
+updated: 2026-12-31
 reviewed_sources:
   - "ui/accordion.go@cf1785ddfd68"
   - "ui/card.go@73db69e8e3cc"
@@ -44,9 +44,9 @@ reviewed_sources:
   - "ui/filter.go@c1fee55865f5"
   - "ui/list.go@3e975f8da6da"
   - "ui/locale.go@67a47a59bc42"
-  - "ui/log.go@7b882a2a42d4"
+  - "ui/log.go@146638ad29de"
   - "ui/menu.go@05e4028830d4"
-  - "ui/overlay.go@842529926a5b"
+  - "ui/overlay.go@3bb8f7ac1758"
   - "ui/palette.go@27c19f997697"
   - "ui/progress.go@a9d5c2223c14"
   - "ui/segmented.go@dbb60aa62530"
@@ -57,7 +57,7 @@ reviewed_sources:
   - "ui/v047_data_test.go@644f87540ee3"
   - "ui/v047_display_test.go@70c76fbaa63b"
   - "ui/widgets.go@fcdca646e56c"
-verified_at: 2026-12-28
+verified_at: 2026-12-31
 ---
 
 # Component library
@@ -95,6 +95,11 @@ An outside evaluation on 2026-12-27 listed these as missing and they exist: `Tre
 - Following stops only when the scroll position goes up, so the view moving itself to the end does not turn it off. Trimmed old lines do not move what a reader scrolled up is looking at.
 - `Replace` takes the whole text and `Tail` its last lines (v0.4.7). Both compare the text of the lines and add only what is new, so the reader keeps the place.
 - Lines do not wrap and nothing streams them: the application adds them. Limits are in `docs/limitations.md`.
+
+## Source view (v0.4.8)
+
+- `SourceView` is a read-only `textarea`, not a block of text: Tab reaches it and Ctrl+A selects only it. Its text is written as `defaultValue`: writing `value` leaves the caret at the end, and the box jumps there when it gets the focus.
+- `copying` (`ui/source.go`) is the button that copies and the word beside it, shared with `LogView`.
 
 ## Dialogs (v0.4.7)
 

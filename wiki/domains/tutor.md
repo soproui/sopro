@@ -15,10 +15,10 @@ code_paths:
   - docs/site/indexer
 updated: 2026-12-27
 reviewed_sources:
-  - "docs/site/catalog.go@311656a66813"
+  - "docs/site/catalog.go@0efd6cb68b6b"
   - "docs/site/indexer@f1bada4c02d6"
   - "docs/site/kit.go@0efeed375c31"
-verified_at: 2026-12-28
+verified_at: 2026-12-31
 ---
 
 # Tutor

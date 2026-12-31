@@ -107,7 +107,7 @@ func tutorialPage() ui.Component {
 		"Six steps from an empty directory to a small application: state, a list, a form, a derived value and a build. Every step runs on this page.",
 		section("1. Create the application",
 			code(`
-go install github.com/soproui/sopro/cmd/sopro@v0.4.7
+go install github.com/soproui/sopro/cmd/sopro@v0.4.8
 
 sopro new tasks
 cd tasks

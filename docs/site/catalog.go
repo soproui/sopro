@@ -160,6 +160,7 @@ var catalog = []part{
 		{id: "radar-chart", path: "/ui/radar-chart", title: "RadarChart", summary: "Several measures of a few subjects, drawn as a web.", render: radarChartPage, category: "data", pkg: "ui/chart"},
 		{id: "spark-chart", path: "/ui/spark-chart", title: "SparkChart", summary: "A small line beside a number.", render: sparkChartPage, category: "data", pkg: "ui/chart"},
 		{id: "log", path: "/ui/log", title: "LogView", summary: "The last lines of a log, followed, searched and copied.", render: logPage, category: "data"},
+		{id: "source", path: "/ui/source", title: "SourceView", summary: "A file or another text as it is written, to read, select and copy.", render: sourcePage, category: "data"},
 		{id: "tree", path: "/ui/tree", title: "Tree", summary: "A hierarchy that expands, with keyboard navigation.", render: treeComponent, category: "data"},
 		{id: "virtual", path: "/ui/virtual", title: "VirtualList", summary: "Thousands of rows, only the ones in view built.", render: virtualPage, category: "data"},
 		{id: "dataview", path: "/ui/dataview", title: "DataView", summary: "Column filters, several orders, pages and totals over rows in memory.", render: dataViewPage, category: "data"},

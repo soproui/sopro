@@ -7,6 +7,7 @@ package main
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/soproui/sopro/core"
 	"github.com/soproui/sopro/dom"
@@ -69,6 +70,26 @@ func main() {
 	details := ui.Drawer(drawer, "Details", ui.VBox(lines...).Gap(16)).Width(ui.Px(360)).Docked(ui.LG).Sticky(ui.Px(24)).
 		Footer(ui.Button("Save").Variant(ui.Primary).Attr("data-testid", "save").OnClick(func() { said.Set("saved") }))
 
+	// Two lists at the end of a drawer that scrolls: the scenario moves them
+	// with the box above.
+	places := reactive.NewSignal(false)
+	var towns []ui.Option
+	for i := range 12 {
+		towns = append(towns, ui.Option{Value: strconv.Itoa(i), Label: "Town " + strconv.Itoa(i)})
+	}
+	where := ui.NewForm()
+	lists := ui.Drawer(places, "Places", ui.VBox(
+		ui.Box().Height(ui.Px(100)).Attr("data-testid", "spacer"),
+		ui.Combobox(ui.NewField(where, "from", ""), towns...).Label("From").Attr("data-testid", "from"),
+		ui.Combobox(ui.NewField(where, "to", ""), towns...).Label("To").Attr("data-testid", "to"),
+	).Gap(16)).Width(ui.Px(400))
+
+	config := "[global]\n\tworkgroup = LAB\n"
+	for i := range 60 {
+		config += "\toption " + strconv.Itoa(i) + " = " + strings.Repeat("value ", 60) + "\n"
+	}
+	page := ui.NewForm()
+
 	core.Mount(dom.Body(), ui.Box(html.Main(ui.VBox(
 		ui.Heading("Panels").Level(1),
 		ui.HBox(
@@ -85,6 +106,10 @@ func main() {
 			ui.Button("Tell").Icon(icons.Info()).IconBelow(ui.MD).Attr("data-testid", "tell").OnClick(func() { toasts.Success("The properties were saved.") }),
 		).Gap(8).Wrap(),
 		html.P(html.TextOf(said)).Attr("data-testid", "said"),
+		ui.Button("Places").Attr("data-testid", "places").OnClick(func() { places.Set(true) }),
+		ui.NumberInput(ui.NewField(page, "days", 90)).Label("Days").Min(1).Attr("data-testid", "days"),
+		ui.SourceView(reactive.NewSignal(config)).Label("smb.conf").Height(ui.Px(200)).Class("source").
+			OnCopy(func(ok bool) { said.Set("copied " + strconv.FormatBool(ok)) }),
 		variants("light"),
 		ui.Box(ui.Text("Always dark"), variants("dark")).Scheme(ui.Dark).Padding(8).Attr("data-testid", "dark"),
 		ui.HBox(
@@ -95,7 +120,7 @@ func main() {
 			ui.VBox(ui.Box(grid).Attr("data-testid", "grid"), ui.Box().Height(ui.Px(1600))).Grow(1),
 			details,
 		).Gap(16),
-	).Gap(12).Padding(16)), record, picker, toasts.View()))
+	).Gap(12).Padding(16)), record, picker, lists, toasts.View()))
 	select {}
 }
 

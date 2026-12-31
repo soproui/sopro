@@ -264,7 +264,9 @@ func (f *Form) View(onSubmit func(done func(error)), children ...Component) *htm
 // SubmitButton returns the primary button that submits form. It is disabled
 // while the form is being submitted.
 func SubmitButton(form *Form, label string) *ButtonEl {
-	return Button(label).Variant(Primary).Attr("type", "submit").Disabled(form.submitting)
+	b := Button(label).Variant(Primary).Attr("type", "submit").Disabled(form.submitting)
+	steady(b, true)
+	return b
 }
 
 func (f *Form) recalc() {

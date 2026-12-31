@@ -379,6 +379,18 @@ func TestPWA(t *testing.T) {
 			case "offline":
 				http.Error(w, "no network", http.StatusServiceUnavailable)
 				return
+			case "held":
+				// The files of the new build take long to arrive.
+				dist = second
+				for rel != "/sw.js" && r.Context().Err() == nil {
+					mu.Lock()
+					held := mode == "held"
+					mu.Unlock()
+					if !held {
+						break
+					}
+					time.Sleep(20 * time.Millisecond)
+				}
 			case "two":
 				dist = second
 			case "mixed":

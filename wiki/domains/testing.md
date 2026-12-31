@@ -14,9 +14,9 @@ code_paths:
 updated: 2026-12-28
 reviewed_sources:
   - ".github/workflows/ci.yml@8446423bae2b"
-  - "tests/browser@18c3887bfc56"
+  - "tests/browser@0e81f0759c56"
   - "tests/conventions@94da8c0b0ebf"
-verified_at: 2026-12-29
+verified_at: 2026-12-31
 ---
 
 # Testing

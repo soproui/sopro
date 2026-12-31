@@ -314,6 +314,7 @@ func (d *DialogEl) Mount(ctx *core.Context) dom.Node {
 	head.Add(lead)
 	if !d.fixed {
 		x := IconButton(icons.Close()).Label(d.closeLabel).Variant(Ghost).Size(Small).OnClick(leave)
+		steady(x, false)
 		if d.busy != nil {
 			x.Disabled(d.busy)
 		}

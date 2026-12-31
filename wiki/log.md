@@ -6,6 +6,16 @@ updated: 2026-12-27
 
 # Memory history
 
+## 2026-12-31 — Release of v0.4.8
+
+Authorized by the owner on 2026-12-31. The Safari run found a fault of the panels scenario, corrected. Every scenario passed in Chrome, Firefox and Safari; in Safari two of them on a second run. Not tested: a real phone, a screen reader, a real wheel in Safari.
+
+
+## 2026-12-31 — v0.4.8 built: corrections from use
+
+The wheel on a number, the lost first click of the buttons of a form, the list over the field above, the notice of a new version lost by a page loaded again, and ui.SourceView. Checks: native tests, budgets, the whole matrix in Chrome and Firefox with both compilers, and a real mouse, wheel and keyboard in both. Not run in Safari. Not committed: waits for a yes of the owner.
+
+
 ## 2026-12-29 — Release of v0.4.7
 
 Authorized by the owner on 2026-12-29. Version, changelog, README, limits, sizes, migration notes and the tutor brought to v0.4.7. Native tests, budgets, and the whole matrix in Chrome and Firefox passed on the code of 16d4de1. Safari: every scenario passed at least once on 2026-12-28, before the colors of Success, Warning and Info in a button; not run after. Not tested: a real phone, a screen reader.

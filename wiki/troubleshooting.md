@@ -1,7 +1,7 @@
 ---
 type: meta
 title: "Troubleshooting"
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # Troubleshooting
@@ -30,6 +30,9 @@ Failures met in earlier sessions, with the cause and what worked.
 | Safari `TestHomologation`, "a table at 768px", with the window in sight | Fixed in the test in v0.4.7. When scroll bars are always shown (a mouse is connected), Safari leaves the bar, 17px, out of the width a media query sees, so every breakpoint, in CSS and in Go, comes 17px later than `innerWidth` tells. Seen on a page without Sopro. The scenario measures the bar and adds it to the frame |
 | Safari `TestPWA`, "kept whole, as the page says" | Fixed in v0.4.7. In Safari `serviceWorker.register` at times never settles, and the page spoke to its worker only after it. Now it speaks at once (`bridge/bridge.js`) |
 | Safari `TestPWA`, "the scenario did not end within 110 s" | `await reg.update()` never settled after the scenario removed a page that was still registering its worker. It waits a second before removing one; 8 runs of 8 passed |
+| A new build in the same directory is not seen by the browser | Two builds written in the same second have the same `Last-Modified`, and a server that compares only that answers 304. Embedded files served by `serve.FS` use the content and are not affected |
+| Safari closes a dialog that was opened right after an Escape made by a script | Safari answers to that Escape too, and later: its `cancel` reaches the dialog of the next opening. Do not send a synthetic Escape before opening a dialog again |
+| A synthetic scenario does not show a lost click or a wheel that changes a number | Events made by a script have no default action. The scenario checks what the browser is told (`defaultPrevented`, `readOnly`); the rest needs a real mouse through the protocol of the browser |
 | Safari fails where a wide page is expected, or never becomes a table at 768px | The tabs went to the window that was open, narrow or behind another. Since v0.4.7 each run opens a window of its own (`internal/browser`), which needs the permission to control Safari |
 | Safari stops after many navigations | It refuses more than 100 address changes in 30 seconds; the tests pause |
 | Focus checks fail in Firefox | Headless Firefox has no focus events; guard with `focusIsReal()` |

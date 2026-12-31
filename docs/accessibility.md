@@ -1,6 +1,6 @@
 # Accessibility: what is checked and what is not
 
-**Status on 29/12/2026 (v0.4.7).** Sopro's components are built on native elements and are audited automatically for structural problems. They have **not** been tested with a screen reader, and no test presses real keys. Nothing here is a conformance claim.
+**Status on 31/12/2026 (v0.4.8).** Sopro's components are built on native elements and are audited automatically for structural problems. They have **not** been tested with a screen reader, and no test presses real keys. Nothing here is a conformance claim.
 
 ## Automated audit
 

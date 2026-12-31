@@ -30,11 +30,11 @@ An application pays for what it uses. What the browser downloads for each exampl
 
 | Example | What it has | Transfer |
 |---|---|---|
-| [hello](examples/hello/main.go) | The counter above | 35.4 KB |
-| [admin](examples/admin/main.go) | Three administrative layouts, a dialog, menus and themes changed at run time | 79.4 KB |
-| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 134.6 KB |
-| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 265.5 KB |
-| [console](examples/console/main.go) | An administrative application: live charts, a lazy tree kept in the address, data grids, a properties drawer and a log | 228.9 KB |
+| [hello](examples/hello/main.go) | The counter above | 35.7 KB |
+| [admin](examples/admin/main.go) | Three administrative layouts, a dialog, menus and themes changed at run time | 86.4 KB |
+| [crud](examples/crud/main.go) | Routes, a paginated list, a validated form and a JSON API | 147.7 KB |
+| [reference](examples/reference/main.go) | Sign-in, eight screens, three layouts, themes, a data grid with bulk actions and server-side autocomplete | 285.6 KB |
+| [console](examples/console/main.go) | An administrative application: live charts, a lazy tree kept in the address, data grids, a properties drawer and a log | 245.6 KB |
 
 `./scripts/check-budgets.sh` builds them and fails when one grows past its budget.
 
@@ -46,7 +46,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 | Display | Card, button and icon button, list, names and values, badge, chip, dot, avatar, alert, spinner, progress, skeleton, empty state, divider, accordion, line icons |
 | Forms | Input, password, text area, select, joined options, checkbox, radio, switch, number, currency, masks, combobox and multi-select; fieldsets and sections; validation, also asynchronous, and a guard for unsaved changes |
 | Dates and times | Calendar, and pickers for a date, a period, a month, a year and a time |
-| Data | Table; data grid with pinned columns, selection, rows that expand, cards on a phone, column filters, totals, sorting by several columns, columns the user resizes and moves, filters and a menu in the titles, rows in groups with totals, cells and whole rows edited in place, a pager with numbered pages and CSV export; a data view that filters, sorts and pages rows in memory; a remote view over a list on a server; a tree that loads on demand; lists and grids with virtual rows; pagination; line, area, bar, pie, donut and radar charts and sparklines; a log viewer |
+| Data | Table; data grid with pinned columns, selection, rows that expand, cards on a phone, column filters, totals, sorting by several columns, columns the user resizes and moves, filters and a menu in the titles, rows in groups with totals, cells and whole rows edited in place, a pager with numbered pages and CSV export; a data view that filters, sorts and pages rows in memory; a remote view over a list on a server; a tree that loads on demand; lists and grids with virtual rows; pagination; line, area, bar, pie, donut and radar charts and sparklines; a log viewer; a source viewer |
 | Navigation | Tabs, stepper, dropdown, menu bar, context menu, menus inside menus, command palette and keyboard shortcuts |
 | Overlays and feedback | Dialog, drawer on any edge, bottom sheet, floating window, popover, tooltip, toast, confirmation and a form in a dialog |
 | Admin kit | Sidebar, app bar, navigation, breadcrumb, user menu, notification bell, the bottom navigation of a phone and workspace tabs, where each open screen keeps its state |
@@ -100,7 +100,7 @@ An application pays for what it uses. What the browser downloads for each exampl
 Requires Go 1.27 and [TinyGo 0.45.0](https://tinygo.org/getting-started/install/) on `PATH` (or its path in `SOPRO_TINYGO`). Node.js is not needed.
 
 ```sh
-go install github.com/soproui/sopro/cmd/sopro@v0.4.7
+go install github.com/soproui/sopro/cmd/sopro@v0.4.8
 sopro new myapp && cd myapp
 sopro dev                             # rebuilds and reloads on save, http://127.0.0.1:8080
 sopro build && sopro size             # production build into dist/, and what the browser downloads

@@ -15,8 +15,8 @@ code_paths:
 updated: 2026-12-28
 reviewed_sources:
   - "core@c41a0a9e39c3"
-  - "dom@150387e5ffc5"
-verified_at: 2026-12-28
+  - "dom@6226fce73b3c"
+verified_at: 2026-12-31
 ---
 
 # Rendering core

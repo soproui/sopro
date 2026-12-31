@@ -255,9 +255,14 @@
   globalThis.soproAnchor = (anchor, floating, placement, px, py) => {
     const edge = 8;
     const [prefer, align] = placement.split("-");
-    const place = () => {
+    // Of a list: the box of a dialog that may scroll once to make room, and
+    // the side it opened on, kept while what it shows grows and shrinks.
+    let scroller = null, opened = "";
+    const place = (e) => {
+      if (e && e.target === floating) return; // its own scroll moves nothing
+      const read = floating.scrollTop;
       const gap = floating.dataset.gap === undefined ? 6 : Number(floating.dataset.gap);
-      const a = anchor ? anchor.getBoundingClientRect()
+      let a = anchor ? anchor.getBoundingClientRect()
         : { left: px, right: px, top: py, bottom: py, width: 0, height: 0 };
       // data-fit makes a list as wide as the control it belongs to.
       const fit = floating.dataset.fit !== undefined;
@@ -277,14 +282,37 @@
       const dialog = fit && anchor && anchor.closest("dialog");
       const foot = dialog && dialog.querySelector(".sopro-dialog-foot");
       const floor = foot ? Math.min(vh, foot.getBoundingClientRect().top) : vh;
-      const room = { top: a.top, bottom: floor - a.bottom, left: a.left, right: vw - a.right };
+      // A list goes under its control, shorter when there is less room, so
+      // that it is not over the control above and taken for its own. With
+      // room for less than three options the dialog scrolls to make some,
+      // and only then the list goes up: over the label, which stays in
+      // sight and says whose it is.
+      let top = a.top;
+      if (fit) {
+        const least = Math.min(h, 120) + gap + edge;
+        if (scroller && floor - a.bottom < least) {
+          const by = Math.min(least - floor + a.bottom, a.top - scroller.getBoundingClientRect().top - 40);
+          if (by > 0) scroller.scrollTop += by;
+          a = anchor.getBoundingClientRect();
+        }
+        scroller = null;
+        top = a.top;
+        const field = anchor.closest(".sopro-field"), label = field && field.querySelector(".sopro-label");
+        const l = label && label.getBoundingClientRect();
+        if (l && l.height > 4 && l.bottom <= a.top + 1) top = l.top;
+        if (e === "resize" && opened) side = opened;
+        else if (floor - a.bottom < least && top > floor - a.bottom) side = "top";
+        opened = side;
+      }
+      const room = { top, bottom: floor - a.bottom, left: a.left, right: vw - a.right };
       const need = vertical ? h + gap : w + gap;
       const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" }[side];
-      if (room[side] < need && room[opposite] > room[side]) side = opposite;
+      if (!fit && room[side] < need && room[opposite] > room[side]) side = opposite;
       if (fit && h > room[side] - gap - edge) {
         floating.style.maxHeight = Math.max(120, room[side] - gap - edge) + "px";
         h = floating.offsetHeight;
       }
+      if (floating.scrollTop !== read) floating.scrollTop = read;
       // Along the side: centered, or from one edge of the anchor, and
       // from the other edge when that one leaves the viewport.
       // data-shift moves it past that edge, as the padding of a menu
@@ -299,7 +327,7 @@
       let x, y;
       if (vertical) {
         x = along(a.left, a.right, w, vw, rtl && align ? (align === "start" ? "end" : "start") : align);
-        y = side === "top" ? a.top - h - gap : a.bottom + gap;
+        y = side === "top" ? top - h - gap : a.bottom + gap;
         y = Math.max(edge, Math.min(y, vh - h - edge));
       } else {
         x = side === "left" ? a.left - w - gap : a.right + gap;
@@ -319,10 +347,18 @@
     // The top layer puts it above dialogs and outside any clipping
     // ancestor; without it a fixed position does most of the job.
     if (floating.showPopover) { try { floating.showPopover(); } catch {} }
+    let sizes = null;
+    if (floating.dataset.fit !== undefined && anchor) {
+      const body = anchor.closest(".sopro-dialog-body");
+      if (body && body.scrollHeight > body.clientHeight) scroller = body;
+      if (globalThis.ResizeObserver) sizes = new ResizeObserver(() => place("resize"));
+    }
     place();
+    if (sizes) { sizes.observe(floating); sizes.observe(anchor); }
     addEventListener("scroll", place, true);
     addEventListener("resize", place);
     return () => {
+      if (sizes) sizes.disconnect();
       removeEventListener("scroll", place, true);
       removeEventListener("resize", place);
       if (floating.hidePopover) { try { floating.hidePopover(); } catch {} }
@@ -585,10 +621,14 @@
       const waiting = (reg) => { if (reg.waiting && sw.controller) say("update", 1); };
       sw.ready.then((reg) => {
         waiting(reg);
-        reg.addEventListener("updatefound", () => {
+        const follow = () => {
           const next = reg.installing;
           if (next) next.addEventListener("statechange", () => { if (next.state === "installed") waiting(reg); });
-        });
+        };
+        // A page loaded again while a version arrives finds it on its way:
+        // the event that tells of it was for the page before.
+        follow();
+        reg.addEventListener("updatefound", follow);
       });
     }
     globalThis.soproPWA = (fn) => {

@@ -120,9 +120,16 @@ scenario(async () => {
   await leave(c);
 
   // ---- A newer build arrives whole while the one in use goes on ----
-  await host("two");
+  await host("held");
   await reg.update();
+  await long(() => reg.installing, "the newer build is on its way");
+  const early = await open("/app/");
+  equal(revision(early.d), "one", "a page loaded again meanwhile is of the build in use");
+  assert(reg.installing && !reg.waiting && !q("pocket-update", early.d), "with nothing to offer yet");
+  await host("two");
   await long(() => reg.waiting, "the newer build waits, whole");
+  await long(() => q("pocket-update", early.d), "and the page that found it on its way offers it");
+  await leave(early);
   equal(await page(a.w), "one", "the pages that are open go on with theirs");
   equal((await versions()).length, 2, "both are kept meanwhile");
   await host("offline");

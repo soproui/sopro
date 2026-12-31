@@ -46,6 +46,7 @@ updated: 2026-12-27
 - [[plans/v0-4-4-tree-menu-and-query]], [[plans/v0-4-5-log-viewer-and-example]], [[plans/v0-4-6-component-pages]], [[plans/v0-5-candidates]]
 - [[plans/v0-4-6-gaps|Component gaps]]: what the v0.4.6 pages showed to be missing or wrong.
 - [[plans/v0-4-7-gaps-of-a-real-application]]: v0.4.7, released
+- [[plans/v0-4-8-corrections-from-use]]: v0.4.8, released
 
 ## Provenance
 

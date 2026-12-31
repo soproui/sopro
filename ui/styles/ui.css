@@ -2172,6 +2172,14 @@ th > .sopro-sort:hover > .sopro-sort-mark { opacity: 0.6; }
 .sopro-tree-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 4px; padding-inline: calc(8px + var(--sopro-tree-level, 0) * 20px + 1em + 8px) 12px; cursor: default; }
 .sopro-tree-error { color: var(--sopro-danger); min-width: 0; overflow-wrap: anywhere; }
 
+/* ---- Source ---- */
+/* @when sopro-source */
+.sopro-source { display: flex; flex-direction: column; min-width: 0; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-lg); background: var(--sopro-surface); overflow: hidden; }
+.sopro-source-bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: var(--sopro-border-width) solid var(--sopro-border-muted); background: var(--sopro-subtle); }
+.sopro-source-copied { color: var(--sopro-muted); font-size: var(--sopro-font-size-sm); }
+.sopro-source-text { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 12px; border: 0; border-radius: 0; resize: none; overflow: auto; background: transparent; color: var(--sopro-foreground); font-family: var(--sopro-font-mono); font-size: var(--sopro-font-size-sm); line-height: 1.6; white-space: pre; tab-size: 4; direction: ltr; }
+.sopro-source-text:focus-visible { outline: 2px solid var(--sopro-focus); outline-offset: -2px; }
+
 /* ---- Log ---- */
 /* @when sopro-log */
 .sopro-log { display: flex; flex-direction: column; min-width: 0; border: var(--sopro-border-width) solid var(--sopro-border); border-radius: var(--sopro-radius-lg); background: var(--sopro-surface); overflow: hidden; }

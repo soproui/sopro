@@ -12,8 +12,8 @@ code_paths:
   - go.mod
 updated: 2026-12-27
 reviewed_sources:
-  - "bridge/bridge.js@c0e6275e343f"
-verified_at: 2026-12-28
+  - "bridge/bridge.js@46217a9ada87"
+verified_at: 2026-12-31
 ---
 
 # No JavaScript dependencies

@@ -191,6 +191,7 @@ ui.Combobox(customer).Label("Customer").Search(func(q string, done func([]ui.Opt
 				"The control has the role `combobox` and its list the role `listbox`.",
 				"The down and up arrows open the list and move in it, Enter picks, Escape closes and restores the last choice.",
 				"With the list closed, Enter submits the form.",
+				"The list opens under the control, and is shorter when there is less room. It goes up only when there is no room under it, and then the label stays in sight.",
 			),
 		),
 		section("Related components", related("multi-select", "select", "input")),

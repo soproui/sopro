@@ -11,10 +11,10 @@ code_paths:
   - docs/site/static/i18n
 updated: 2026-12-27
 reviewed_sources:
-  - "docs/site/catalog.go@311656a66813"
+  - "docs/site/catalog.go@0efd6cb68b6b"
   - "docs/site/indexer@f1bada4c02d6"
-  - "docs/site/static/i18n@17ff7956af6a"
-verified_at: 2026-12-29
+  - "docs/site/static/i18n@11141de84c3c"
+verified_at: 2026-12-31
 ---
 
 # Changing the tutor

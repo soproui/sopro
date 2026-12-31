@@ -217,6 +217,7 @@ ui.CurrencyInput(price).Label("Price").Format(",", ".").Symbol("R$")`),
 		section("Keyboard and accessibility",
 			list(
 				"The control is a number input of the browser: the up and down arrows change the value by `Step`, inside `Min` and `Max`.",
+				"The wheel of the mouse scrolls the page and never changes the number.",
 				"A phone shows its numeric keyboard.",
 				"The label is tied to the control; help and error are announced with it.",
 			),

@@ -358,42 +358,24 @@ func (v *LogViewEl) Mount(ctx *core.Context) dom.Node {
 		list.Attr("aria-label", v.label)
 	}
 
-	copied := reactive.NewSignal(false)
-	var forget func()
-	ctx.OnCleanup(func() {
-		if forget != nil {
-			forget()
-		}
-	})
-	copyButton := Button(texts.Copy).Size(Small).Variant(Ghost).Class("sopro-log-copy").OnClick(func() {
-		var all strings.Builder
-		for _, e := range shown.Get() {
-			all.WriteString(e.line.Time + " " + texts.LogLevels[e.line.Level] + " " + e.line.Text + "\n")
-		}
-		dom.CopyText(all.String(), func(ok bool) {
-			if !ok || sc.Disposed() {
-				return
-			}
-			copied.Set(true)
-			if forget != nil {
-				forget()
-			}
-			forget = dom.SetTimeout(2000, func() { copied.Set(false) })
-		})
-	})
-
 	// A search or a level that leaves nothing says so: an empty box would
 	// look like a log with nothing in it.
 	nothing := reactive.NewComputed(sc, func() bool {
 		return len(shown.Get()) == 0 && len(v.log.entries.Get()) > 0
 	}, shown)
 	empty := reactive.NewComputed(sc, func() bool { return len(shown.Get()) == 0 }, shown)
-	copyButton.Disabled(empty)
+	copied, copyButton := copying(ctx, texts, empty, func() string {
+		var all strings.Builder
+		for _, e := range shown.Get() {
+			all.WriteString(e.line.Time + " " + texts.LogLevels[e.line.Level] + " " + e.line.Text + "\n")
+		}
+		return all.String()
+	}, nil)
 
 	return html.Div(
 		html.Div(
-			html.Span(core.If(copied, html.Text(texts.Copied), nil)).Class("sopro-log-copied").Attr("role", "status"),
-			copyButton,
+			copied.Class("sopro-log-copied"),
+			copyButton.Class("sopro-log-copy"),
 		).Class("sopro-log-bar"),
 		html.Div(
 			list,

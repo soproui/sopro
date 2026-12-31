@@ -12,9 +12,9 @@ code_paths:
 updated: 2026-12-27
 reviewed_sources:
   - "docs/site/indexer@f1bada4c02d6"
-  - "docs/site/static/i18n@17ff7956af6a"
-  - "docs/site/static/search@a2ed437c3778"
-verified_at: 2026-12-29
+  - "docs/site/static/i18n@11141de84c3c"
+  - "docs/site/static/search@5442d4557458"
+verified_at: 2026-12-31
 ---
 
 # Every tutor text is translated

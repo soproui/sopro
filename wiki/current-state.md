@@ -1,12 +1,12 @@
 ---
 type: meta
 title: "Current state"
-updated: 2026-12-29
+updated: 2026-12-31
 ---
 
 # Current state
 
-As of 2026-12-29, the commit tagged `v0.4.7`. Taken from the changelog, the documents and the closing notes of earlier sessions; the features were not tested again for this note.
+As of 2026-12-31, the commit tagged `v0.4.8`. Taken from the changelog, the documents and the closing notes of earlier sessions; the features were not tested again for this note.
 
 ## Published
 
@@ -23,12 +23,13 @@ As of 2026-12-29, the commit tagged `v0.4.7`. Taken from the changelog, the docu
 | v0.4.5 | 2026-12-27 | [[plans/v0-4-5-log-viewer-and-example]] |
 | v0.4.6 | 2026-12-27 | [[plans/v0-4-6-component-pages]] |
 | v0.4.7 | 2026-12-29 | [[plans/v0-4-7-gaps-of-a-real-application]] |
+| v0.4.8 | 2026-12-31 | [[plans/v0-4-8-corrections-from-use]] |
 
-`main` and the tag `v0.4.7` hold this version; its hash is in [[meta/commits]].
+`main` and the tag `v0.4.8` hold this version; its hash is in [[meta/commits]].
 
 ## In progress
 
-Nothing. The first real application goes on being built with v0.4.7; what it finds is corrected in v0.4.x.
+Nothing. The first real application goes on being built; what it finds is corrected in v0.4.x.
 
 ## Planned
 

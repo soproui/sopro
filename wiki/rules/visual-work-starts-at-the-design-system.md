@@ -11,8 +11,8 @@ code_paths:
 updated: 2026-12-27
 reviewed_sources:
   - "ui/admin/styles@65602b419f59"
-  - "ui/styles@f14cd9cbd076"
-verified_at: 2026-12-29
+  - "ui/styles@41c50216f94c"
+verified_at: 2026-12-31
 ---
 
 # Visual work starts at the design system

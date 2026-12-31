@@ -2,6 +2,25 @@
 
 Sopro is experimental: until v1.0 any release may change any API. Changes that break applications are listed under "Changed" from v0.1.0 on.
 
+## v0.4.8 — 2026-12-31
+
+What the first real application found in use: a number changed by the wheel, a button that lost the first click, a list over the field above, and a new version that was not told.
+
+### Added
+
+- `ui.SourceView`: a text as it is written, such as a configuration file, to read, select and copy, with letters of one width and lines that do not wrap. `OnCopy` tells the application whether the browser copied.
+- `dom.RefuseClipboard`, for native tests: copying fails, as in a browser that does not allow it.
+
+### Changed
+
+- The list of a `Combobox` or `MultiSelect` opens under its control, and is shorter when there is less room; the content of a dialog scrolls to make some. It goes up only when there is no room under it, and then the label stays in sight. Before, it went up as soon as it did not fit whole, over the field above.
+
+### Fixed
+
+- The wheel of the mouse no longer changes the value of a `NumberInput` that has the focus: the page scrolls.
+- The buttons of a `FormDialog`, the one that closes a `Dialog` or `Drawer`, and `SubmitButton` answer to the first click. Leaving the field showed or cleared its message when the press began, which moved the button from under the pointer. Giving up no longer shows the message for a moment, nor on the next opening.
+- `pwa.Update` is told of a new version to a page that was loaded again while that version was still arriving. Such a page did not learn of it until the application was opened again.
+
 ## v0.4.7 — 2026-12-29
 
 What a first real application missed: the client, the language and the tools; forms and dialogs; cards and lists; the grid, the log and the charts; and the frame of an administrative application.

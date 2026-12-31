@@ -7,6 +7,7 @@ title: "Commits"
 
 Every commit of the project, newest first, with the notes that document the files it changed. Written by `commits --apply`.
 
+- 2026-12-29 `edabb2a` Sopro UI v0.4.7 — Augusto César da Costa Marques, 24 files · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/gaps-are-filled-in-v0-4-x]], [[decisions/open-api-decisions]], [[flows/release]], [[rules/defaults-look-like-a-management-system]] +1
 - 2026-12-29 `16d4de1` Give every variant of a button a look — Augusto César da Costa Marques, 30 files · [[decisions/gaps-are-filled-in-v0-4-x]], [[design/tokens]], [[design/typography-and-icons]], [[domains/testing]], [[domains/visual-identity]] +4
 - 2026-12-28 `d2c7cd5` Fill the gaps a real application found, for v0.4.7 — Augusto César da Costa Marques, 185 files · [[decisions/audit-fixes-of-v0-4-1]], [[decisions/charts-are-svg-built-in-go]], [[decisions/gaps-are-filled-in-v0-4-x]], [[decisions/open-api-decisions]], [[design/geometry-and-density]] +24
 - 2026-12-28 `34e9401` Redraw the logo and the icons from a vector — Augusto César da Costa Marques, 96 files · [[decisions/design-direction]], [[design/boards]], [[design/design-system]], [[design/geometry-and-density]], [[design/interface-patterns]] +2

@@ -111,11 +111,6 @@ func (f *FormDialogEl) Mount(ctx *core.Context) dom.Node {
 			}
 		}
 	}
-	reactive.NewEffect(ctx.Scope(), func() {
-		if !d.open.Get() {
-			form.Reset()
-		}
-	}, d.open)
 	// The buttons are outside the form, in the band that stays in view. While
 	// this one is disabled, Enter in a field does not submit either.
 	submit := Button(f.submit).Variant(f.variant).Attr("type", "submit").Attr("form", id).Busy(form.submitting)
@@ -125,8 +120,33 @@ func (f *FormDialogEl) Mount(ctx *core.Context) dom.Node {
 	if f.off != nil {
 		submit.Disabled(f.off)
 	}
-	return d.Footer(
-		Button(f.cancel).Disabled(form.submitting).OnClick(func() { d.open.Set(false) }),
-		submit,
-	).Mount(ctx)
+	cancel := Button(f.cancel).Disabled(form.submitting).OnClick(func() { d.open.Set(false) })
+	steady(cancel, false)
+	steady(submit, true)
+	n := d.Footer(cancel, submit).Mount(ctx)
+	// After the effect that takes the content away: the field that had the
+	// focus is left then, and its message would wait for the next opening.
+	reactive.NewEffect(ctx.Scope(), func() {
+		if !d.open.Get() {
+			form.Reset()
+		}
+	}, d.open)
+	return n
+}
+
+// steady keeps the focus where it is while the button is pressed. A field
+// that loses it shows or clears its message, which moves the button from
+// under the pointer, and a press that ends elsewhere is not a click. With
+// take the button has the focus once released, as it would have had, so
+// that the field is left before what the button does.
+func steady(b *ButtonEl, take bool) {
+	el := b.Element().On("mousedown", func(e dom.Event) { e.PreventDefault() })
+	if take {
+		var node html.Ref
+		el.Ref(&node).On("mouseup", func(dom.Event) {
+			if n, ok := node.Node(); ok {
+				n.Focus()
+			}
+		})
+	}
 }
